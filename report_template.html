@@ -130,6 +130,13 @@ ul.list small{display:block;color:var(--mute);font-size:13px;margin-top:2px}
 .callout{padding:14px 16px;border-radius:6px;border-left:4px solid var(--line);background:var(--panel);font-size:16px;margin-top:4px}
 @media(max-width:760px){.tgrid{grid-template-columns:minmax(0,1fr)}}
 .pickrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-bottom:14px}
+.pickrow.stick{position:sticky;top:0;z-index:20;background:var(--bg);padding:10px 0;margin:-10px 0 8px;box-shadow:0 0 0 100vmax var(--bg);clip-path:inset(0 -100vmax -1px);border-bottom:1px solid transparent;transition:border-color .15s}
+.pickrow.stick.scrolled{border-bottom-color:var(--rule)}
+@media(max-width:600px){.pickrow.stick{flex-wrap:nowrap;gap:10px}.pickrow.stick label,.pickrow.stick #pickinfo{display:none}.pickrow.stick .pick{flex:1;font-size:16px;min-width:0}.pickrow.stick #pickpx{font-size:14px;text-align:right;line-height:1.25}.pickrow.stick #pickpx span{display:block}}
+.pickrow #pickpx{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.totop{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:max(16px,env(safe-area-inset-bottom,0px));z-index:30;width:48px;height:48px;border-radius:50%;border:1px solid var(--rule);background:var(--panel);color:var(--ink);font:inherit;font-size:13px;font-weight:700;cursor:pointer;box-shadow:0 2px 8px rgb(0 0 0/.15);opacity:0;pointer-events:none;transition:opacity .2s}
+.totop.show{opacity:1;pointer-events:auto}
+
 .pickrow label{font-weight:700;font-size:15px}
 .pick{font:inherit;font-size:17px;font-weight:700;padding:8px 36px 8px 12px;border:1.5px solid var(--ink);border-radius:6px;background:var(--panel);color:var(--ink);min-height:44px;cursor:pointer;max-width:100%}
 @media(max-width:600px){#tbt th:last-child,#tbt td:last-child{display:none}table{font-size:13px}th,td{padding:6px 4px}.val{grid-template-columns:minmax(0,1fr)}.stat{border-right:0;border-bottom:1px solid var(--rule)}.bar{grid-template-columns:4.6em minmax(0,1fr) auto}}
@@ -148,7 +155,7 @@ section.fold{padding-block:10px;border-bottom:1px solid var(--rule)}
 <div class="band"><div class="wrap">
   <div class="top">
     <div>
-      <div class="pickrow" id="pickrow" hidden><label for="pick">종목</label><select id="pick" class="pick"></select><span class="meta" id="pickinfo"></span></div>
+      <div class="pickrow" id="pickrow" hidden><label for="pick">종목</label><select id="pick" class="pick"></select><span id="pickpx"></span><span class="meta" id="pickinfo"></span></div>
       <div class="meta" id="who"></div>
       <h1 id="headline"></h1>
       <p class="sub" id="lede"></p>
@@ -343,6 +350,14 @@ section.fold{padding-block:10px;border-bottom:1px solid var(--rule)}
     h.addEventListener('click', tog);
     h.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tog(); } });
   });
+  const pr = document.getElementById('pickrow'), wrap = document.querySelector('.wrap');
+  if (pr && wrap) { pr.classList.add('stick'); wrap.prepend(pr); }
+  const top = document.createElement('button');
+  top.type = 'button'; top.className = 'totop'; top.textContent = 'TOP'; top.setAttribute('aria-label', '맨 위로');
+  top.addEventListener('click', () => scrollTo({top: 0, behavior: 'smooth'}));
+  document.body.appendChild(top);
+  const onScroll = () => { top.classList.toggle('show', scrollY > 400); if (pr) pr.classList.toggle('scrolled', scrollY > 10); };
+  addEventListener('scroll', onScroll, {passive: true}); onScroll();
   if (secs.length) {
     const bar = document.createElement('div'); bar.className = 'foldbar';
     bar.innerHTML = '<button type="button" data-v="1">모두 펼치기</button><button type="button" data-v="0">모두 접기</button>';
@@ -370,6 +385,7 @@ $('who').textContent = `${D.name} · ${D.code}`;
 if (/\d?우[A-Z]?$/.test(D.name)) { $('prefnote').hidden = false; $('prefnote').innerHTML = `<b>우선주예요.</b> 재무 숫자(순자산, ROE, 적정주가)는 보통주 1주 기준이라, 우선주 가격과 바로 비교하면 실제보다 싸 보여요. 우선주는 의결권이 없는 대신 배당을 조금 더 받는 주식이라 보통 보통주보다 싸게 거래돼요. <b>배당 섹션 위주로</b> 보시는 걸 추천해요.`; }
 $('headline').dataset.old = `주가는 ${peak.d.slice(5,7)*1}월 고점보다 ${Math.abs(fromPeak).toFixed(0)}% 내렸지만, 실적은 계속 커지고 있어요`;
 $('lede').textContent = `종가는 20일 이동평균 근처, 60일·120일 이동평균 아래에 있어요. 최근 분기(${q.periods[lastActual].title.replace(/\.$/,'')}) 영업이익은 ${fmt(qOP[lastActual]/10000)}조원으로 1년 전의 ${(qOP[lastActual]/qOP[lastActual-4]).toFixed(1)}배예요.`;
+if ($('pickpx')) $('pickpx').innerHTML = `${fmt(close)}원 <span class="${sign(chg)}" style="font-weight:500">${pct(chgP)}</span>`;
 $('px').innerHTML = `<b>${fmt(close)}원</b><span class="${sign(chg)}">${chg>0?'▲':chg<0?'▼':''} ${fmt(Math.abs(chg))} (${pct(chgP)})</span><div class="meta">${esc(D.asOf)} 종가</div>`;
 
 // price chart
