@@ -132,7 +132,9 @@ ul.list small{display:block;color:var(--mute);font-size:13px;margin-top:2px}
 .pickrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-bottom:14px}
 .pickrow.stick{position:sticky;top:0;z-index:20;background:var(--bg);padding:10px 0;margin:-10px 0 8px;box-shadow:0 0 0 100vmax var(--bg);clip-path:inset(0 -100vmax -1px);border-bottom:1px solid transparent;transition:border-color .15s}
 .pickrow.stick.scrolled{border-bottom-color:var(--rule)}
+.pickrow.stick{flex-wrap:nowrap}.pickrow.stick label,.pickrow.stick #pickpx{flex:none;white-space:nowrap}.pickrow.stick #pickinfo{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pickrow.stick .pick{flex:0 1 auto;min-width:8em}
 @media(max-width:600px){.pickrow.stick{flex-wrap:nowrap;gap:8px}.pickrow.stick label,.pickrow.stick #pickinfo{display:none}.pickrow.stick .pick{flex:1;font-size:16px;min-width:0}.pickrow.stick #pickpx{font-size:14px;text-align:right;line-height:1.25}.pickrow.stick #pickpx span{display:block}}
+@media(max-width:430px){.pickrow.stick #pickpx{display:none}}
 .pickrow #pickpx{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
 .totop{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:max(16px,env(safe-area-inset-bottom,0px));z-index:30;width:48px;height:48px;border-radius:50%;border:1px solid var(--rule);background:var(--panel);color:var(--ink);font:inherit;font-size:13px;font-weight:700;cursor:pointer;box-shadow:0 2px 8px rgb(0 0 0/.15);opacity:0;pointer-events:none;transition:opacity .2s}
 .mform{display:grid;grid-template-columns:repeat(auto-fit,minmax(12em,1fr));gap:12px 20px;align-items:end;margin-bottom:6px}
@@ -164,7 +166,8 @@ section.fold{padding-block:10px;border-bottom:1px solid var(--rule)}
 .foldbar button{font:inherit;font-size:13px;display:inline-flex;align-items:center;gap:4px;padding:0 12px;min-height:36px;border:1px solid var(--rule);background:var(--panel);color:var(--ink);border-radius:18px;cursor:pointer;white-space:nowrap}
 .foldbar button svg{width:14px;height:14px;flex:none}
 .foldbar button.add{border-color:var(--line);color:var(--line);font-weight:700}
-@media(max-width:600px){.foldbar button{padding:0;width:38px;justify-content:center}.foldbar button .tx{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+.foldbar button.del{border-color:var(--dn);color:var(--dn);font-weight:700}
+@media(max-width:900px){.foldbar{gap:4px}.foldbar button{padding:0;width:34px;min-height:34px;justify-content:center}.foldbar button .tx{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
 dialog.addd{border:1px solid var(--rule);border-radius:10px;background:var(--bg);color:var(--ink);padding:20px;max-width:min(460px,calc(100vw - 32px));width:100%}
 dialog.addd::backdrop{background:rgb(0 0 0/.4)}
 dialog.addd h3{margin:0 0 8px;font-size:19px}
@@ -409,39 +412,99 @@ dialog.addd .row .ghost{background:transparent;color:var(--ink);border-color:var
   const gh = /\.github\.io$/.test(location.hostname) ? {owner: location.hostname.split('.')[0], repo: location.pathname.split('/')[1]} : null;
   const bar = document.createElement('div'); bar.className = 'foldbar';
   if (secs.length) bar.innerHTML = `<button type="button" data-v="1" title="모두 열기">${svg('<path d="M4 3l4 4 4-4M4 9l4 4 4-4"/>')}<span class="tx">모두 열기</span></button><button type="button" data-v="0" title="모두 접기">${svg('<path d="M4 7l4-4 4 4M4 13l4-4 4 4"/>')}<span class="tx">모두 접기</span></button>`;
-  if (gh && gh.repo) bar.innerHTML += `<button type="button" class="add" data-add title="종목 추가">${svg('<path d="M8 3v10M3 8h10"/>')}<span class="tx">종목 추가</span></button>`;
+  if (gh && gh.repo) bar.innerHTML += `<button type="button" class="add" data-add title="종목 추가">${svg('<path d="M8 3v10M3 8h10"/>')}<span class="tx">종목 추가</span></button><button type="button" class="del" data-del title="이 종목 삭제">${svg('<path d="M3 8h10"/>')}<span class="tx">종목 삭제</span></button>`;
   bar.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.add != null) { openAdd(); return; }
+    if (b.dataset.del != null) { openDel(); return; }
     secs.forEach(s => set(s, b.dataset.v === '1')); save(); });
   if (pr) pr.appendChild(bar); else if (secs.length) secs[0].before(bar);
+
+  // watchlist.txt editing: automatic with the GitHub token saved in "내 보유 현황" (when unlocked), otherwise via GitHub's edit page
+  const WL = 'watchlist.txt';
+  const editUrl = () => `https://github.com/${gh.owner}/${gh.repo}/edit/main/${WL}`;
+  const actUrl = () => `https://github.com/${gh.owner}/${gh.repo}/actions`;
+  const token = () => (typeof window.__ghToken === 'function' && window.__ghToken()) || null;
+  const u8b64 = s => { const b = new TextEncoder().encode(s); let t = ''; for (let i = 0; i < b.length; i += 8192) t += String.fromCharCode(...b.subarray(i, i + 8192)); return btoa(t); };
+  const b64u8 = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g, '')), c => c.charCodeAt(0)));
+  const norm = s => String(s).replace(/\s+/g, '').toLowerCase();
+  const itemOf = line => line.split('#')[0].trim();
+  const wlEdit = async (change, message) => {  // -> {ok, err, info}
+    const tok = token(); if (!tok) return {ok: false, err: 'notoken'};
+    const api = `https://api.github.com/repos/${gh.owner}/${gh.repo}/contents/${WL}`, hd = {Authorization: `Bearer ${tok}`, Accept: 'application/vnd.github+json'};
+    try {
+      const g = await fetch(api + '?ref=main', {headers: hd, cache: 'no-store'});
+      if (!g.ok) return {ok: false, err: g.status === 401 ? '토큰이 맞지 않거나 기간이 끝났어요.' : `목록을 읽지 못했어요 (${g.status}).`};
+      const j = await g.json(), res = change(b64u8(j.content));
+      if (res.err) return {ok: false, err: res.err, stop: res.stop};
+      const r = await fetch(api, {method: 'PUT', headers: hd, body: JSON.stringify({message, content: u8b64(res.text), branch: 'main', sha: j.sha})});
+      if (r.ok) return {ok: true, info: res.info};
+      return {ok: false, err: r.status === 401 ? '토큰이 맞지 않거나 기간이 끝났어요.' : r.status === 403 || r.status === 404 ? '토큰에 쓰기 권한이 없어요.' : `저장하지 못했어요 (${r.status}).`};
+    } catch (e) { return {ok: false, err: '인터넷 연결 문제로 저장하지 못했어요.'}; }
+  };
+  const dialog = (id, html) => {
+    let d = document.getElementById(id);
+    if (!d) { d = document.createElement('dialog'); d.id = id; d.className = 'addd'; document.body.appendChild(d);
+      d.addEventListener('click', e => { if (e.target === d) d.close(); }); }
+    d.innerHTML = html; d.querySelector('.x').addEventListener('click', () => d.close()); d.showModal(); return d;
+  };
+  const autoNote = () => token() ? '<p class="meta" style="margin:0">GitHub 토큰이 있어서 버튼 한 번이면 바로 반영돼요.</p>'
+    : '<p class="meta" style="margin:0">이 웹페이지는 GitHub가 만들어 주는 거라 종목 목록도 GitHub에서 고쳐야 해요. "내 보유 현황"을 열어 둔 상태에서 GitHub 토큰(자동 올리기)을 넣어 두셨다면 버튼 한 번으로 바로 돼요.</p>';
+
   function openAdd() {
-    let d = document.getElementById('addd');
-    if (!d) {
-      const edit = `https://github.com/${gh.owner}/${gh.repo}/edit/main/watchlist.txt`;
-      d = document.createElement('dialog'); d.id = 'addd'; d.className = 'addd';
-      d.innerHTML = `<h3>관심종목 추가</h3>
-        <p class="meta" style="margin:0">이 웹페이지는 GitHub가 매일 만들어 주는 거라, 종목 목록도 GitHub에서 고쳐야 해요. 이름만 적으면 돼요.</p>
-        <label class="meta" for="addName" style="display:block;margin-top:12px">종목 이름 또는 코드</label>
-        <input id="addName" placeholder="예: 현대차" autocomplete="off">
-        <ol>
-          <li>아래 <b>"복사하고 GitHub 열기"</b>를 눌러요. 종목 이름이 복사되고 관심종목 목록 편집 화면이 열려요.</li>
-          <li>목록 <b>맨 아래 빈 줄</b>에 붙여넣기 해요. 한 줄에 한 종목이에요. (빼고 싶은 종목은 그 줄을 지우면 돼요.)</li>
-          <li>오른쪽 위 초록색 <b>Commit changes</b>를 누르고, 뜨는 창에서 한 번 더 <b>Commit changes</b>를 눌러요.</li>
-          <li>약 5분 뒤 이 페이지를 새로고침하면 드롭다운에 나와요.</li>
-        </ol>
-        <p class="meta" id="addMsg" role="status" style="margin:0"></p>
-        <div class="row"><button type="button" id="addGo">복사하고 GitHub 열기</button><a class="ghost" href="https://github.com/${gh.owner}/${gh.repo}/actions" target="_blank" rel="noopener">진행 상황 보기</a><button type="button" class="ghost" id="addClose">닫기</button></div>`;
-      document.body.appendChild(d);
-      d.querySelector('#addClose').addEventListener('click', () => d.close());
-      d.addEventListener('click', e => { if (e.target === d) d.close(); });
-      d.querySelector('#addGo').addEventListener('click', async () => {
-        const v = d.querySelector('#addName').value.trim(), msg = d.querySelector('#addMsg');
-        if (v) { try { await navigator.clipboard.writeText(v); msg.textContent = `"${v}"를 복사했어요. GitHub 화면 맨 아래 줄에 붙여넣으세요.`; } catch (e) { msg.textContent = `복사가 안 돼서 GitHub 화면에 "${v}"를 직접 적어 주세요.`; } }
-        else msg.textContent = 'GitHub 화면 맨 아래 줄에 종목 이름을 적어 주세요.';
-        window.open(edit, '_blank', 'noopener');
-      });
-    }
-    d.showModal(); d.querySelector('#addName').focus();
+    const d = dialog('addd', `<h3>관심종목 추가</h3>${autoNote()}
+      <label class="meta" for="addName" style="display:block;margin-top:12px">종목 이름 또는 코드</label>
+      <input id="addName" placeholder="예: 현대차" autocomplete="off">
+      ${token() ? '' : `<ol>
+        <li>아래 <b>"복사하고 GitHub 열기"</b>를 눌러요. 종목 이름이 복사되고 관심종목 목록 편집 화면이 열려요.</li>
+        <li>목록 <b>맨 아래 빈 줄</b>에 붙여넣기 해요. 한 줄에 한 종목이에요.</li>
+        <li>오른쪽 위 초록색 <b>Commit changes</b>를 누르고, 뜨는 창에서 한 번 더 <b>Commit changes</b>를 눌러요.</li>
+        <li>약 5분 뒤 이 페이지를 새로고침하면 드롭다운에 나와요.</li></ol>`}
+      <p class="meta" id="addMsg" role="status" style="margin:10px 0 0"></p>
+      <div class="row"><button type="button" id="addGo">${token() ? '추가하기' : '복사하고 GitHub 열기'}</button><a class="ghost" href="${actUrl()}" target="_blank" rel="noopener">진행 상황 보기</a><button type="button" class="ghost x">닫기</button></div>`);
+    const inp = d.querySelector('#addName'), msg = d.querySelector('#addMsg');
+    inp.focus(); inp.addEventListener('keydown', e => { if (e.key === 'Enter') d.querySelector('#addGo').click(); });
+    d.querySelector('#addGo').addEventListener('click', async () => {
+      const v = inp.value.trim().replace(/#/g, '');
+      if (token()) {
+        if (!v) { msg.textContent = '종목 이름이나 코드를 적어 주세요.'; return; }
+        msg.textContent = '추가하는 중…';
+        const r = await wlEdit(t => t.split('\n').some(l => norm(itemOf(l)) === norm(v)) ? {err: `"${v}"는 이미 목록에 있어요.`, stop: true} : {text: t.replace(/\n*$/, '\n') + v + '\n'}, `관심종목 추가: ${v}`);
+        if (r.ok) { msg.textContent = `"${v}"를 추가했어요. 약 5분 뒤 새로고침하면 드롭다운에 나와요. 이름을 못 찾으면 목록에서 빠져요.`; inp.value = ''; return; }
+        if (r.stop) { msg.textContent = r.err; return; }
+        if (r.err !== 'notoken') { msg.textContent = r.err + ' GitHub 편집 화면을 열게요. 맨 아래 줄에 직접 적어 주세요.'; window.open(editUrl(), '_blank', 'noopener'); return; }
+      }
+      if (v) { try { await navigator.clipboard.writeText(v); msg.textContent = `"${v}"를 복사했어요. GitHub 화면 맨 아래 줄에 붙여넣으세요.`; } catch (e) { msg.textContent = `GitHub 화면 맨 아래 줄에 "${v}"를 직접 적어 주세요.`; } }
+      else msg.textContent = 'GitHub 화면 맨 아래 줄에 종목 이름을 적어 주세요.';
+      window.open(editUrl(), '_blank', 'noopener');
+    });
+  }
+
+  function openDel() {
+    const sel = document.getElementById('pick'), code = sel ? sel.value : '';
+    const name = sel && sel.selectedOptions[0] ? sel.selectedOptions[0].textContent.replace(/^★ /, '').replace(/\s*\([0-9A-Z]{6}\)$/, '') : '';
+    if (!code) return;
+    const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const d = dialog('deld', `<h3>관심종목에서 빼기</h3>
+      <p style="margin:0 0 10px;font-size:17px"><b>${esc(name)} (${esc(code)})</b>을(를) 관심종목에서 뺄까요?</p>${autoNote()}
+      ${token() ? '' : `<ol>
+        <li>아래 <b>"GitHub 열기"</b>를 눌러 관심종목 목록 편집 화면을 열어요.</li>
+        <li><b>${esc(code)}</b> 또는 <b>${esc(name)}</b>이 적힌 줄을 찾아 그 줄을 통째로 지워요.</li>
+        <li>오른쪽 위 초록색 <b>Commit changes</b>를 누르고, 뜨는 창에서 한 번 더 <b>Commit changes</b>를 눌러요.</li>
+        <li>약 5분 뒤 새로고침하면 드롭다운에서 빠져요.</li></ol>`}
+      <p class="meta" style="margin:6px 0 0">보유 현황에 넣어 둔 이 종목 정보는 지워지지 않아요. 나중에 다시 추가하면 그대로 보여요.</p>
+      <p class="meta" id="delMsg" role="status" style="margin:10px 0 0"></p>
+      <div class="row"><button type="button" id="delGo" style="background:var(--dn);border-color:var(--dn)">${token() ? '빼기' : 'GitHub 열기'}</button><a class="ghost" href="${actUrl()}" target="_blank" rel="noopener">진행 상황 보기</a><button type="button" class="ghost x">닫기</button></div>`);
+    const msg = d.querySelector('#delMsg');
+    d.querySelector('#delGo').addEventListener('click', async () => {
+      if (token()) {
+        msg.textContent = '빼는 중…';
+        const r = await wlEdit(t => { const ls = t.split('\n'), keep = ls.filter(l => { const it = itemOf(l); return !(it && (it === code || norm(it) === norm(name))); });
+          return keep.length === ls.length ? {err: `목록에서 ${name} 줄을 찾지 못했어요. 다른 이름으로 적혀 있을 수 있어요.`} : {text: keep.join('\n')}; }, `관심종목 삭제: ${name} (${code})`);
+        if (r.ok) { msg.textContent = `뺐어요. 약 5분 뒤 새로고침하면 드롭다운에서 사라져요.`; d.querySelector('#delGo').disabled = true; return; }
+        if (r.err !== 'notoken') { msg.textContent = r.err + ' GitHub 편집 화면을 열게요. 그 줄을 직접 지워 주세요.'; }
+      }
+      window.open(editUrl(), '_blank', 'noopener');
+    });
   }
 })();
 </script>
@@ -680,6 +743,7 @@ $('roeChips').addEventListener('click', e => { const b = e.target.closest('butto
 
   // auto upload: a GitHub token (this repo only) kept on this device, encrypted with the same password key
   const TK = 'ghTokenEnc'; let TOKEN = null;
+  window.__ghToken = () => (KEY ? TOKEN : null);
   const loadToken = async () => { TOKEN = null; const t = parse(ls.get(TK)); if (!t || t.salt !== SALT) return;
     try { TOKEN = await open(KEY, t); } catch (e) {} };
   const saveToken = async tok => { const t = await seal(KEY, SALT, tok); ls.set(TK, JSON.stringify(t)); TOKEN = tok; };
