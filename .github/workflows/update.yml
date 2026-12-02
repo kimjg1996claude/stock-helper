@@ -5,7 +5,7 @@ on:
   workflow_dispatch:         # Actions 탭에서 수동 실행 버튼
   push:
     branches: [main]
-    paths: ["watchlist.txt", "*.py", "report_template.html"]
+    paths: ["watchlist.txt", "*.py", "*.sh", "report_template.html"]
 permissions:
   contents: read
   pages: write
