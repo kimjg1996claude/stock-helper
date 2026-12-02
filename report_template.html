@@ -180,6 +180,21 @@ ul.list small{display:block;color:var(--mute);font-size:13px;margin-top:2px}
     <p class="sub">네이버 증권이 같은 업종으로 묶은 회사들이에요. 사업 구성이 서로 달라서 숫자는 참고용으로만 보세요.</p>
     <div class="scroll"><table id="peers"></table></div>
   </section>
+  <section class="vsec" id="buffett">
+    <h2 id="bfhead">버핏식 체크리스트</h2>
+    <p class="sub">워런 버핏이 주주서한과 인터뷰에서 꾸준히 밝혀온 기준을 숫자로 채점했어요. 버핏이 실제로 이 종목을 어떻게 볼지는 아무도 몰라요. "버핏 기준에 얼마나 가까운 회사인가"를 보는 참고용이에요.</p>
+    <div id="bfsum" class="trend"></div>
+    <div id="bflist"></div>
+    <div class="panel" style="margin-top:14px"><b style="font-size:15px">숫자로 잴 수 없는 질문 (직접 답해 보세요)</b>
+      <ol style="margin:8px 0 0;padding-left:20px;font-size:15px;line-height:1.6">
+        <li>이 회사가 무엇으로 돈을 버는지 한두 문장으로 설명할 수 있나요? 버핏은 이해 못 하는 사업에는 투자하지 않아요.</li>
+        <li>10년 뒤에도 사람들이 이 회사 제품이나 서비스를 쓰고 있을까요?</li>
+        <li>경영진이 주주 돈을 아끼고, 정직하게 설명하는 편인가요? (공시, 배당, 유상증자 이력을 떠올려 보세요)</li>
+        <li>주식시장이 10년 동안 문을 닫아도 이 주식을 들고 있을 마음이 드나요?</li>
+      </ol>
+    </div>
+    <p class="meta" id="bfnote" style="margin-top:10px"></p>
+  </section>
   <section class="vsec" id="div">
     <h2 id="dhead">배당</h2>
     <p class="sub" id="dsub"></p>
@@ -432,6 +447,48 @@ const calc = () => {
 };
 $('roeChips').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; roeEl.value = presets[b.dataset.i][2]; calc(); });
 [roeEl, reqEl, wEl].forEach(el => el.addEventListener('input', calc)); calc();
+
+// Buffett-style checklist
+{
+  const ai = A.periods.map((p, i) => p.est ? -1 : i).filter(i => i >= 0);
+  const row = k => ai.map(i => num((A.rows[k] || [])[i] ?? '')).filter(v => !isNaN(v));
+  const yrs = ai.map(i => A.periods[i].title.replace(/\.\d*\.?$/, '').replace(/\.$/, ''));
+  const roe = row('ROE'), eps = row('EPS'), bps = row('BPS'), opm = row('영업이익률'), debt = row('부채비율'), quick = row('당좌비율');
+  const fin = debt.length && debt[debt.length - 1] > 400 && !quick.length;
+  const pref = /\d?우[A-Z]?$/.test(D.name);
+  const span = yrs.length ? `${yrs[0]}~${yrs[yrs.length - 1]}년` : '';
+  const list = v => v.map(x => x.toFixed(1)).join(' → ');
+  const items = [];
+  const add = (title, why, grade, detail) => items.push({title, why, grade, detail});
+  if (roe.length >= 2) { const mn = Math.min(...roe);
+    add('돈을 꾸준히 잘 버는가', '버핏은 빚을 많이 쓰지 않고도 ROE가 해마다 15% 안팎으로 유지되는 회사를 좋아해요.', mn >= 15 ? 2 : mn >= 10 ? 1 : 0, `ROE(%) ${span}: ${list(roe)} · 가장 낮은 해 ${mn.toFixed(1)}%`); }
+  else add('돈을 꾸준히 잘 버는가', 'ROE가 해마다 15% 안팎으로 유지되는지 봐요.', -1, '과거 ROE 기록이 부족해요.');
+  if (fin) add('빚이 적은가', '버핏은 빚에 기대지 않는 회사를 좋아해요.', -1, `은행·증권·신탁 같은 금융회사는 고객 예금이 장부상 빚으로 잡혀 부채비율이 원래 높아요(지금 ${debt[debt.length-1].toFixed(0)}%). 그래서 이 항목은 점수에서 뺐어요.`);
+  else if (debt.length) { const d = debt[debt.length - 1];
+    add('빚이 적은가', '버핏은 불황이 와도 버틸 수 있게 빚이 적은 회사를 좋아해요. 부채비율은 자기 돈 대비 빚의 비율이에요.', d <= 50 ? 2 : d <= 100 ? 1 : 0, `부채비율 최근 ${d.toFixed(0)}% (50% 이하 통과, 100% 이하 애매)${quick.length ? ` · 당좌비율 ${quick[quick.length-1].toFixed(0)}%` : ''}`); }
+  else add('빚이 적은가', '부채비율이 낮은지 봐요.', -1, '부채비율 기록이 없어요.');
+  if (eps.length >= 2) { const allPos = eps.every(v => v > 0), grow = eps[eps.length - 1] >= eps[0];
+    add('이익이 들쭉날쭉하지 않은가', '버핏은 적자 난 해 없이 이익이 꾸준히 늘어나는, 예측 가능한 회사를 좋아해요.', allPos && grow ? 2 : allPos ? 1 : 0, `주당순이익(원) ${span}: ${eps.map(fmt).join(' → ')}${allPos ? '' : ' · 적자(마이너스) 해가 있어요'}`); }
+  else add('이익이 들쭉날쭉하지 않은가', '적자 없이 이익이 늘어나는지 봐요.', -1, '이익 기록이 부족해요.');
+  if (fin) add('경쟁력(해자)이 있는가', '남들이 쉽게 따라 하지 못하는 강점이 있으면 이익률이 높게 유지돼요.', -1, '금융회사는 영업이익률 계산 방식이 달라 이 항목은 점수에서 뺐어요. 대신 첫 번째 항목(ROE)을 더 중요하게 보세요.');
+  else if (opm.length >= 2) { const mn = Math.min(...opm);
+    add('경쟁력(해자)이 있는가', '버핏이 말하는 "해자"는 경쟁자가 넘어오기 힘든 강점이에요. 숫자로는 영업이익률이 높고 꾸준한지로 간접 확인해요.', mn >= 15 ? 2 : mn >= 8 ? 1 : 0, `영업이익률(%) ${span}: ${list(opm)} · 가장 낮은 해 ${mn.toFixed(1)}%`); }
+  else add('경쟁력(해자)이 있는가', '영업이익률이 높고 꾸준한지 봐요.', -1, '영업이익률 기록이 부족해요.');
+  if (bps.length >= 2) { const n = bps.length - 1, cagr = (Math.pow(bps[n] / bps[0], 1 / n) - 1) * 100, allUp = bps.every((v, i) => !i || v >= bps[i - 1]);
+    add('주주 몫이 해마다 쌓이는가', '버핏은 자기 회사 성적을 "1주당 순자산이 매년 얼마나 늘었나"로 쟀어요. 번 돈이 주주 몫으로 차곡차곡 쌓이는지 보는 거예요.', allUp && cagr >= 7 ? 2 : cagr > 0 ? 1 : 0, `1주당 순자산(원) ${span}: ${bps.map(fmt).join(' → ')} · 연평균 ${pct(cagr)}`); }
+  else add('주주 몫이 해마다 쌓이는가', '1주당 순자산이 매년 늘었는지 봐요.', -1, '순자산 기록이 부족해요.');
+  if (pref) add('싸게 살 수 있는가 (안전마진)', '적정주가보다 충분히 싼지 봐요.', -1, '우선주는 적정주가가 보통주 1주 기준이라 우선주 가격과 바로 비교하면 실제보다 싸 보여요. 그래서 이 항목은 점수에서 뺐어요. 위 "기업가치" 섹션에서 보통주 가격과 비교해 보세요.');
+  else if (presets.length && B > 0) { const v = srim(presets[0][2], 8, .9), g = (v / close - 1) * 100, m = (1 - close / v) * 100;
+    add('싸게 살 수 있는가 (안전마진)', '버핏의 스승 그레이엄은 가치보다 충분히 싸게 사야 계산이 틀려도 손해를 덜 본다고 했어요. 보수적으로 잡은 적정주가보다 25% 이상 싸면 통과로 봤어요.', v <= 0 ? 0 : m >= 25 ? 2 : m >= 0 ? 1 : 0, `보수적 적정주가 ${fmt(v)}원 vs 현재가 ${fmt(close)}원 · 현재가 대비 ${pct(g)}`); }
+  else add('싸게 살 수 있는가 (안전마진)', '적정주가보다 충분히 싼지 봐요.', -1, '적정주가를 계산할 재무 기록이 부족해요.');
+  const G = [['미달', 'b'], ['애매', 'n'], ['통과', 'g']];
+  $('bflist').innerHTML = items.map(x => `<div class="sig"><span><b>${x.title}</b></span><span class="tag ${x.grade < 0 ? 'n' : G[x.grade][1]}">${x.grade < 0 ? '판단 제외' : G[x.grade][0]}</span><small>${esc(x.why)}<br><span style="color:var(--ink)">${esc(x.detail)}</span></small></div>`).join('');
+  const sc = items.filter(x => x.grade >= 0), pass = sc.filter(x => x.grade === 2).length, mid = sc.filter(x => x.grade === 1).length;
+  const few = sc.length < 3, verdict = few ? '판단할 재무 기록이 아직 부족해요' : pass === sc.length ? '버핏 기준을 모두 통과했어요' : pass >= sc.length * .6 ? '버핏 기준에 꽤 가까운 회사예요' : pass + mid >= sc.length * .5 ? '일부만 버핏 기준에 맞아요' : '버핏 기준과는 거리가 있어요';
+  $('bfsum').innerHTML = `<b class="tt">${!few ? `${sc.length}개 중 ${pass}개 통과` : '데이터 부족'}</b><span>${verdict}${!few ? ` (애매 ${mid}개, 미달 ${sc.length - pass - mid}개)` : ''}</span>`;
+  $('bfhead').textContent = !few ? `버핏식 체크리스트: ${sc.length}개 중 ${pass}개 통과` : '버핏식 체크리스트';
+  $('bfnote').textContent = `기준 기간: ${span || '없음'} (네이버 증권 연간 실적, 확정치만). 버핏은 보통 10년 기록을 보는데 여기서는 최근 ${yrs.length}년만 봐서, 좋았던 몇 해가 우연일 수도 있어요. 사거나 팔라는 뜻이 아니에요.`;
+}
 
 // historical fair value vs price (point-in-time)
 {
