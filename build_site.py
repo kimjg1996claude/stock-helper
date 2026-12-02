@@ -1,0 +1,45 @@
+"""관심종목 드롭다운 리포트 사이트를 만듭니다.
+사용법: python build_site.py 출력폴더 005930 042660 ...
+각 종목은 make_report.py와 같은 순서로 데이터를 모은 뒤, 출력폴더/data/<코드>.json 으로 저장하고
+출력폴더/index.html 은 드롭다운에서 고른 종목의 데이터를 불러와 그려요.
+"""
+import sys, json, pathlib, subprocess
+here = pathlib.Path(__file__).parent
+out = pathlib.Path(sys.argv[1]).resolve(); codes = sys.argv[2:]
+(out / "data").mkdir(parents=True, exist_ok=True); work = out / "_work"; work.mkdir(exist_ok=True)
+run = lambda *a: subprocess.run([sys.executable, *map(str, a)], check=True)
+lst = [x for x in (json.load(open(out / "data" / "list.json")) if (out / "data" / "list.json").exists() else []) if x["code"] not in codes] if codes != ["--rebuild"] else []
+if codes == ["--rebuild"]:  # 데이터는 그대로 두고 화면(index.html)만 다시 만들기
+    codes = []; lst = json.load(open(out / "data" / "list.json"))
+for code in codes:
+    d, bt, tm = work / f"{code}.json", work / f"bt_{code}.json", work / f"timing_{code}.json"
+    try: run(here / "fetch_report_data.py", code, d)
+    except Exception as e: print("FAIL", code, e); continue
+    data = json.load(open(d))
+    for key, script, f in (("bt", "backtest_signals.py", bt), ("timing", "timing_rule.py", tm)):
+        try: run(here / script, code, f); data[key] = json.load(open(f))
+        except Exception as e: print("skip", key, code, "(데이터 기간 부족 등)")
+    json.dump(data, open(out / "data" / f"{code}.json", "w"), ensure_ascii=False)
+    lst.append({"code": code, "name": data["name"], "asOf": data["asOf"], "close": data["close"], "prevClose": data["prevClose"]})
+    print("ok", code, data["name"])
+json.dump(lst, open(out / "data" / "list.json", "w"), ensure_ascii=False)
+tpl = (here / "report_template.html").read_text()
+tpl = tpl.replace("<title>삼성전자 종목 리포트</title>", "<meta charset=\"utf-8\">\n<title>주식도우미 종목 리포트</title>")
+boot = """(async () => {
+const LIST = await (await fetch('data/list.json')).json();
+const want = (location.hash || '').slice(1), cur = LIST.find(x => x.code === want) || LIST[0];
+const sel = document.getElementById('pick');
+sel.innerHTML = LIST.map(x => `<option value="${x.code}">${x.name.replace(/[&<>"']/g, '')} (${x.code})</option>`).join('');
+sel.value = cur.code; document.getElementById('pickrow').hidden = false;
+document.getElementById('pickinfo').textContent = `관심종목 ${LIST.length}개 · ${cur.asOf} 종가 기준`;
+sel.addEventListener('change', () => { location.hash = sel.value; });
+window.addEventListener('hashchange', () => location.reload());
+document.title = `${cur.name} 종목 리포트`;
+const D = await (await fetch(`data/${cur.code}.json`)).json();"""
+assert "{\nconst D = __DATA__;" in tpl
+tpl = tpl.replace("{\nconst D = __DATA__;", boot, 1)
+i = tpl.rindex("}\n</script>"); tpl = tpl[:i] + "})();\n</script>" + tpl[i + len("}\n</script>"):]
+if "--standalone" in sys.argv or __import__("os").environ.get("STANDALONE"):
+    tpl = "<!doctype html>\n<html lang=\"ko\">\n<head>\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1,viewport-fit=cover\">\n" + tpl.replace("<style>", "<style>\n:root{padding:env(safe-area-inset-top) 0 0}", 1) + "\n</html>\n"
+(out / "index.html").write_text(tpl)
+print("site:", out)

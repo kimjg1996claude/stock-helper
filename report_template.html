@@ -1,0 +1,693 @@
+<title>삼성전자 종목 리포트</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a one-stock research sheet for a single private investor
+   IDEA the stock page of a financial newspaper's graphics desk
+   PICTURE one-year price line with moving averages and volume, peak annotated
+   COLOUR pale pink ground, near-black ink, teal price line, Korean red-up / blue-down
+   TYPE IBM Plex Sans KR 700 + 400
+   LAYOUT finding + price block on top, wide chart, then figures, earnings, flows, news in two columns; stacks on phone */
+:root{color-scheme:light dark;--bg:light-dark(#fff1ec,#1c1512);--panel:light-dark(#fff8f5,#251c18);--ink:light-dark(#1a1817,#f3ebe6);--mute:light-dark(#6b5f59,#b3a69f);--rule:light-dark(#e6cfc6,#3d302a);--line:light-dark(#0d7680,#4fc3c9);--ma1:light-dark(#c08a2b,#e0b25a);--ma2:light-dark(#8a6fb0,#b49ad6);--up:light-dark(#d6202b,#ff5a5f);--dn:light-dark(#1a5fd0,#5c9bff);--vol:light-dark(#d9bfb5,#4a3a33)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans KR",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(28px,4.2vw,44px);line-height:1.12;letter-spacing:-.02em;margin:0 0 8px;font-weight:700;max-width:22em}
+h2{font-size:20px;letter-spacing:-.01em;margin:0 0 4px}
+.sub{color:var(--mute);margin:0 0 14px;font-size:15px}
+.top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:end;border-bottom:2px solid var(--ink);padding-bottom:16px}
+.px{text-align:right;white-space:nowrap}
+.px b{display:block;font-size:clamp(34px,5vw,52px);line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.px span{font-size:17px;font-weight:500}
+.meta{color:var(--mute);font-size:14px}
+.fig{position:relative;height:clamp(300px,42vw,420px);margin-top:12px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:13px "IBM Plex Sans KR",sans-serif;fill:var(--mute);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.key{display:flex;flex-wrap:wrap;gap:16px;font-size:14px;color:var(--mute);margin-top:6px}
+.key i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:6px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr));gap:0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);margin-top:20px}
+.stat{padding:12px 14px 12px 0;border-right:1px solid var(--rule)}
+.stat:last-child{border-right:0}
+.stat small{display:block;color:var(--mute);font-size:13px}
+.stat b{font-size:22px;letter-spacing:-.01em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.stat em{display:block;font-style:normal;font-size:13px;color:var(--mute)}
+.up{color:var(--up)}.dn{color:var(--dn)}
+.grid2{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(24px,4vw,56px)}
+section{padding-top:28px}
+.bars{display:grid;gap:8px;margin-top:10px}
+.bar{display:grid;grid-template-columns:5.5em minmax(0,1fr) 6.5em;gap:10px;align-items:center;font-size:14px}
+.bar .t{height:22px;background:var(--line);border-radius:2px}
+.bar .t.est{background:repeating-linear-gradient(135deg,var(--line) 0 4px,transparent 4px 8px);outline:1px solid var(--line);outline-offset:-1px}
+.bar .v{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{padding:7px 8px;border-bottom:1px solid var(--rule);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+thead th{font-weight:500;color:var(--mute);border-bottom:1px solid var(--ink)}
+.est{color:var(--mute)}
+.val{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 20px;margin-top:10px}
+.val div{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--rule);font-size:15px}
+.val b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.flow td .fb{display:inline-block;height:8px;vertical-align:middle;margin-left:6px;border-radius:1px}
+ul.list{list-style:none;margin:10px 0 0;padding:0}
+ul.list li{padding:9px 0;border-bottom:1px solid var(--rule);font-size:15px;line-height:1.4}
+ul.list a{color:var(--ink);text-decoration:none}
+ul.list a:hover{text-decoration:underline}
+ul.list small{display:block;color:var(--mute);font-size:13px;margin-top:2px}
+.note{font-size:14px;color:var(--mute);border-top:2px solid var(--ink);margin-top:32px;padding-top:12px}
+@media(max-width:760px){.grid2{grid-template-columns:minmax(0,1fr)}.top{grid-template-columns:minmax(0,1fr)}.px{text-align:left}}
+.vsec{border-bottom:1px solid var(--rule);padding-bottom:28px}
+.vrow{display:grid;grid-template-columns:11em minmax(0,1fr);gap:14px;align-items:center;padding:10px 0;border-bottom:1px solid var(--rule)}
+.vrow small{display:block;color:var(--mute);font-size:13px}
+.track{position:relative;height:34px}
+.rng{position:absolute;top:12px;height:10px;background:color-mix(in srgb,var(--line) 35%,transparent);border-radius:5px}
+.dot{position:absolute;top:9px;width:16px;height:16px;margin-left:-8px;border-radius:50%;background:var(--line);border:2px solid var(--bg)}
+.rl{position:absolute;top:-3px;font-size:13px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.pline{position:absolute;top:-6px;bottom:-6px;width:0;border-left:2px dashed var(--ink)}
+.axis{position:relative;height:22px;margin-left:calc(11em + 14px);font-size:13px;color:var(--mute)}
+.axis span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.axis span:first-child{transform:none}
+.calc{align-items:start;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,48px);margin-top:22px}
+.panel{background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:16px}
+.ctl{margin-bottom:14px}
+.ctl label{display:flex;justify-content:space-between;font-size:15px}
+.ctl label b{font-variant-numeric:tabular-nums}
+.ctl input[type=range]{width:100%;accent-color:var(--line);height:28px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.chips button{font:inherit;font-size:13px;padding:6px 10px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);border-radius:14px;cursor:pointer}
+.chips button[aria-pressed=true]{background:var(--line);color:var(--bg);border-color:var(--line)}
+.big{font-size:clamp(30px,4vw,40px);font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.1}
+.explain{font-size:15px}
+.explain p{margin:0 0 10px}
+@media(max-width:760px){.calc{grid-template-columns:minmax(0,1fr)}.vrow{grid-template-columns:minmax(0,1fr)}.axis{margin-left:0}}
+.dgrid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(20px,4vw,48px);margin-top:12px}
+.dbars{display:flex;align-items:flex-end;gap:10px;height:200px;border-bottom:1px solid var(--ink);padding-top:22px}
+.dbars div{flex:1;position:relative;background:var(--line);border-radius:2px 2px 0 0}
+.dbars div.est{background:repeating-linear-gradient(135deg,var(--line) 0 4px,transparent 4px 8px);outline:1px solid var(--line);outline-offset:-1px}
+.dbars div b{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);font-size:13px;font-weight:500;white-space:nowrap;padding-bottom:3px}
+.dlab{display:flex;gap:10px;font-size:13px;color:var(--mute);margin-top:4px}
+.dlab span{flex:1;text-align:center;white-space:nowrap}
+@media(max-width:760px){.dgrid{grid-template-columns:minmax(0,1fr)}}
+.sgrid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:clamp(20px,4vw,48px);margin-top:10px}
+.sfig{position:relative;height:340px}
+.sfig>svg{position:absolute;inset:0;width:100%;height:100%}
+.meter{display:flex;height:12px;border-radius:6px;overflow:hidden;margin:6px 0 4px;background:var(--rule)}
+.meter i{display:block}
+.sig{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:9px 0;border-bottom:1px solid var(--rule);font-size:15px}
+.sig small{grid-column:1/-1;color:var(--mute);font-size:13px;line-height:1.45}
+.tag{font-size:13px;padding:2px 9px;border-radius:10px;white-space:nowrap;font-weight:500;align-self:start}
+.tag.g{background:color-mix(in srgb,var(--up) 15%,transparent);color:var(--up)}
+.tag.n{background:var(--rule);color:var(--mute)}
+.tag.b{background:color-mix(in srgb,var(--dn) 15%,transparent);color:var(--dn)}
+@media(max-width:760px){.sgrid{grid-template-columns:minmax(0,1fr)}}
+.trend{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;align-items:center;padding:12px 14px;border-radius:6px;margin:4px 0 14px;border:1px solid var(--rule);background:var(--panel)}
+.trend b.tt{font-size:18px;white-space:nowrap}
+.trend span{font-size:14px;color:var(--mute)}
+.bt{font-size:13px;line-height:1.45;margin-top:3px;grid-column:1/-1}
+.eff{font-weight:700}
+.eff.y{color:var(--up)}.eff.m{color:var(--ma1)}.eff.x{color:var(--mute)}
+.btt td:first-child{white-space:normal}
+.cell2{display:flex;align-items:center;justify-content:flex-end;gap:6px}
+.mini{display:inline-block;height:8px;border-radius:1px}
+.split{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:clamp(20px,4vw,48px);margin-top:10px}
+.ladder{position:relative}
+.rung{display:grid;grid-template-columns:3.4em minmax(0,1fr) auto;gap:10px;align-items:center;padding:11px 0;border-bottom:1px solid var(--rule)}
+.rung .n{font-size:13px;color:var(--bg);background:var(--line);border-radius:12px;text-align:center;padding:2px 0;font-weight:700}
+.rung b{font-size:19px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rung small{display:block;color:var(--mute);font-size:13px}
+.rung .q{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;font-size:14px}
+.amt{width:100%;font:inherit;font-size:16px;padding:8px 10px;border:1px solid var(--rule);border-radius:6px;background:var(--bg);color:var(--ink);font-variant-numeric:tabular-nums}
+@media(max-width:760px){.split{grid-template-columns:minmax(0,1fr)}}
+.tgrid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:clamp(20px,4vw,48px);margin-top:12px}
+.tfig{position:relative;height:360px}
+.tfig>svg{position:absolute;inset:0;width:100%;height:100%}
+.lv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:10px 0;border-bottom:1px solid var(--rule)}
+.lv b{font-size:19px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.lv small{grid-column:1/-1;color:var(--mute);font-size:13px;line-height:1.45}
+.callout{padding:14px 16px;border-radius:6px;border-left:4px solid var(--line);background:var(--panel);font-size:16px;margin-top:4px}
+@media(max-width:760px){.tgrid{grid-template-columns:minmax(0,1fr)}}
+.pickrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-bottom:14px}
+.pickrow label{font-weight:700;font-size:15px}
+.pick{font:inherit;font-size:17px;font-weight:700;padding:8px 36px 8px 12px;border:1.5px solid var(--ink);border-radius:6px;background:var(--panel);color:var(--ink);min-height:44px;cursor:pointer;max-width:100%}
+@media(max-width:600px){#tbt th:last-child,#tbt td:last-child{display:none}table{font-size:13px}th,td{padding:6px 4px}.val{grid-template-columns:minmax(0,1fr)}.stat{border-right:0;border-bottom:1px solid var(--rule)}.bar{grid-template-columns:4.6em minmax(0,1fr) 5.6em}}
+</style>
+
+<div class="band"><div class="wrap">
+  <div class="top">
+    <div>
+      <div class="pickrow" id="pickrow" hidden><label for="pick">종목</label><select id="pick" class="pick"></select><span class="meta" id="pickinfo"></span></div>
+      <div class="meta" id="who"></div>
+      <h1 id="headline"></h1>
+      <p class="sub" id="lede"></p>
+    </div>
+    <div class="px" id="px"></div>
+  </div>
+  <p class="callout" id="prefnote" hidden style="margin-top:16px"></p>
+  <section class="vsec" id="value">
+    <h2 id="vhead">기업가치로 본 적정주가와 현재가의 차이</h2>
+    <p class="sub">회사가 가진 재산과 버는 능력을 따지면 1주에 얼마짜리인지(적정주가)를 계산해서 지금 가격과 비교했어요. 앞으로 얼마나 벌지는 아무도 모르니, 세 가지 경우로 나눠 봤어요.</p>
+    <ul class="meta" style="margin:-6px 0 12px;padding-left:18px;line-height:1.6">
+      <li><b style="color:var(--ink)">점</b>은 그 경우의 적정주가, <b style="color:var(--ink)">세로 점선</b>은 지금 가격이에요. 점이 점선보다 <b style="color:var(--up)">오른쪽이면 싸고</b>, <b style="color:var(--dn)">왼쪽이면 비싸요</b>.</li>
+      <li>가로 막대는 "평균보다 더 버는 힘"이 오래 가면 오른쪽 끝, 빨리 사라지면 왼쪽 끝이라는 범위예요.</li>
+    </ul>
+    <div id="vrows"></div>
+    <div class="axis" id="vaxis"></div>
+    <div class="calc">
+      <div class="panel">
+        <div class="ctl"><label for="roe">앞으로의 평균 ROE <b id="roeV"></b></label><input type="range" id="roe" min="0" max="60" step="0.01"><div class="chips" id="roeChips"></div></div>
+        <div class="ctl"><label for="req">요구수익률 (내가 바라는 연 수익률) <b id="reqV"></b></label><input type="range" id="req" min="5" max="12" step="0.5" value="8"></div>
+        <div class="ctl"><label for="w">더 버는 힘이 유지되는 정도 <b id="wV"></b></label><input type="range" id="w" min="0.5" max="1" step="0.05" value="0.9"></div>
+        <div class="meta">기준 BPS(주당순자산): <span id="bpsV"></span></div>
+      </div>
+      <div class="explain">
+        <small class="meta">이 가정에서의 적정주가</small>
+        <div class="big" id="fv"></div>
+        <p id="gap" style="font-size:17px;margin-top:6px"></p>
+        <p id="implied"></p>
+        <div class="panel" style="margin-top:14px"><b style="font-size:15px">계산 풀이 (가게를 산다고 생각해 보세요)</b><ol id="steps" style="margin:8px 0 0;padding-left:20px;font-size:15px;line-height:1.55"></ol></div>
+        <p class="meta" style="margin-top:10px">이 방법의 이름은 S-RIM(잔여이익모델)이에요. 결과는 "앞으로 얼마나 벌까(ROE)" 가정에 크게 좌우되니, 숫자 하나보다 범위로 보세요.</p>
+      </div>
+    </div>
+    <h2 style="margin-top:28px" id="hvhead">과거 적정가 vs 실제 주가</h2>
+    <p class="sub" id="hvsub"></p>
+    <div class="fig" id="hvchart" style="height:clamp(260px,34vw,340px)" role="img" aria-label="시점별 적정가 범위와 실제 주가"></div>
+    <div class="key"><span><i style="background:var(--line)"></i>실제 주가</span><span><i style="background:var(--ma1)"></i>그때 계산한 적정가</span><span><i style="background:color-mix(in srgb,var(--ma1) 25%,transparent);height:10px"></i>적정가 범위(이익 유지 정도에 따라)</span></div>
+    <p class="meta" id="hvnote"></p>
+    <h2 style="margin-top:28px">같은 업종과 비교</h2>
+    <p class="sub">네이버 증권이 같은 업종으로 묶은 회사들이에요. 사업 구성이 서로 달라서 숫자는 참고용으로만 보세요.</p>
+    <div class="scroll"><table id="peers"></table></div>
+  </section>
+  <section class="vsec" id="div">
+    <h2 id="dhead">배당</h2>
+    <p class="sub" id="dsub"></p>
+    <div class="stats" id="dstats" style="margin-top:6px"></div>
+    <div class="dgrid">
+      <div>
+        <h2 style="font-size:17px">주당배당금 추이 (원)</h2>
+        <p class="sub">연간 기준이에요. 빗금은 증권사 추정치예요.</p>
+        <div class="dbars" id="dbars"></div><div class="dlab" id="dlab"></div>
+        <h2 style="font-size:17px;margin-top:22px">분기별 배당금 (원)</h2>
+        <div class="scroll"><table id="dq"></table></div>
+      </div>
+      <div>
+        <div class="panel">
+          <div class="ctl"><label>기준 배당금</label><div class="chips" id="dChips"></div></div>
+          <div class="ctl"><label for="ty">내가 원하는 배당수익률 <b id="tyV"></b></label><input type="range" id="ty" min="1" max="10" step="0.1" value="4"></div>
+        </div>
+        <small class="meta" style="display:block;margin-top:14px">이 배당수익률을 받으려면 살 수 있는 가격</small>
+        <div class="big" id="dfv"></div>
+        <p id="dgap" style="font-size:17px;margin:6px 0 10px"></p>
+        <p class="meta">배당주는 "받고 싶은 배당수익률"로 적정 매수가를 정하는 경우가 많아요. 예를 들어 4%를 원하면 배당금 ÷ 4%가 그 가격이에요. 배당성향(이익 중 배당으로 주는 비율)이 낮을수록 배당을 유지하거나 늘릴 여력이 커요.</p>
+      </div>
+    </div>
+  </section>
+  <section class="vsec" id="short">
+    <h2 id="shead">최근 한 달 단기 매수 위치 점검</h2>
+    <p class="sub" id="ssub"></p>
+    <div class="trend" id="trend"></div>
+    <div class="sgrid">
+      <div>
+        <div class="sfig" id="schart" role="img" aria-label="최근 한 달 일봉, 볼린저밴드, 거래량"></div>
+        <div class="key"><span><i style="background:var(--up);height:8px"></i>상승일</span><span><i style="background:var(--dn);height:8px"></i>하락일</span><span><i style="background:var(--ma1)"></i>20일 이동평균</span><span><i style="background:color-mix(in srgb,var(--line) 25%,transparent);height:10px"></i>볼린저밴드</span></div>
+      </div>
+      <div>
+        <div class="meta" id="mtxt"></div>
+        <div class="meter" id="meter"></div>
+        <div id="sigs"></div>
+      </div>
+    </div>
+    <h2 style="margin-top:28px" id="bthead">신호 검증: 과거 10년 동안 실제로 효과가 있었나</h2>
+    <p class="sub" id="btsub"></p>
+    <div class="chips" id="perChips" style="margin-bottom:10px" aria-label="검증 기간"></div>
+    <div class="scroll"><table class="btt" id="btt"></table></div>
+    <p class="meta" id="btnote"></p>
+
+    <h2 style="margin-top:28px">분할 매수 가격표 (예시)</h2>
+    <p class="sub">한 번에 사지 않고, 가격이 내려올 때마다 나눠 사는 계획이에요. 가격대는 최근 지지선과 배당 기준 가격에서 뽑았어요.</p>
+    <div class="split">
+      <div class="ladder" id="ladder"></div>
+      <div>
+        <div class="panel">
+          <label for="amt" style="display:block;font-size:15px;margin-bottom:6px">이 종목에 쓸 총 금액 (원)</label>
+          <input class="amt" id="amt" inputmode="numeric" value="3,000,000">
+          <div class="meta" style="margin-top:8px" id="amtNote"></div>
+        </div>
+        <p class="meta" id="splitNote" style="margin-top:12px"></p>
+      </div>
+    </div>
+
+    <div id="timing">
+    <h2 style="margin-top:36px;font-size:24px" id="thead">차트만으로 본 매수·매도 타이밍 (최근 3개월)</h2>
+    <p class="sub">뉴스·실적 같은 외부 요인 없이, 최근 3개월 가격과 거래량만으로 계산한 기준 가격이에요. 규칙은 아래 "규칙" 상자에 있어요.</p>
+    <div class="callout" id="tcall"></div>
+    <div class="tgrid">
+      <div>
+        <div class="tfig" id="tchart" role="img" aria-label="최근 3개월 종가, 가격대별 거래량, 매수·손절 기준선"></div>
+        <div class="key"><span><i style="background:var(--line)"></i>종가</span><span><i style="background:var(--vol);height:8px"></i>가격대별 거래량(매물대)</span><span><i style="background:var(--up)"></i>매수 기준</span><span><i style="background:var(--dn)"></i>손절 기준</span><span>▲ 과거 매수 신호</span></div>
+      </div>
+      <div id="tlv"></div>
+    </div>
+    <details style="margin-top:14px"><summary style="cursor:pointer;font-weight:500">규칙</summary>
+      <ul class="meta" style="margin:8px 0 0;padding-left:18px">
+        <li><b>매물대:</b> 최근 63거래일 동안 거래량이 가장 많이 쌓인 가격대예요. 많은 사람이 그 가격에 샀기 때문에 저항이나 지지가 되기 쉬워요.</li>
+        <li><b>매수:</b> 종가가 매물대 위로 올라서거나 3개월 최고 종가를 넘고, 그날 거래량이 20일 평균의 1.5배 이상일 때.</li>
+        <li><b>매도:</b> 종가가 "산 뒤 최고 종가 − 하루 평균 변동폭(ATR)×3" 또는 "매수가 − ATR×2" 아래로 내려갈 때.</li>
+        <li>과거 검증에는 한 번 사고팔 때 수수료·세금 약 0.25%를 뺐어요.</li>
+      </ul>
+    </details>
+    <h2 style="margin-top:24px">이 규칙의 과거 성적</h2>
+    <p class="sub" id="tbsub"></p>
+    <div class="chips" id="tperChips" style="margin-bottom:10px"></div>
+    <div class="scroll"><table id="tbt"></table></div>
+    <h2 style="margin-top:20px;font-size:17px">최근 매매 기록 (규칙대로 했다면)</h2>
+    <div class="scroll"><table id="ttr"></table></div>
+    </div>
+    <p class="meta" style="margin-top:16px">단기 신호와 분할 매수표는 "지금 너무 오른 자리인지, 눌린 자리인지"를 보는 참고용이에요. 앞으로의 방향을 맞히는 도구가 아니고 매수 추천도 아니니, 위의 기업가치·배당 판단과 함께 보세요.</p>
+  </section>
+  <h2 style="margin-top:28px">최근 1년 주가</h2>
+  <div class="fig" id="chart" role="img" aria-label="최근 1년 종가와 이동평균, 거래량"></div>
+  <div class="key"><span><i style="background:var(--line)"></i>종가</span><span><i style="background:var(--ma1)"></i>20일 이동평균</span><span><i style="background:var(--ma2)"></i>60일 이동평균</span><span><i style="background:var(--vol);height:8px"></i>거래량</span></div>
+  <div class="stats" id="stats"></div>
+
+  <div class="grid2">
+    <section>
+      <h2 id="qhead">분기 영업이익 추이</h2>
+      <p class="sub">분기 영업이익(억원). 빗금은 증권사 추정치예요.</p>
+      <div class="bars" id="qbars"></div>
+      <div class="scroll" style="margin-top:18px"><table id="annual"></table></div>
+    </section>
+    <section>
+      <h2>가치 지표와 증권가 전망</h2>
+      <p class="sub" id="valsub"></p>
+      <div class="val" id="val"></div>
+      <h2 style="margin-top:28px">최근 5일 투자자별 순매수</h2>
+      <p class="sub">단위: 주. 빨강은 순매수, 파랑은 순매도예요.</p>
+      <div class="scroll"><table class="flow" id="flow"></table></div>
+    </section>
+  </div>
+
+  <div class="grid2">
+    <section><h2>최근 뉴스</h2><ul class="list" id="news"></ul></section>
+    <section><h2>최근 공시와 리포트</h2><ul class="list" id="disc"></ul></section>
+  </div>
+
+  <p class="note" id="foot"></p>
+</div></div>
+
+<script>
+{
+const D = __DATA__;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num = s => Number(String(s).replace(/[^0-9.\-]/g, ''));
+const fmt = n => Math.round(n).toLocaleString('ko-KR');
+const sign = n => n > 0 ? 'up' : n < 0 ? 'dn' : '';
+const pct = n => n == null ? '–' : Math.abs(n) < .05 ? '0.0%' : (n > 0 ? '+' : '') + n.toFixed(1) + '%';
+
+const S = D.series, close = D.close, chg = close - D.prevClose, chgP = chg / D.prevClose * 100;
+const peak = S.reduce((a, b) => b.c > a.c ? b : a), low = S.reduce((a, b) => b.c < a.c ? b : a);
+const fromPeak = (close / peak.c - 1) * 100;
+const q = D.quarter, qOP = q.rows['영업이익'].map(num), lastActual = q.periods.map(p => !p.est).lastIndexOf(true);
+
+$('who').textContent = `${D.name} · ${D.code}`;
+if (/\d?우[A-Z]?$/.test(D.name)) { $('prefnote').hidden = false; $('prefnote').innerHTML = `<b>우선주예요.</b> 재무 숫자(순자산, ROE, 적정주가)는 보통주 1주 기준이라, 우선주 가격과 바로 비교하면 실제보다 싸 보여요. 우선주는 의결권이 없는 대신 배당을 조금 더 받는 주식이라 보통 보통주보다 싸게 거래돼요. <b>배당 섹션 위주로</b> 보시는 걸 추천해요.`; }
+$('headline').dataset.old = `주가는 ${peak.d.slice(5,7)*1}월 고점보다 ${Math.abs(fromPeak).toFixed(0)}% 내렸지만, 실적은 계속 커지고 있어요`;
+$('lede').textContent = `종가는 20일 이동평균 근처, 60일·120일 이동평균 아래에 있어요. 최근 분기(${q.periods[lastActual].title.replace(/\.$/,'')}) 영업이익은 ${fmt(qOP[lastActual]/10000)}조원으로 1년 전의 ${(qOP[lastActual]/qOP[lastActual-4]).toFixed(1)}배예요.`;
+$('px').innerHTML = `<b>${fmt(close)}원</b><span class="${sign(chg)}">${chg>0?'▲':chg<0?'▼':''} ${fmt(Math.abs(chg))} (${pct(chgP)})</span><div class="meta">${esc(D.asOf)} 종가</div>`;
+
+// price chart
+const box = $('chart');
+const draw = () => {
+  const W = box.clientWidth, H = box.clientHeight, small = W < 520;
+  const m = {l: 8, r: small ? 58 : 70, t: 16, b: 26}, volH = H * .18;
+  const pH = H - m.t - m.b - volH - 10, x0 = m.l, x1 = W - m.r;
+  const vals = S.flatMap(s => [s.c, s.m20, s.m60]).filter(v => v);
+  const lo = Math.floor(Math.min(...vals) / 50000) * 50000, hi = Math.ceil(Math.max(...vals) / 50000) * 50000;
+  const X = i => x0 + (x1 - x0) * i / (S.length - 1), Y = v => m.t + pH * (1 - (v - lo) / (hi - lo));
+  const vMax = Math.max(...S.map(s => s.v)), vb = H - m.b;
+  const path = k => S.map((s, i) => s[k] ? `${X(i).toFixed(1)},${Y(s[k]).toFixed(1)}` : null).filter(Boolean).join(' L');
+  let g = '';
+  const step = hi - lo > 200000 ? 100000 : 50000;
+  for (let v = lo; v <= hi; v += step) g += `<line x1="${x0}" x2="${x1}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--rule)"/><text x="${x1 + 6}" y="${Y(v) + 4}">${(v/10000).toLocaleString('ko-KR')}만</text>`;
+  let months = '', prev = '';
+  S.forEach((s, i) => { const mo = s.d.slice(5, 7); if (mo !== prev) { prev = mo; if (i > 5 && (!small || mo % 3 === 0)) months += `<line x1="${X(i)}" x2="${X(i)}" y1="${vb}" y2="${vb + 4}" stroke="var(--mute)"/><text x="${X(i)}" y="${H - 6}" text-anchor="middle">${mo === '01' ? s.d.slice(2,4) + '.1' : mo * 1 + '월'}</text>`; } });
+  const bw = Math.max(1, (x1 - x0) / S.length - .6);
+  const vol = S.map((s, i) => `<rect x="${(X(i) - bw/2).toFixed(1)}" y="${(vb - volH * s.v / vMax).toFixed(1)}" width="${bw.toFixed(1)}" height="${(volH * s.v / vMax).toFixed(1)}" fill="var(--vol)"/>`).join('');
+  const pi = S.indexOf(peak), li = S.length - 1, px = X(pi), py = Y(peak.c);
+  const anchor = px > W * .7 ? 'end' : 'start', dx = anchor === 'end' ? -8 : 8;
+  s = `<svg viewBox="0 0 ${W} ${H}">${g}${vol}<line x1="${x0}" x2="${x1}" y1="${vb}" y2="${vb}" stroke="var(--mute)"/>${months}
+    <path d="M${path('m60')}" fill="none" stroke="var(--ma2)" stroke-width="1.5"/>
+    <path d="M${path('m20')}" fill="none" stroke="var(--ma1)" stroke-width="1.5"/>
+    <path d="M${path('c')}" fill="none" stroke="var(--line)" stroke-width="2.4" stroke-linejoin="round"/>
+    <circle cx="${px}" cy="${py}" r="4" fill="var(--line)"/>
+    <text x="${px + dx}" y="${py + 4}" text-anchor="${anchor}" style="fill:var(--ink)">고점 ${fmt(peak.c)}원 (${peak.d.slice(5).replace('-','.')})</text>
+    <circle cx="${X(li)}" cy="${Y(close)}" r="4.5" fill="var(--line)" stroke="var(--bg)" stroke-width="2"/>
+    <text x="${X(li) - 8}" y="${Y(close) + 20}" text-anchor="end" style="fill:var(--ink);font-weight:700">${fmt(close)}</text></svg>`;
+  box.innerHTML = s;
+};
+let s; const ro = new ResizeObserver(draw); ro.observe(box);
+
+// stats
+const I = D.info, pos52 = (close - num(I.lowPriceOf52Weeks)) / (num(I.highPriceOf52Weeks) - num(I.lowPriceOf52Weeks)) * 100;
+const maTxt = n => { const d = (close / D.ma[n] - 1) * 100; return `<span class="${sign(d)}">${pct(d)}</span>`; };
+const rsiTxt = D.rsi >= 70 ? '과열권(70 이상)' : D.rsi <= 30 ? '침체권(30 이하)' : '중립(30~70)';
+const stats = [
+  ['1개월', `<span class="${sign(D.returns['1M'])}">${pct(D.returns['1M'])}</span>`, '주가 수익률'],
+  ['6개월', `<span class="${sign(D.returns['6M'])}">${pct(D.returns['6M'])}</span>`, '주가 수익률'],
+  ['1년', `<span class="${sign(D.returns['1Y'])}">${pct(D.returns['1Y'])}</span>`, '주가 수익률'],
+  ['52주 범위 위치', pos52.toFixed(0) + '%', `${fmt(num(I.lowPriceOf52Weeks))} ~ ${fmt(num(I.highPriceOf52Weeks))}`],
+  ['이동평균 대비', maTxt(20) + ' / ' + maTxt(60), '20일 / 60일선'],
+  ['RSI (14일)', D.rsi.toFixed(0), rsiTxt],
+];
+$('stats').innerHTML = stats.map(([a, b, c]) => `<div class="stat"><small>${a}</small><b>${b}</b><em>${esc(c)}</em></div>`).join('');
+
+// quarterly bars
+const qMax = Math.max(1, ...qOP.filter(v => !isNaN(v)));
+{ const act = qOP.filter((v, i) => !q.periods[i].est); if (act[act.length - 1] === Math.max(...act)) $('qhead').textContent = '실적은 분기마다 최대치를 새로 쓰는 중'; else if (act[act.length - 1] < act[act.length - 2]) $('qhead').textContent = '최근 분기 영업이익은 직전 분기보다 줄었어요'; }
+$('qbars').innerHTML = q.periods.map((p, i) => `<div class="bar"><span>${esc(p.title.replace(/\.$/, '').replace('20',''))}${p.est ? ' (E)' : ''}</span><div class="t${p.est ? ' est' : ''}" style="width:${isNaN(qOP[i]) ? 0 : Math.max(0, qOP[i] / qMax * 100).toFixed(1)}%"></div><span class="v">${isNaN(qOP[i]) ? '–' : Math.abs(qOP[i]) >= 10000 ? (qOP[i] / 10000).toFixed(1) + '조' : fmt(qOP[i]) + '억'}${isNaN(num(q.rows['영업이익률'][i])) ? '' : ' · ' + q.rows['영업이익률'][i] + '%'}</span></div>`).join('');
+
+// annual table
+const A = D.annual, rowsA = ['매출액', '영업이익', '영업이익률', '당기순이익', 'ROE', '부채비율'];
+const unit = r => /률|ROE|비율/.test(r) ? '%' : '억원';
+$('annual').innerHTML = `<thead><tr><th>연간</th>${A.periods.map(p => `<th${p.est ? ' class="est"' : ''}>${esc(p.title.replace(/\.$/, ''))}${p.est ? '(E)' : ''}</th>`).join('')}</tr></thead><tbody>` +
+  rowsA.map(r => `<tr><td>${r} <span class="est">${unit(r)}</span></td>${A.rows[r].map((v, i) => `<td${A.periods[i].est ? ' class="est"' : ''}>${esc(v ?? '–')}</td>`).join('')}</tr>`).join('') + '</tbody>';
+
+// valuation
+const C = D.consensus || {}, tgt = num(C.priceTargetMean), up = (tgt / close - 1) * 100;
+const rec = num(C.recommMean), recTxt = rec >= 4.5 ? '적극매수' : rec >= 3.5 ? '매수' : rec >= 2.5 ? '중립' : '매도';
+$('valsub').textContent = `PER은 주가가 1년 이익의 몇 배인지, PBR은 순자산의 몇 배인지예요. 낮을수록 이익·자산에 비해 싸게 거래된다는 뜻이에요.`;
+const V = [['PER (최근 실적)', I.per], ['추정 PER (올해 예상)', I.cnsPer], ['PBR', I.pbr], ['배당수익률', I.dividendYieldRatio], ['시가총액', I.marketValue], ['외국인 보유 비율', I.foreignRate], ['증권사 평균 목표가', `${fmt(tgt)}원`], ['목표가까지', `<span class="${sign(up)}">${pct(up)}</span>`], ['평균 투자의견', `${recTxt} (${rec.toFixed(2)}/5)`], ['집계일', C.createDate]];
+$('val').innerHTML = V.map(([a, b]) => `<div><span>${a}</span><b>${String(b).startsWith('<span') ? b : esc(b)}</b></div>`).join('');
+
+// flows
+const F = D.flows, fMax = Math.max(...F.flatMap(f => [f.frgn, f.inst, f.indiv].map(v => Math.abs(num(v)))));
+const cell = v => { const n = num(v); return `<td><span class="${sign(n)}">${fmt(n/1000).replace(/^(\d)/,'+$1')}천</span><span class="fb" style="width:${(Math.abs(n)/fMax*48).toFixed(0)}px;background:var(--${n>=0?'up':'dn'})"></span></td>`; };
+$('flow').innerHTML = `<thead><tr><th>날짜</th><th>외국인</th><th>기관</th><th>개인</th></tr></thead><tbody>` +
+  F.map(f => `<tr><td>${f.d.slice(4,6)*1}/${f.d.slice(6)*1}</td>${cell(f.frgn)}${cell(f.inst)}${cell(f.indiv)}</tr>`).join('') + '</tbody>';
+
+// valuation (S-RIM)
+const qb = q.rows['BPS'].map(num), bi = qb.map((v,i)=>q.periods[i].est||!v?-1:i).filter(i=>i>=0).pop();
+const B = qb[bi], P = close, Ar = A.rows['ROE'].map(num);
+const actualA = Ar.filter((v,i)=>!A.periods[i].est && !isNaN(v)), avg3 = actualA.slice(-3).reduce((a,b)=>a+b,0)/Math.min(3,actualA.length);
+const qEPS = (q.rows['EPS'] || []).map(num), qR = q.rows['ROE'].map(num).map((v, i) => !isNaN(v) ? v : (qEPS[i] && qb[i] > 0 && !q.periods[i].est ? qEPS[i] * 4 / qb[i] * 100 : NaN)), qi = qR.map((v,i)=>isNaN(v)?-1:i).filter(i=>i>=0).pop(), estI = A.periods.findIndex(p=>p.est);
+const presets = [
+  ['보수적', `과거 3년 평균 ROE ${avg3.toFixed(1)}%`, avg3],
+  ...(qi != null ? [['최근 실적', `${q.periods[qi].title.replace(/\.$/,'')} 분기 ROE ${qR[qi].toFixed(1)}%`, qR[qi]]] : []),
+  ...(estI >= 0 ? [['증권사 전망', `${A.periods[estI].title.replace(/\.$/,'')} 추정 ROE ${Ar[estI].toFixed(1)}%`, Ar[estI]]] : []),
+].filter(p=>!isNaN(p[2]));
+const srim = (roe, r, w) => B + B * (roe/100 - r/100) * w / (1 + r/100 - w);
+const R0 = 8, vals = presets.map(p => [srim(p[2], R0, .8), srim(p[2], R0, 1)]);
+const vmax = Math.max(P, ...vals.flat()) * 1.08, X2 = v => Math.max(0, v) / vmax * 100;
+const gapTxt = v => { const g = (v / P - 1) * 100; return `<span class="${sign(g)}">${pct(g)}</span>`; };
+$('vrows').innerHTML = presets.map((p, i) => { const [lo, hi] = vals[i], mid = srim(p[2], R0, .9);
+  return `<div class="vrow"><div><b>${p[0]}</b><small>${esc(p[1])}</small><small style="color:var(--ink)">적정 ${fmt(mid)}원 · 현재가 대비 ${gapTxt(mid)}</small></div><div class="track"><div class="rng" style="left:${X2(Math.min(lo, hi))}%;width:${Math.max(.6, Math.abs(X2(hi) - X2(lo)))}%"></div><div class="pline" style="left:${X2(P)}%"></div><div class="dot" style="left:${X2(mid)}%"></div></div></div>`; }).join('');
+const tstep = [1e3, 2e3, 5e3, 1e4, 2e4, 5e4, 1e5, 2e5, 5e5, 1e6].find(t => vmax / t <= 6);
+let ax = ''; for (let v = 0; v <= vmax; v += tstep) ax += `<span style="left:${X2(v)}%">${v >= 10000 ? v / 10000 + '만' : fmt(v)}</span>`;
+$('vaxis').innerHTML = ax;
+$('bpsV').textContent = `${fmt(B)}원 (${q.periods[bi].title.replace(/\.$/,'')} 기준)`;
+const roeEl = $('roe'), reqEl = $('req'), wEl = $('w');
+roeEl.value = presets[1] ? presets[1][2] : presets[0] ? presets[0][2] : 10;
+$('roeChips').innerHTML = presets.map((p, i) => `<button type="button" data-i="${i}">${p[0]} ${p[2].toFixed(1)}%</button>`).join('');
+const calc = () => {
+  const roe = +roeEl.value, r = +reqEl.value, w = +wEl.value, v = srim(roe, r, w);
+  $('roeV').textContent = roe.toFixed(1) + '%'; $('reqV').textContent = r.toFixed(1) + '%'; $('wV').textContent = w >= 1 ? '영원히 유지' : `매년 ${Math.round((1-w)*100)}%씩 감소`;
+  $('fv').textContent = fmt(v) + '원';
+  const g = (v / P - 1) * 100;
+  $('gap').innerHTML = `현재가 ${fmt(P)}원보다 <b class="${sign(g)}">${Math.abs(g).toFixed(0)}% ${g >= 0 ? '높아요' : '낮아요'}</b>. ${g >= 0 ? '이 가정이 맞다면 가격이 가치보다 낮은 상태예요.' : '이 가정이라면 가격이 가치보다 높은 상태예요.'}`;
+  const imp = r + (P / B - 1) * (1 + r/100 - w) / w * 100;
+  const earn = B * roe / 100, want = B * r / 100, extra = earn - want, prem = v - B;
+  $('steps').innerHTML = [
+    `<b>가게 재산:</b> 1주당 순자산(빚을 빼고 남은 재산)이 <b>${fmt(B)}원</b>이에요.`,
+    `<b>가게가 버는 돈:</b> ROE ${roe.toFixed(1)}%로 보면 이 재산으로 1년에 약 <b>${fmt(earn)}원</b>을 벌어요.`,
+    `<b>내가 바라는 수익:</b> 연 ${r.toFixed(1)}%면 1년에 <b>${fmt(want)}원</b>은 벌어야 해요.`,
+    extra >= 0 ? `<b>웃돈:</b> 바라는 것보다 매년 <b>${fmt(extra)}원</b>을 더 벌어요. 이 "더 버는 돈"이 ${w >= 1 ? '계속 유지된다고' : `매년 ${Math.round((1 - w) * 100)}%씩 줄어든다고`} 보고 앞으로 받을 몫을 지금 가치로 합치면 약 <b>${fmt(prem)}원</b>이에요.`
+      : `<b>할인:</b> 바라는 것보다 매년 <b>${fmt(-extra)}원</b>을 덜 벌어요. 그만큼 재산보다 싸게 쳐줘야 해서 약 <b>${fmt(-prem)}원</b>을 빼요.`,
+    `<b>적정주가:</b> 재산 ${fmt(B)}원 ${prem >= 0 ? '+ 웃돈' : '− 할인'} ${fmt(Math.abs(prem))}원 = <b>${fmt(v)}원</b>`,
+  ].map(t => `<li style="margin-bottom:4px">${t}</li>`).join('');
+  $('implied').innerHTML = `거꾸로 보면, 현재가 ${fmt(P)}원은 <b>ROE ${imp.toFixed(1)}%</b>가 이런 속도로 유지된다고 시장이 보고 있다는 뜻이에요. 앞으로 ROE가 이보다 높을 거라고 보면 싸고, 낮을 거라고 보면 비싼 거예요.`;
+  [...$('roeChips').children].forEach(b => b.setAttribute('aria-pressed', Math.abs(presets[b.dataset.i][2] - roe) < .3));
+};
+$('roeChips').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; roeEl.value = presets[b.dataset.i][2]; calc(); });
+[roeEl, reqEl, wEl].forEach(el => el.addEventListener('input', calc)); calc();
+
+// historical fair value vs price (point-in-time)
+{
+  const qEnd = t => { const [y, m] = t.split('.'); return new Date(+y, +m, 0); };
+  const avail = q.periods.map((p, i) => ({t: p.title, d: new Date(qEnd(p.title).getTime() + 45 * 864e5), B: num(q.rows['BPS'][i]), roe: num(q.rows['ROE'][i]), est: p.est}))
+    .filter(x => !x.est && x.B > 0 && !isNaN(x.roe));
+  const H = S.map(s => { const dt = new Date(s.d); const a = avail.filter(x => x.d <= dt).pop();
+    const f = w => a && a.B + a.B * (a.roe / 100 - .08) * w / (1.08 - w); return a ? {d: s.d, c: s.c, q: a.t, lo: f(.8), mid: f(.9), hi: f(1)} : null; }).filter(Boolean);
+  if (H.length < 20) { ['hvhead', 'hvsub', 'hvchart', 'hvnote'].forEach(id => $(id).hidden = true); $('hvchart').nextElementSibling.hidden = true; }
+  else {
+    const mx = H.reduce((a, b) => b.c / b.mid > a.c / a.mid ? b : a), over = H.filter(h => h.c > h.mid), cross = H.findIndex((h, i) => i > 0 && H[i-1].c > H[i-1].mid && h.c <= h.mid);
+    const nowR = H[H.length - 1].c / H[H.length - 1].mid;
+    $('hvhead').textContent = mx.c / mx.mid > 1.5 ? `${mx.d.slice(2, 4)}년 ${mx.d.slice(5, 7) * 1}월엔 주가가 그때 적정가의 ${(mx.c / mx.mid).toFixed(1)}배였어요` : '과거 적정가 vs 실제 주가';
+    $('hvsub').textContent = `각 날짜에 그때 공개돼 있던 실적(최근 분기 BPS·ROE, 분기 끝나고 45일 뒤 공개 가정)만으로 다시 계산한 적정가예요. 요구수익률 8%, 가운데 선은 초과이익이 매년 10%씩 줄어드는 경우예요.`;
+    $('hvnote').textContent = `기간 중 주가가 적정가보다 높았던 날은 ${Math.round(over.length / H.length * 100)}%예요. ` + (cross > 0 ? `주가가 적정가 아래로 처음 내려온 건 ${H[cross].d}이에요. ` : '') + `지금은 적정가의 ${nowR.toFixed(2)}배예요. 이 모델은 "고평가인지"는 보여주지만 "언제 내려올지"는 알려주지 않아요. 고평가 상태가 몇 달씩 이어지기도 해요.`;
+    const box4 = $('hvchart');
+    const drawH = () => {
+      const W = box4.clientWidth, Hh = box4.clientHeight, m = {l: 4, r: 60, t: 12, b: 24}, x0 = m.l, x1 = W - m.r;
+      const top = Math.max(...H.map(h => Math.max(h.c, h.hi))) * 1.05, X = i => x0 + (x1 - x0) * i / (H.length - 1), Y = v => m.t + (Hh - m.t - m.b) * (1 - v / top);
+      const step = [1e3, 2e3, 5e3, 1e4, 2e4, 5e4, 1e5, 2e5, 5e5, 1e6].find(t => top / t <= 5); let g = '';
+      for (let v = 0; v <= top; v += step) g += `<line x1="${x0}" x2="${x1}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--rule)"/><text x="${x1 + 5}" y="${Y(v) + 4}">${v >= 10000 ? v / 10000 + '만' : fmt(v)}</text>`;
+      const band = `M${H.map((h, i) => `${X(i)},${Y(h.hi)}`).join(' L')} L${H.map((h, i) => `${X(i)},${Y(h.lo)}`).reverse().join(' L')}Z`;
+      let months = '', prev = '';
+      H.forEach((h, i) => { const mo = h.d.slice(5, 7); if (mo !== prev) { prev = mo; if (i > 3 && (W > 520 || mo % 2 === 0)) months += `<text x="${X(i)}" y="${Hh - 6}" text-anchor="middle">${mo === '01' ? h.d.slice(2, 4) + '.1' : mo * 1 + '월'}</text>`; } });
+      const mi = H.indexOf(mx), anc = X(mi) > W * .6 ? 'end' : 'start';
+      box4.innerHTML = `<svg viewBox="0 0 ${W} ${Hh}">${g}<path d="${band}" fill="color-mix(in srgb,var(--ma1) 22%,transparent)"/>
+        <path d="M${H.map((h, i) => `${X(i)},${Y(h.mid)}`).join(' L')}" fill="none" stroke="var(--ma1)" stroke-width="2"/>
+        <path d="M${H.map((h, i) => `${X(i)},${Y(h.c)}`).join(' L')}" fill="none" stroke="var(--line)" stroke-width="2.2"/>
+        <circle cx="${X(mi)}" cy="${Y(mx.c)}" r="4" fill="var(--line)"/><text x="${X(mi) + (anc === 'end' ? -8 : 8)}" y="${Y(mx.c) + 4}" text-anchor="${anc}" style="fill:var(--ink)">주가 ${fmt(mx.c)} · 적정가 ${fmt(mx.mid)}</text>
+        <line x1="${x0}" x2="${x1}" y1="${Hh - m.b}" y2="${Hh - m.b}" stroke="var(--mute)"/>${months}</svg>`;
+    };
+    const ro4 = new ResizeObserver(drawH); ro4.observe(box4);
+  }
+}
+const meRow = {name: D.name + ' (이 종목)', per: I.per, cnsPer: I.cnsPer, pbr: I.pbr, div: I.dividendYieldRatio};
+$('peers').innerHTML = `<thead><tr><th>회사</th><th>PER</th><th>추정 PER</th><th>PBR</th><th>배당수익률</th></tr></thead><tbody>` +
+  [meRow, ...(D.peers || [])].map((r, i) => `<tr${i===0?' style="font-weight:700"':''}><td>${esc(r.name)}</td><td>${esc(r.per)}</td><td>${esc(r.cnsPer)}</td><td>${esc(r.pbr)}</td><td>${esc(r.div)}</td></tr>`).join('') + '</tbody>';
+
+// dividends
+{
+const aD = A.rows['주당배당금'].map(num), aE = A.rows['EPS'].map(num), qD = q.rows['주당배당금'].map(num);
+const ttm = num(I.dividend), estDi = A.periods.findIndex(p => p.est), estD = estDi >= 0 ? aD[estDi] : NaN;
+const lastAi = A.periods.map(p => !p.est).lastIndexOf(true);
+const payout = aD.map((d, i) => aE[i] > 0 ? d / aE[i] * 100 : NaN);
+const yTTM = ttm / close * 100, yEst = estD / close * 100;
+if (!ttm && !aD.some(v => v > 0)) { $('dhead').textContent = '배당: 이 종목은 배당 기록이 없어요'; $('div').querySelectorAll('.dgrid,#dstats').forEach(e => e.hidden = true); }
+else {
+  if (!(ttm > 0)) {
+    $('dhead').textContent = isNaN(estD) ? '배당: 최근 12개월 배당이 없어요' : `아직 배당이 없고, 올해 첫 배당(주당 ${fmt(estD)}원)이 예상돼요`;
+    $('dsub').textContent = `최근 12개월 동안 받은 배당이 없어요. 배당 목적이라면 실제 배당 공시를 확인한 뒤에 판단하는 게 안전해요.`;
+  } else
+  $('dhead').textContent = `배당수익률은 ${yTTM.toFixed(1)}%이고, 올해 배당금은 크게 늘어날 전망이에요`.replace(/, 올해.*$/, isNaN(estD) || estD <= aD[lastAi] ? '예요' : ', 올해 배당금은 크게 늘어날 전망이에요');
+  if (ttm > 0) $('dsub').textContent = `최근 12개월 동안 1주당 ${fmt(ttm)}원을 받았어요. 지금 가격에 사면 연 ${yTTM.toFixed(2)}%예요.`;
+  const g = aD[lastAi - 1] > 0 ? (aD[lastAi] / aD[lastAi - 1] - 1) * 100 : NaN;
+  $('dstats').innerHTML = [
+    ['배당수익률 (최근 12개월)', yTTM.toFixed(2) + '%', `주당 ${fmt(ttm)}원`],
+    ['예상 배당수익률', isNaN(yEst) ? '–' : yEst.toFixed(2) + '%', isNaN(estD) ? '추정치 없음' : `${A.periods[estDi].title.replace(/\.$/, '')} 추정 ${fmt(estD)}원`],
+    (() => { const pi = !isNaN(payout[lastAi]) ? lastAi : payout.findIndex(v => !isNaN(v)); return ['배당성향', pi < 0 ? '–' : payout[pi].toFixed(0) + '%', pi < 0 ? '배당 기록 없음' : `${A.periods[pi].title.replace(/\.$/, '')}${A.periods[pi].est ? ' 추정' : ''} 이익 중 배당 비율`]; })(),
+    ['배당 성장률', isNaN(g) ? '–' : `<span class="${sign(g)}">${pct(g)}</span>`, `${A.periods[lastAi].title.slice(0, 4)}년, 전년 대비`],
+  ].map(([a, b, c]) => `<div class="stat"><small>${a}</small><b>${b}</b><em>${esc(c)}</em></div>`).join('');
+  const dMax = Math.max(...aD.filter(v => !isNaN(v)));
+  $('dbars').innerHTML = aD.map((v, i) => `<div class="${A.periods[i].est ? 'est' : ''}" style="height:${isNaN(v) ? 0 : (v / dMax * 100).toFixed(1)}%"><b>${isNaN(v) ? '–' : fmt(v)}</b></div>`).join('');
+  $('dlab').innerHTML = A.periods.map((p, i) => `<span>${esc(p.title.slice(0, 4))}${p.est ? '(E)' : ''}<br>성향 ${isNaN(payout[i]) ? '–' : payout[i].toFixed(0) + '%'}</span>`).join('');
+  $('dq').innerHTML = `<thead><tr>${q.periods.map(p => `<th${p.est ? ' class="est"' : ''}>${esc(p.title.replace(/^20/, '').replace(/\.$/, ''))}</th>`).join('')}</tr></thead><tbody><tr>${qD.map(v => `<td>${isNaN(v) ? '–' : fmt(v)}</td>`).join('')}</tr></tbody>`;
+  const bases = [['최근 12개월', ttm], ...(isNaN(estD) ? [] : [[`${A.periods[estDi].title.slice(0, 4)} 추정`, estD]]), [`${A.periods[lastAi].title.slice(0, 4)}년 연간`, aD[lastAi]]].filter(b => b[1] > 0);
+  let bi2 = 0;
+  const dcalc = () => {
+    const ty = +$('ty').value, dps = bases[bi2][1], v = dps / (ty / 100), gp = (v / close - 1) * 100;
+    $('tyV').textContent = ty.toFixed(1) + '%';
+    $('dfv').textContent = fmt(v) + '원';
+    $('dgap').innerHTML = `주당 ${fmt(dps)}원 기준이에요. 현재가 ${fmt(close)}원보다 <b class="${sign(gp)}">${Math.abs(gp).toFixed(0)}% ${gp >= 0 ? '높아서, 지금 사도 원하는 수익률 이상이에요' : '낮아서, 지금 사면 원하는 수익률에 못 미쳐요'}</b>.`;
+    [...$('dChips').children].forEach((b, i) => b.setAttribute('aria-pressed', i === bi2));
+  };
+  $('dChips').innerHTML = bases.map((b, i) => `<button type="button" data-i="${i}">${esc(b[0])} ${fmt(b[1])}원</button>`).join('');
+  $('dChips').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { bi2 = +b.dataset.i; dcalc(); } });
+  $('ty').addEventListener('input', dcalc); dcalc();
+}
+}
+
+// short-term (last month)
+{
+const R = (D.recent || []).slice(-22), L = R[R.length - 1];
+if (R.length > 5) {
+  const mLo = Math.min(...R.map(r => r.l)), mHi = Math.max(...R.map(r => r.h)), rpos = (L.c - mLo) / (mHi - mLo) * 100;
+  const pb = (L.c - L.bl) / (L.bu - L.bl), d20 = (L.c / L.m20 - 1) * 100;
+  const fl = (D.flows || []).reduce((a, f) => a + num(f.frgn) + num(f.inst), 0);
+  const c5 = R[R.length - 6].c, ch5 = (L.c / c5 - 1) * 100, vr = R.slice(-5).reduce((a, r) => a + r.v, 0) / 5 / L.v20;
+  const lvl = (v, good, bad, rev) => rev ? (v >= good ? 'g' : v <= bad ? 'b' : 'n') : (v <= good ? 'g' : v >= bad ? 'b' : 'n');
+  const sigs = [
+    ['RSI (14일)', L.rsi.toFixed(0), lvl(L.rsi, 35, 65), '30 아래면 많이 팔린 상태(과매도), 70 위면 많이 오른 상태(과매수)예요.'],
+    ['볼린저밴드 위치', (pb * 100).toFixed(0) + '%', lvl(pb, .2, .8), '20일 평균 기준 정상 범위에서 어디쯤인지예요. 0%는 하단, 100%는 상단이에요.'],
+    ['한 달 가격 범위 위치', rpos.toFixed(0) + '%', lvl(rpos, 25, 75), `한 달 최저 ${fmt(mLo)}원 ~ 최고 ${fmt(mHi)}원 사이에서의 위치예요.`],
+    ['스토캐스틱 (14일)', L.st.toFixed(0), lvl(L.st, 20, 80), '최근 14일 범위에서 종가 위치예요. 20 아래는 바닥권, 80 위는 꼭대기권이에요.'],
+    ['20일 이동평균 대비', pct(d20), d20 <= -5 ? 'g' : d20 >= 8 ? 'b' : 'n', '평균보다 많이 아래면 눌린 자리, 많이 위면 단기 과열이에요.'],
+    ['외국인·기관 5일 순매수', (fl > 0 ? '+' : '') + fmt(fl / 1000) + '천주', fl > 0 ? 'g' : fl < 0 ? 'b' : 'n', '큰손들이 최근 사고 있는지(유리) 팔고 있는지(불리)예요.'],
+    ['5일 주가·거래량', `${pct(ch5)} · 거래량 ${vr.toFixed(1)}배`, ch5 > 0 && vr >= 1 ? 'g' : ch5 < 0 && vr >= 1.2 ? 'b' : 'n', '거래량이 늘면서 오르면 반등에 힘이 실린 것, 거래량이 늘면서 내리면 매도가 몰린 거예요.'],
+  ];
+  const T = {g: '유리', n: '중립', b: '불리'};
+  const BT = D.bt, tUp = BT ? BT.trendNow.up : L.c > D.ma['120'], VN = BT && BT.volNow, hiV = VN ? VN.high : false;
+  const tName = tUp ? '상승 추세' : '하락 추세', vName = hiV ? '변동성 높음' : '변동성 보통', tk = tUp ? 'up' : 'dn', ck = tk + (hiV ? '_hv' : '_lv');
+  const effOf = (st, base) => !st || !base || st.n < 30 ? ['x', st && st.n ? `표본 ${st.n}번, 믿기 어려움` : '해당 사례 없음'] :
+    (st.avg - base.avg >= 1.5 && st.win - base.win >= 5 && st.avg > .5 && st.win > 50) ? ['y', '효과 있었음'] :
+    (st.avg - base.avg > 0.3) ? ['m', st.avg > .5 ? '효과 약함' : '덜 나빴을 뿐, 수익은 미미'] : ['x', '효과 없었음'];
+  const cnt = k => sigs.filter(x => x[2] === k).length, G = cnt('g'), N = cnt('n'), Bd = cnt('b');
+  $('meter').innerHTML = `<i style="width:${G/7*100}%;background:var(--up)"></i><i style="width:${N/7*100}%;background:color-mix(in srgb,var(--mute) 45%,transparent)"></i><i style="width:${Bd/7*100}%;background:var(--dn)"></i>`;
+  $('ssub').textContent = `한 달 동안 ${fmt(mLo)}원까지 내렸다가 지금은 ${fmt(L.c)}원으로 저점보다 ${((L.c / mLo - 1) * 100).toFixed(0)}% 올라 있어요.`;
+  const m60 = D.ma['60'], m120 = D.ma['120'], slope = BT ? BT.trendNow.m120slope : null;
+  let per = '10y';
+  const render = () => {
+    const PB = BT && BT.periods[per], base = PB && PB.base[ck];
+    const btOf = name => PB && PB.signals.find(x => x.name === name);
+    const rows = sigs.map(([a, v, k, t]) => { const b = btOf(a), st = b && b[ck], e = effOf(st, base);
+      const line = !BT ? '' : !b ? '<span class="eff x">검증 안 됨</span> · 과거 수급 데이터가 없어 백테스트에서 뺐어요.' :
+        `<span class="eff ${e[0]}">${e[1]}</span>${st && st.n ? ` · 과거 ${tName}·${vName}일 때 이 신호로 샀다면 20거래일 뒤 평균 ${pct(st.avg)}, 오른 확률 ${st.win.toFixed(0)}% (아무 날 산 경우 ${pct(base.avg)}, ${base.win.toFixed(0)}%)` : ''}`;
+      return {a, k, e: b ? e[0] : 'x', html: `<div class="sig"><span>${a} <b style="font-variant-numeric:tabular-nums">${esc(v)}</b></span><span class="tag ${k}">${T[k]}</span><small>${t}</small>${line ? `<div class="bt">${line}</div>` : ''}</div>`}; });
+    $('sigs').innerHTML = rows.map(r => r.html).join('');
+    const good = rows.filter(r => r.e === 'y'), goodOn = good.filter(r => r.k === 'g');
+    $('mtxt').innerHTML = `신호 7개 중 유리 ${G} · 중립 ${N} · 불리 ${Bd}` + (BT ? `<br>지금 조건(${tName}·${vName})에서 효과가 확인된 신호: <b style="color:var(--ink)">${good.map(r => r.a.replace(/ \(.*\)/, '')).join(', ') || '없음'}</b>${good.length ? ` · 그중 유리 ${goodOn.length}개` : ''}` : '');
+    const verdict = goodOn.length >= 2 ? '검증된 신호 기준으로 눌린 자리예요' : BT && !good.length && !tUp ? '지금 같은 조건에선 통하는 매수 신호가 없었어요' : G >= 4 && Bd <= 1 ? '단기적으로 눌린 자리예요' : Bd >= 4 && G <= 1 ? '단기적으로 많이 오른 자리예요' : '아직 뚜렷한 매수 신호는 없어요';
+    $('shead').textContent = `최근 한 달: ${verdict}`;
+    $('trend').innerHTML = (m120 == null ? `<b class="tt">장기 추세: 판단 불가</b><span>상장한 지 얼마 안 돼서 120일 이동평균이 아직 없어요.</span>` : `<b class="tt ${tUp ? 'up' : 'dn'}">장기 추세: ${tUp ? '상승' : '하락'}</b><span>현재가 ${fmt(L.c)}원이 120일선(${fmt(m120)}원) ${L.c > m120 ? '위' : '아래'}, 60일선(${fmt(m60)}원)이 120일선 ${m60 > m120 ? '위' : '아래'}${slope != null ? `, 120일선은 한 달간 ${pct(slope)}` : ''}.</span>`) +
+      (VN ? `<b class="tt" style="color:${hiV ? 'var(--ma1)' : 'var(--mute)'}">변동성: ${hiV ? (VN.pct >= 90 ? '매우 높음' : '높음') : '보통'}</b><span>최근 20일 주가 변동성 연 ${VN.vol.toFixed(0)}%로, 지난 10년 중 상위 ${Math.max(1, 100 - VN.pct)}%예요. 평소(중간값)는 연 ${VN.median.toFixed(0)}%, 상위 30% 기준선은 ${VN.thr.toFixed(0)}%예요.</span>` : '') +
+      `<span style="grid-column:1/-1;color:var(--ink)">${base ? `<b>${tUp ? '참고' : '주의'}:</b> 과거 ${PB.from.slice(0, 4)}~${PB.to.slice(0, 4)}년 중 지금과 같은 조건(${tName}·${vName})에서 아무 날 샀다면 20거래일 뒤 평균 ${pct(base.avg)}, 오른 확률 ${base.win.toFixed(0)}%였어요 (표본 ${base.n}일).` : ''} ${!tUp ? '"싸 보이는" 자리가 더 내려가는 경우가 많으니 한 번에 사지 말고 나눠 사는 걸 고려하세요.' : ''}</span>`;
+    if (!BT) { $('bthead').hidden = true; return; }
+    const cols = [['all', '모든 날'], [tk, tName], [ck, `${tName}·${vName} (지금)`]];
+    const all = PB.signals, mx = Math.max(...[PB.base, ...all].flatMap(x => cols.map(c => Math.abs((x[c[0]] || {}).avg || 0))), 1);
+    const cellB = (st, cur) => !st || st.avg == null ? '<td>–</td>' : `<td${cur ? ' style="font-weight:700"' : ''}${st.n < 30 ? ' title="표본 30번 미만"' : ''}><div class="cell2" style="${st.n < 30 ? 'opacity:.45' : ''}"><span class="${sign(st.avg)}">${pct(st.avg)}</span><span class="mini" style="width:${(Math.abs(st.avg) / mx * 36).toFixed(0)}px;background:var(--${st.avg >= 0 ? 'up' : 'dn'})"></span><span style="color:var(--mute)">${st.win.toFixed(0)}%</span></div><small style="color:var(--mute);font-weight:400">${st.n}번</small></td>`;
+    $('bthead').textContent = `신호 검증: 지금 같은 조건에서 실제로 효과가 있었나`;
+    $('btsub').textContent = `${PB.from} ~ ${PB.to}, 각 신호가 "유리"였던 날 샀다면 ${BT.horizon}거래일(약 한 달) 뒤 평균 수익률과 오른 확률이에요. 굵은 칸이 지금과 같은 추세·변동성 조건이고, 맨 윗줄(아무 날)보다 나아야 쓸모 있는 신호예요.`;
+    $('btt').innerHTML = `<thead><tr><th>신호</th>${cols.map((c, i) => `<th${i === 2 ? ' style="color:var(--ink)"' : ''}>${esc(c[1])}</th>`).join('')}<th>판정</th></tr></thead><tbody>` +
+      `<tr style="background:var(--panel)"><td>아무 날이나 샀을 때 (기준)</td>${cols.map((c, i) => cellB(PB.base[c[0]], i === 2)).join('')}<td>–</td></tr>` +
+      all.map(x => { const e = effOf(x[ck], base); return `<tr><td>${esc(x.name)}</td>${cols.map((c, i) => cellB(x[c[0]], i === 2)).join('')}<td style="white-space:normal;min-width:7em"><span class="eff ${e[0]}">${e[1]}</span></td></tr>`; }).join('') + '</tbody>';
+    $('btnote').textContent = '읽는 법: 각 칸은 "평균 수익률 · 오른 확률 · 신호가 나온 횟수"예요. 30번 미만인 칸은 흐리게 표시했고, 우연일 가능성이 커서 판정에서 "믿기 어려움"으로 처리해요. 이 종목 하나의 과거 결과이고, 기간이 겹치는 날이 많아 실제보다 확실해 보일 수 있어요. 수수료와 세금은 빼지 않았어요.';
+    [...$('perChips').children].forEach(bn => bn.setAttribute('aria-pressed', bn.dataset.p === per));
+  };
+  if (BT) {
+    $('perChips').innerHTML = [['10y', '10년'], ['3y', '3년'], ['1y', '1년']].map(([k, t]) => `<button type="button" data-p="${k}">${t}</button>`).join('');
+    $('perChips').addEventListener('click', e => { const bn = e.target.closest('button'); if (bn) { per = bn.dataset.p; render(); } });
+  }
+  render();
+  // split-buy ladder
+  const atr = D.atr || 0, bl = L.bl, divTTM = num(I.dividend), divP = divTTM > 0 ? Math.round(divTTM / 0.04 / 100) * 100 : null;
+  const r100 = v => Math.round(v / 100) * 100;
+  let lv = [
+    {p: r100(L.c), w: 30, t: '지금 가격', d: '가치 판단으로 사기로 했다면 일부만 먼저 사요.'},
+    {p: r100(Math.max(mLo, bl)), w: 30, t: mLo >= bl ? '한 달 최저가 근처' : '볼린저밴드 하단 근처', d: `최근 지지선이에요. 한 달 최저 ${fmt(mLo)}원, 밴드 하단 ${fmt(bl)}원.`},
+    divP && divP < Math.min(mLo, bl) * .97 ? {p: divP, w: 40, t: '배당수익률 4% 가격', d: `최근 12개월 배당 ${fmt(divTTM)}원 기준으로 연 4%가 되는 가격이에요.`}
+      : {p: r100(Math.min(mLo, bl) - 2 * atr), w: 40, t: '지지선 아래 하루 변동폭 2배', d: `하루 평균 변동폭(ATR) ${fmt(atr)}원의 2배 아래예요.`},
+  ];
+  if (tUp) lv = lv.map((x, i) => ({...x, w: [40, 35, 25][i]}));
+  const draw3 = () => {
+    const total = num($('amt').value) || 0;
+    $('ladder').innerHTML = lv.map((x, i) => { const won = total * x.w / 100, sh = Math.floor(won / x.p), g = (x.p / L.c - 1) * 100;
+      return `<div class="rung"><span class="n">${i + 1}차</span><div><b>${fmt(x.p)}원</b> <span class="${sign(g)}" style="font-size:14px">${i ? pct(g) : ''}</span><small>${esc(x.t)} · ${esc(x.d)}</small></div><div class="q">${x.w}%<br><span style="color:var(--mute)">${sh}주 · ${fmt(sh * x.p)}원</span></div></div>`; }).join('');
+    const avg = lv.reduce((a, x) => a + x.w / 100 * x.p, 0);
+    $('amtNote').textContent = `세 번 모두 체결되면 평균 매수가는 약 ${fmt(avg)}원으로, 지금 한 번에 사는 것보다 ${((1 - avg / L.c) * 100).toFixed(0)}% 낮아요.`;
+    $('splitNote').textContent = `${tUp ? '상승 추세라 앞쪽 비중을 높게 잡았어요.' : '하락 추세라 뒤쪽(더 낮은 가격) 비중을 높게 잡았어요.'} 가격이 안 내려오면 2·3차는 체결되지 않을 수 있어요. 3차 가격 아래로 내려가면 사기 전에 가치 가정(ROE, 배당)을 다시 점검해 보세요.`;
+  };
+  $('amt').addEventListener('input', e => { const n = num(e.target.value); e.target.value = n ? n.toLocaleString('ko-KR') : ''; draw3(); });
+  draw3();
+  const box2 = $('schart');
+  const drawS = () => {
+    const W = box2.clientWidth, H = box2.clientHeight, m = {l: 4, r: 56, t: 10, b: 24}, vH = H * .2;
+    const pH = H - m.t - m.b - vH - 8, x0 = m.l, x1 = W - m.r, n = R.length, cw = (x1 - x0) / n;
+    const lo = Math.min(...R.map(r => Math.min(r.l, r.bl))) * .99, hi = Math.max(...R.map(r => Math.max(r.h, r.bu))) * 1.01;
+    const Y = v => m.t + pH * (1 - (v - lo) / (hi - lo)), X = i => x0 + cw * (i + .5), vb = H - m.b, vM = Math.max(...R.map(r => r.v));
+    const band = `M${R.map((r, i) => `${X(i)},${Y(r.bu)}`).join(' L')} L${R.map((r, i) => `${X(i)},${Y(r.bl)}`).reverse().join(' L')}Z`;
+    const st = (hi - lo) > 80000 ? 20000 : 10000; let g = '';
+    for (let v = Math.ceil(lo / st) * st; v <= hi; v += st) g += `<line x1="${x0}" x2="${x1}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--rule)"/><text x="${x1 + 5}" y="${Y(v) + 4}">${(v / 10000).toFixed(v % 10000 ? 1 : 0)}만</text>`;
+    const bw = Math.max(2, cw * .6);
+    const candles = R.map((r, i) => { const col = r.c >= r.o ? 'var(--up)' : 'var(--dn)', yt = Y(Math.max(r.o, r.c)), yb = Y(Math.min(r.o, r.c));
+      return `<line x1="${X(i)}" x2="${X(i)}" y1="${Y(r.h)}" y2="${Y(r.l)}" stroke="${col}"/><rect x="${X(i) - bw/2}" y="${yt}" width="${bw}" height="${Math.max(1, yb - yt)}" fill="${col}"/><rect x="${X(i) - bw/2}" y="${vb - vH * r.v / vM}" width="${bw}" height="${vH * r.v / vM}" fill="${col}" opacity=".45"/>`; }).join('');
+    const sp = W < 520 ? 7 : 5, lab = R.map((r, i) => ((i % sp === 0 && n - 1 - i >= sp - 1) || i === n - 1) ? `<text x="${X(i)}" y="${H - 6}" text-anchor="${i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle'}">${r.d.slice(5).replace('-', '/').replace(/^0/, '')}</text>` : '').join('');
+    const li = R.findIndex(r => r.l === mLo);
+    box2.innerHTML = `<svg viewBox="0 0 ${W} ${H}">${g}<path d="${band}" fill="color-mix(in srgb,var(--line) 14%,transparent)" stroke="none"/>
+      <path d="M${R.map((r, i) => `${X(i)},${Y(r.m20)}`).join(' L')}" fill="none" stroke="var(--ma1)" stroke-width="1.5"/>${candles}
+      <line x1="${x0}" x2="${x1}" y1="${vb}" y2="${vb}" stroke="var(--mute)"/>${lab}
+      <text x="${X(li)}" y="${Y(mLo) + 16}" text-anchor="middle" style="fill:var(--ink)">저점 ${fmt(mLo)}</text></svg>`;
+  };
+  const ro2 = new ResizeObserver(drawS); ro2.observe(box2);
+} else { $('short').hidden = true; }
+}
+
+// chart-only timing (3 months)
+{
+const TM = D.timing;
+if (!TM) { $('timing').hidden = true; }
+else {
+  const P = TM.price, trig = TM.trigger, sup = TM.support, gapT = (trig / P - 1) * 100;
+  $('thead').textContent = TM.buyToday ? '차트만으로 본 타이밍: 오늘 매수 신호가 나왔어요' : `차트만으로 본 타이밍: 지금은 매수 신호가 없어요`;
+  $('tcall').innerHTML = TM.buyToday ? `오늘 거래량이 평균의 ${TM.vRatio}배로 실리면서 기준 가격을 넘었어요. 규칙대로라면 매수하고, 종가가 <b>${fmt(TM.stopIfBought)}원</b> 아래로 내려가면 손절이에요.` :
+    `<b>매수 기준:</b> 종가가 <b>${fmt(trig)}원</b>(${TM.triggerType === 'poc' ? '3개월 매물대 상단' : '3개월 최고 종가'}, 현재가보다 ${pct(gapT)}) 위로 올라서고, 그날 거래량이 평균의 1.5배(약 ${fmt(TM.v20 * 1.5 / 10000)}만 주) 이상이면 매수 신호예요.` +
+    `<br><span class="meta">이 규칙은 "떨어질 때 사는" 방식이 아니라 "다시 힘이 붙은 걸 확인하고 사는" 방식이라, 지금처럼 매물대가 한참 위에 있으면 신호가 늦게 나와요. 마지막 매수 신호는 ${esc(TM.lastBuy || '없음')}였어요.</span>`;
+  const lv = [
+    ['매수 기준 가격', fmt(trig) + '원', `${TM.triggerType === 'poc' ? '3개월 동안 거래가 가장 많았던 가격대(매물대) 상단이에요.' : '3개월 최고 종가예요.'} 거래량 1.5배와 함께 넘어야 해요.`],
+    ['아래쪽 지지 매물대', sup ? `${fmt(sup[0])}~${fmt(sup[1])}원` : '없음', '현재가 아래에서 거래가 가장 많았던 가격대예요. 이 아래로 내려가면 추가 하락 가능성이 커져요.'],
+    ['지금 샀다면 손절 가격', fmt(TM.stopIfBought) + '원', `현재가 − 하루 평균 변동폭(${fmt(TM.atr)}원)×2예요.`],
+    ['오늘 거래량', TM.vRatio + '배', '20일 평균 대비예요. 1.5배 이상이어야 신호로 인정해요.'],
+    ['3개월 범위', `${fmt(TM.lo63)}~${fmt(TM.hi63)}원`, '최근 63거래일의 최저·최고 종가예요.'],
+  ];
+  $('tlv').innerHTML = lv.map(([a, b, c]) => `<div class="lv"><span>${a}</span><b>${b}</b><small>${c}</small></div>`).join('');
+  const box3 = $('tchart');
+  const drawT = () => {
+    const W = box3.clientWidth, H = box3.clientHeight, B = TM.bars, pw = Math.min(110, W * .22);
+    const m = {l: 4, r: 58, t: 12, b: 24}, x0 = m.l, x1 = W - m.r - pw - 8, px0 = x1 + 8, px1 = W - m.r;
+    const vals = [...B.map(b => b.c), ...TM.profile.flatMap(p => [p.lo, p.hi]), trig, TM.stopIfBought];
+    const lo = Math.min(...vals) * .98, hi = Math.max(...vals) * 1.02, Y = v => m.t + (H - m.t - m.b) * (1 - (v - lo) / (hi - lo));
+    const X = i => x0 + (x1 - x0) * i / (B.length - 1), vM = Math.max(...TM.profile.map(p => p.v));
+    const step = hi - lo > 150000 ? 50000 : 20000; let g = '';
+    for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) g += `<line x1="${x0}" x2="${px1}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--rule)"/><text x="${px1 + 5}" y="${Y(v) + 4}">${v / 10000}만</text>`;
+    const prof = TM.profile.map(p => { const w = (px1 - px0) * p.v / vM, isP = p.lo === TM.poc[0]; return `<rect x="${px1 - w}" y="${Y(p.hi) + .5}" width="${w}" height="${Math.max(1, Y(p.lo) - Y(p.hi) - 1)}" fill="${isP ? 'var(--ma1)' : 'var(--vol)'}"/>`; }).join('');
+    const hl = (v, col, t, dy) => `<line x1="${x0}" x2="${px1}" y1="${Y(v)}" y2="${Y(v)}" stroke="${col}" stroke-width="1.5" stroke-dasharray="5 4"/><text x="${x0 + 4}" y="${Y(v) + dy}" style="fill:${col}">${t} ${fmt(v)}</text>`;
+    const lab = B.map((b, i) => i % (W < 520 ? 21 : 10) === 0 ? `<text x="${X(i)}" y="${H - 6}" text-anchor="${i ? 'middle' : 'start'}">${b.d.slice(5).replace('-', '/').replace(/^0/, '')}</text>` : '').join('');
+    const marks = B.map((b, i) => b.buy ? `<text x="${X(i)}" y="${Y(b.c) + 18}" text-anchor="middle" style="fill:var(--up);font-size:14px">▲</text>` : '').join('');
+    box3.innerHTML = `<svg viewBox="0 0 ${W} ${H}">${g}${prof}<text x="${px1}" y="${m.t + 2}" text-anchor="end" style="font-size:12px">매물대</text>
+      ${hl(trig, 'var(--up)', '매수 기준', -6)}${hl(TM.stopIfBought, 'var(--dn)', '손절', 16)}
+      <path d="M${B.map((b, i) => `${X(i)},${Y(b.c)}`).join(' L')}" fill="none" stroke="var(--line)" stroke-width="2.2"/>${marks}
+      <circle cx="${X(B.length - 1)}" cy="${Y(P)}" r="4.5" fill="var(--line)" stroke="var(--bg)" stroke-width="2"/>
+      <line x1="${x0}" x2="${x1}" y1="${H - m.b}" y2="${H - m.b}" stroke="var(--mute)"/>${lab}</svg>`;
+  };
+  const ro3 = new ResizeObserver(drawT); ro3.observe(box3);
+  let tp = '10y';
+  const renderT = () => {
+    const b = TM.bt[tp];
+    $('tbsub').textContent = `${b.from}부터 이 규칙대로 사고팔았다면 어땠는지, 그냥 사서 계속 들고 있었을 때와 비교했어요.`;
+    const row = (a, x, y, note) => `<tr><td>${a}</td><td>${x}</td><td>${y}</td><td style="white-space:normal;color:var(--mute);text-align:left">${note}</td></tr>`;
+    $('tbt').innerHTML = `<thead><tr><th>항목</th><th>규칙대로 매매</th><th>그냥 보유</th><th style="text-align:left">뜻</th></tr></thead><tbody>` +
+      row('누적 수익률', `<b class="${sign(b.total)}">${pct(b.total)}</b>`, `<span class="${sign(b.bh)}">${pct(b.bh)}</span>`, '기간 전체에서 불어난 정도예요.') +
+      row('최대 낙폭', `<b class="dn">${pct(b.mdd)}</b>`, `<span class="dn">${pct(b.bhMdd)}</span>`, '고점에서 가장 많이 잃었던 폭이에요. 작을수록 마음이 편해요.') +
+      row('거래 횟수 · 승률', `${b.trades}번 · ${b.win == null ? '–' : b.win.toFixed(0) + '%'}`, '–', b.trades < 10 ? '거래가 10번 미만이라 우연일 수 있어요.' : '수익으로 끝난 거래 비율이에요.') +
+      row('평균 수익 / 평균 손실', `<span class="up">${pct(b.avgWin)}</span> / <span class="dn">${pct(b.avgLoss)}</span>`, '–', '이긴 거래는 크게, 진 거래는 작게 끝나도록 만든 규칙이에요.') +
+      row('주식을 들고 있던 기간', `${b.inMarket}%`, '100%', '나머지 기간은 현금이라 다른 곳에 쓸 수 있어요.') + '</tbody>';
+    const L5 = b.list.slice(-6).reverse();
+    $('ttr').innerHTML = `<thead><tr><th>매수일</th><th>매수가</th><th>매도일</th><th>매도가</th><th>수익률</th></tr></thead><tbody>` +
+      (L5.length ? L5.map(t => `<tr><td>${t.in.slice(2).replace(/-/g, '.')}</td><td>${fmt(t.inPx)}</td><td>${t.open ? '보유 중' : t.out.slice(2).replace(/-/g, '.')}</td><td>${fmt(t.outPx)}</td><td class="${sign(t.ret)}">${pct(t.ret)}</td></tr>`).join('') : '<tr><td colspan="5">이 기간에는 매매가 없었어요.</td></tr>') + '</tbody>';
+    [...$('tperChips').children].forEach(bn => bn.setAttribute('aria-pressed', bn.dataset.p === tp));
+  };
+  $('tperChips').innerHTML = [['10y', '10년'], ['3y', '3년'], ['1y', '1년']].map(([k, t]) => `<button type="button" data-p="${k}">${t}</button>`).join('');
+  $('tperChips').addEventListener('click', e => { const bn = e.target.closest('button'); if (bn) { tp = bn.dataset.p; renderT(); } });
+  renderT();
+}
+}
+
+// news, disclosures, research
+const ndt = s => `${s.slice(4,6)*1}/${s.slice(6,8)*1} ${s.slice(8,10)}:${s.slice(10,12)}`;
+$('news').innerHTML = D.news.map(n => `<li><a href="${esc(n.url)}" target="_blank" rel="noopener">${esc(n.title)}</a><small>${esc(n.office)} · ${ndt(n.dt)}</small></li>`).join('');
+$('disc').innerHTML = D.disclosures.slice(0, 4).map(d => `<li>${esc(d.title.replace(D.name + '(주)', '').trim())}<small>공시 · ${esc(d.dt.slice(5,10).replace('-','/'))}</small></li>`).join('') +
+  D.research.slice(0, 4).map(r => `<li>${esc(r.title)}<small>리포트 · ${esc(r.broker)} · ${r.date.slice(4,6)*1}/${r.date.slice(6)*1}</small></li>`).join('');
+
+{ const impR = 8 + (close / B - 1) * (1.08 - .9) / .9 * 100, isPref = /\d?우[A-Z]?$/.test(D.name), dv = num(I.dividend);
+  $('headline').textContent = isPref ? (dv > 0 ? `우선주 배당수익률은 연 ${(dv / close * 100).toFixed(1)}%예요` : '우선주예요: 배당 기록을 먼저 확인하세요')
+    : close < B ? `현재가 ${fmt(close)}원은 회사 순자산(1주 ${fmt(B)}원)보다도 낮아요`
+    : `현재가 ${fmt(close)}원은 앞으로 ROE ${impR.toFixed(0)}% 수준을 기대하는 가격이에요`; }
+const cheap = roe => srim(roe, 8, .9) >= close ? '싸요' : '비싸요';
+if (qi != null && !isNaN(avg3)) $('lede').textContent = `과거 3년 평균 ROE(${avg3.toFixed(1)}%)로 보면 ${cheap(avg3)}, 최근 실적 수준(${qR[qi].toFixed(1)}%)이 이어진다면 ${cheap(qR[qi])}. 결국 지금의 높은 수익성이 얼마나 오래 가느냐가 핵심이에요. 주가는 ${peak.d.slice(5,7)*1}월 고점보다 ${Math.abs(fromPeak).toFixed(0)}% 내린 상태예요.`;
+else $('lede').textContent = `재무 기록이 짧아서(상장 초기 등) 일부 계산이 빠졌어요. 숫자는 참고용으로만 보세요.`;
+$('foot').textContent = `데이터: 네이버 증권, FinanceDataReader (${D.fetchedAt} 수집). 실적 단위는 억원, (E)는 증권사 추정치예요. 이 페이지는 판단을 돕기 위해 정보를 정리한 예시이고, 매수·매도 추천이 아니에요.`;
+}
+</script>
