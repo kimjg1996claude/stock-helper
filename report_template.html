@@ -135,6 +135,14 @@ ul.list small{display:block;color:var(--mute);font-size:13px;margin-top:2px}
 @media(max-width:600px){.pickrow.stick{flex-wrap:nowrap;gap:10px}.pickrow.stick label,.pickrow.stick #pickinfo{display:none}.pickrow.stick .pick{flex:1;font-size:16px;min-width:0}.pickrow.stick #pickpx{font-size:14px;text-align:right;line-height:1.25}.pickrow.stick #pickpx span{display:block}}
 .pickrow #pickpx{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
 .totop{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:max(16px,env(safe-area-inset-bottom,0px));z-index:30;width:48px;height:48px;border-radius:50%;border:1px solid var(--rule);background:var(--panel);color:var(--ink);font:inherit;font-size:13px;font-weight:700;cursor:pointer;box-shadow:0 2px 8px rgb(0 0 0/.15);opacity:0;pointer-events:none;transition:opacity .2s}
+.mform{display:grid;grid-template-columns:repeat(auto-fit,minmax(12em,1fr));gap:12px 20px;align-items:end;margin-bottom:6px}
+.mform label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mute)}
+.mform input{font:inherit;font-size:17px;padding:8px 10px;border:1.5px solid var(--rule);border-radius:6px;background:var(--panel);color:var(--ink);min-height:44px;width:100%}
+.mform input:focus{outline:none;border-color:var(--line)}
+#mOut b{white-space:normal;text-align:right}
+.mbtns{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.mbtns button{font:inherit;font-size:15px;font-weight:700;padding:0 18px;min-height:44px;border-radius:6px;border:1.5px solid var(--line);background:var(--line);color:var(--bg);cursor:pointer}
+.mbtns button#mClear{background:transparent;color:var(--ink);border-color:var(--rule);font-weight:500}
 .totop.show{opacity:1;pointer-events:auto}
 
 .pickrow label{font-weight:700;font-size:15px}
@@ -163,6 +171,17 @@ section.fold{padding-block:10px;border-bottom:1px solid var(--rule)}
     <div class="px" id="px"></div>
   </div>
   <p class="callout" id="prefnote" hidden style="margin-top:16px"></p>
+  <section class="vsec" id="mine">
+    <h2 id="mhead">내 보유 현황</h2>
+    <p class="sub">보유 주식수와 평균 매수가를 넣으면 손익을 계산해요. 입력한 내용은 <b style="color:var(--ink)">지금 쓰는 이 브라우저에만</b> 저장되고 인터넷(GitHub)에는 올라가지 않아요. 그래서 휴대폰과 PC에는 각각 따로 넣어야 해요.</p>
+    <div class="mform">
+      <label>보유 주식수 <input id="mN" type="number" inputmode="numeric" min="0" step="1" placeholder="예: 100"></label>
+      <label>평균 매수가 (원) <input id="mAvg" type="number" inputmode="numeric" min="0" step="1" placeholder="예: 55000"></label>
+      <div class="mbtns"><button type="button" id="mSave">저장</button><button type="button" id="mClear">지우기</button><span class="meta" id="mMsg" role="status"></span></div>
+    </div>
+    <div class="val" id="mOut" hidden></div>
+    <p class="meta" id="mNote" style="margin-top:8px" hidden></p>
+  </section>
   <section class="vsec" id="value">
     <h2 id="vhead">기업가치로 본 적정주가와 현재가의 차이</h2>
     <p class="sub">회사가 가진 재산과 버는 능력을 따지면 1주에 얼마짜리인지(적정주가)를 계산해서 지금 가격과 비교했어요. 앞으로 얼마나 벌지는 아무도 모르니, 세 가지 경우로 나눠 봤어요.</p>
@@ -345,7 +364,7 @@ section.fold{padding-block:10px;border-bottom:1px solid var(--rule)}
     while (h.nextSibling) body.appendChild(h.nextSibling);
     s.appendChild(body); s.classList.add('fold');
     h.tabIndex = 0; h.setAttribute('role', 'button');
-    set(s, !!saved[s.id || 'sec' + i]);
+    const k = s.id || 'sec' + i; set(s, k in saved ? !!saved[k] : k === 'mine');
     const tog = () => { set(s, !s.classList.contains('open')); save(); };
     h.addEventListener('click', tog);
     h.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tog(); } });
@@ -504,6 +523,48 @@ const calc = () => {
 $('roeChips').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; roeEl.value = presets[b.dataset.i][2]; calc(); });
 [roeEl, reqEl, wEl].forEach(el => el.addEventListener('input', calc)); calc();
 
+// my holdings (browser only)
+{
+  const KEY = 'holdings';
+  const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { return {}; } };
+  const store = h => { try { localStorage.setItem(KEY, JSON.stringify(h)); return true; } catch (e) { return false; } };
+  const nEl = $('mN'), aEl = $('mAvg'), msg = $('mMsg');
+  const fairC = presets.length && B > 0 ? srim(presets[0][2], 8, .9) : NaN;
+  const isPref = /\d?우[A-Z]?$/.test(D.name), dps = num(I.dividend);
+  const mark = () => { const h = load(), sel = $('pick'); if (!sel) return;
+    [...sel.options].forEach(o => { o.textContent = o.textContent.replace(/^★ /, ''); if (h[o.value]) o.textContent = '★ ' + o.textContent; }); };
+  const show = () => {
+    const h = load()[D.code];
+    if (!h) { $('mOut').hidden = $('mNote').hidden = true; $('mhead').textContent = '내 보유 현황 (입력하면 손익을 계산해요)'; return; }
+    nEl.value = h.n; aEl.value = h.avg;
+    const cost = h.n * h.avg, val = h.n * close, pl = val - cost, plP = (close / h.avg - 1) * 100, today = h.n * chg;
+    const rows = [
+      ['보유', `${fmt(h.n)}주 · 평균 ${fmt(h.avg)}원`],
+      ['매수금액', `${fmt(cost)}원`],
+      ['평가금액 (현재가 기준)', `${fmt(val)}원`],
+      ['평가손익', `<span class="${sign(pl)}">${pl > 0 ? '+' : pl < 0 ? '−' : ''}${fmt(Math.abs(pl))}원 (${pct(plP)})</span>`],
+      ['오늘 변동', `<span class="${sign(today)}">${today > 0 ? '+' : today < 0 ? '−' : ''}${fmt(Math.abs(today))}원</span>`],
+      ['예상 연 배당금 (세전)', dps > 0 ? `${fmt(h.n * dps)}원 · 매수가 대비 ${(dps / h.avg * 100).toFixed(1)}%` : '최근 1년 배당 없음'],
+      ['본전까지', plP >= 0 ? '이미 본전 위예요' : `<span class="up">${pct((h.avg / close - 1) * 100)}</span> 올라야 해요`],
+      ['평균 매수가 vs 보수적 적정가', isPref || !(fairC > 0) ? '계산 안 함' : (g => `평균가가 적정가 ${fmt(fairC)}원보다 ${Math.abs(g).toFixed(0)}% ${g >= 0 ? '높아요' : '낮아요'}`)((h.avg / fairC - 1) * 100)],
+    ];
+    $('mOut').innerHTML = rows.map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join('');
+    $('mOut').hidden = false;
+    $('mNote').hidden = false;
+    $('mNote').textContent = `수수료와 세금은 빼지 않은 금액이에요. 배당금은 최근 1년 주당배당금 ${dps > 0 ? fmt(dps) + '원' : '0원'} 기준이에요.${isPref ? ' 우선주라 적정가 비교는 생략했어요.' : ''}`;
+    $('mhead').innerHTML = `<span>내 보유: ${fmt(h.n)}주 · <span class="${sign(pl)}">${pct(plP)}</span></span>`;
+  };
+  $('mSave').addEventListener('click', () => {
+    const n = Math.floor(+nEl.value), avg = +aEl.value;
+    if (!(n > 0) || !(avg > 0)) { msg.textContent = '주식수와 평균 매수가를 0보다 큰 숫자로 넣어 주세요.'; return; }
+    const h = load(); h[D.code] = {n, avg: Math.round(avg * 100) / 100};
+    msg.textContent = store(h) ? '저장했어요.' : '이 브라우저에서는 저장이 안 돼요(사생활 보호 모드 등). 지금 화면에서만 계산해요.';
+    show(); mark();
+  });
+  $('mClear').addEventListener('click', () => { const h = load(); delete h[D.code]; store(h); nEl.value = aEl.value = ''; msg.textContent = '지웠어요.'; show(); mark(); });
+  [nEl, aEl].forEach(el => el.addEventListener('keydown', e => { if (e.key === 'Enter') $('mSave').click(); }));
+  show(); mark();
+}
 // Buffett-style checklist
 {
   const ai = A.periods.map((p, i) => p.est ? -1 : i).filter(i => i >= 0);
