@@ -142,6 +142,10 @@ ul.list small{display:block;color:var(--mute);font-size:13px;margin-top:2px}
 #mOut b{white-space:normal;text-align:right}
 .mbtns{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .mbtns button{font:inherit;font-size:15px;font-weight:700;padding:0 18px;min-height:44px;border-radius:6px;border:1.5px solid var(--line);background:var(--line);color:var(--bg);cursor:pointer}
+.mbtns button.mghost{background:transparent;color:var(--ink);border-color:var(--rule);font-weight:500}
+.mform label[hidden]{display:none}
+.mrem{display:flex;gap:8px;align-items:center;margin-top:10px;font-size:14px}
+.mrem input{width:20px;height:20px}
 .mbtns button#mClear{background:transparent;color:var(--ink);border-color:var(--rule);font-weight:500}
 .totop.show{opacity:1;pointer-events:auto}
 
@@ -184,7 +188,17 @@ dialog.addd .row .ghost{background:transparent;color:var(--ink);border-color:var
   <p class="callout" id="prefnote" hidden style="margin-top:16px"></p>
   <section class="vsec" id="mine">
     <h2 id="mhead">내 보유 현황</h2>
-    <p class="sub">보유 주식수와 평균 매수가를 넣으면 손익을 계산해요. 입력한 내용은 <b style="color:var(--ink)">지금 쓰는 이 브라우저에만</b> 저장되고 인터넷(GitHub)에는 올라가지 않아요. 그래서 휴대폰과 PC에는 각각 따로 넣어야 해요.</p>
+    <p class="sub">보유 주식수와 평균 매수가를 넣으면 손익을 계산해요. 입력한 내용은 <b style="color:var(--ink)">내 비밀번호로 암호화</b>해서 저장해요. GitHub에 올려 두면 휴대폰·다른 PC에서도 비밀번호만 넣으면 볼 수 있고, 비밀번호 없이는 아무도 내용을 못 봐요.</p>
+    <div id="mLock" hidden>
+      <p class="meta" id="mLockTxt" style="margin:0 0 10px"></p>
+      <div class="mform">
+        <label>비밀번호 <input id="mPw" type="password" autocomplete="current-password" placeholder="비밀번호"></label>
+        <label id="mPw2L" hidden>비밀번호 한 번 더 <input id="mPw2" type="password" autocomplete="new-password" placeholder="같은 비밀번호"></label>
+        <div class="mbtns"><button type="button" id="mOpen">열기</button><span class="meta" id="mLockMsg" role="status"></span></div>
+      </div>
+      <label class="meta mrem"><input type="checkbox" id="mRem"> 이 기기에서 비밀번호 기억하기 (내 휴대폰·내 PC에서만 켜세요)</label>
+    </div>
+    <div id="mBody" hidden>
     <div class="mform">
       <label>보유 주식수 <input id="mN" type="number" inputmode="numeric" min="0" step="1" placeholder="예: 100"></label>
       <label>평균 매수가 (원) <input id="mAvg" type="number" inputmode="numeric" min="0" step="1" placeholder="예: 55000"></label>
@@ -192,6 +206,9 @@ dialog.addd .row .ghost{background:transparent;color:var(--ink);border-color:var
     </div>
     <div class="val" id="mOut" hidden></div>
     <p class="meta" id="mNote" style="margin-top:8px" hidden></p>
+    <p class="callout" id="mSync" hidden style="margin-top:12px"></p>
+    <div class="mbtns" style="margin-top:10px"><button type="button" id="mUp" hidden>GitHub에 올리기 (다른 기기와 공유)</button><button type="button" id="mLockBtn" class="mghost">잠그기</button></div>
+    </div>
   </section>
   <section class="vsec" id="value">
     <h2 id="vhead">기업가치로 본 적정주가와 현재가의 차이</h2>
@@ -566,19 +583,37 @@ const calc = () => {
 $('roeChips').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; roeEl.value = presets[b.dataset.i][2]; calc(); });
 [roeEl, reqEl, wEl].forEach(el => el.addEventListener('input', calc)); calc();
 
-// my holdings (browser only)
+// my holdings (encrypted with the user's password; ciphertext may be shared through GitHub)
 {
-  const KEY = 'holdings';
-  const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { return {}; } };
-  const store = h => { try { localStorage.setItem(KEY, JSON.stringify(h)); return true; } catch (e) { return false; } };
+  const FILE = 'holdings.enc.json', ITER = 600000, CK = 'holdingsKey', LK = 'holdingsEnc', OLD = 'holdings';
+  const gh = /\.github\.io$/.test(location.hostname) ? {owner: location.hostname.split('.')[0], repo: location.pathname.split('/')[1]} : null;
+  const ls = {get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } }, del: k => { try { localStorage.removeItem(k); } catch (e) {} }};
+  const ss = {get: k => { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { sessionStorage.setItem(k, v); } catch (e) {} }, del: k => { try { sessionStorage.removeItem(k); } catch (e) {} }};
+  const b64 = u => btoa(String.fromCharCode(...new Uint8Array(u))), unb64 = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
+  const enc = new TextEncoder(), dec = new TextDecoder();
+  const derive = async (pw, salt) => crypto.subtle.deriveKey({name: 'PBKDF2', hash: 'SHA-256', salt, iterations: ITER},
+    await crypto.subtle.importKey('raw', enc.encode(pw), 'PBKDF2', false, ['deriveKey']), {name: 'AES-GCM', length: 256}, true, ['encrypt', 'decrypt']);
+  const open = async (key, f) => JSON.parse(dec.decode(await crypto.subtle.decrypt({name: 'AES-GCM', iv: unb64(f.iv)}, key, unb64(f.ct))));
+  const seal = async (key, salt, h) => { const iv = crypto.getRandomValues(new Uint8Array(12));
+    return {v: 1, kdf: 'PBKDF2-SHA256', iter: ITER, salt, iv: b64(iv), t: Date.now(), ct: b64(await crypto.subtle.encrypt({name: 'AES-GCM', iv}, key, enc.encode(JSON.stringify(h))))}; };
+  const parse = t => { try { const f = JSON.parse(t); return f && f.ct && f.salt ? f : null; } catch (e) { return null; } };
+  const getRemote = async () => {
+    if (!gh || !gh.repo) return {f: null, ok: false};
+    const urls = [[`https://api.github.com/repos/${gh.owner}/${gh.repo}/contents/${FILE}?ref=main`, {headers: {Accept: 'application/vnd.github.raw'}, cache: 'no-store'}],
+                  [`https://raw.githubusercontent.com/${gh.owner}/${gh.repo}/main/${FILE}`, {cache: 'no-store'}]];
+    for (const [u, o] of urls) { try { const r = await fetch(u, o); if (r.status === 404) return {f: null, ok: true}; if (r.ok) return {f: parse(await r.text()), ok: true}; } catch (e) {} }
+    return {f: null, ok: false};
+  };
+
   const nEl = $('mN'), aEl = $('mAvg'), msg = $('mMsg');
   const fairC = presets.length && B > 0 ? srim(presets[0][2], 8, .9) : NaN;
   const isPref = /\d?우[A-Z]?$/.test(D.name), dps = num(I.dividend);
-  const mark = () => { const h = load(), sel = $('pick'); if (!sel) return;
-    [...sel.options].forEach(o => { o.textContent = o.textContent.replace(/^★ /, ''); if (h[o.value]) o.textContent = '★ ' + o.textContent; }); };
+  let H = {}, KEY = null, SALT = null, remote = null, local = parse(ls.get(LK));
+  const mark = () => { const sel = $('pick'); if (!sel) return;
+    [...sel.options].forEach(o => { o.textContent = o.textContent.replace(/^★ /, ''); if (KEY && H[o.value]) o.textContent = '★ ' + o.textContent; }); };
   const show = () => {
-    const h = load()[D.code];
-    if (!h) { $('mOut').hidden = $('mNote').hidden = true; $('mhead').textContent = '내 보유 현황 (입력하면 손익을 계산해요)'; return; }
+    const h = H[D.code];
+    if (!h) { $('mOut').hidden = $('mNote').hidden = true; nEl.value = aEl.value = ''; $('mhead').textContent = '내 보유 현황 (입력하면 손익을 계산해요)'; return; }
     nEl.value = h.n; aEl.value = h.avg;
     const cost = h.n * h.avg, val = h.n * close, pl = val - cost, plP = (close / h.avg - 1) * 100, today = h.n * chg;
     const rows = [
@@ -597,16 +632,102 @@ $('roeChips').addEventListener('click', e => { const b = e.target.closest('butto
     $('mNote').textContent = `수수료와 세금은 빼지 않은 금액이에요. 배당금은 최근 1년 주당배당금 ${dps > 0 ? fmt(dps) + '원' : '0원'} 기준이에요.${isPref ? ' 우선주라 적정가 비교는 생략했어요.' : ''}`;
     $('mhead').innerHTML = `<span>내 보유: ${fmt(h.n)}주 · <span class="${sign(pl)}">${pct(plP)}</span></span>`;
   };
-  $('mSave').addEventListener('click', () => {
+  // local copy newer than GitHub = changes not uploaded yet
+  const pending = () => local && (!remote || local.t > remote.t) && local.ct !== (remote && remote.ct);
+  const sync = () => {
+    const p = pending(), el = $('mSync');
+    $('mUp').hidden = !p || !gh;
+    el.hidden = !p;
+    el.textContent = !gh ? '이 화면은 GitHub 웹페이지가 아니라서 이 기기에만 저장돼요.' :
+      '이 기기에는 저장됐어요. 휴대폰·다른 PC에서도 보려면 아래 "GitHub에 올리기"를 눌러 주세요. (올리는 내용은 암호화돼 있어서 비밀번호 없이는 아무도 못 읽어요.)';
+  };
+  const keep = async rem => { const k = JSON.stringify({salt: SALT, k: b64(await crypto.subtle.exportKey('raw', KEY))});
+    ss.set(CK, k); if (rem) ls.set(CK, k); };
+  const unlocked = () => { $('mLock').hidden = true; $('mBody').hidden = false; show(); mark(); sync(); };
+  const lockUI = (txt, setup) => {
+    $('mBody').hidden = true; $('mLock').hidden = false; $('mOut').hidden = $('mNote').hidden = true;
+    $('mLockTxt').textContent = txt; $('mPw2L').hidden = !setup; $('mOpen').textContent = setup ? '비밀번호 만들기' : '열기';
+    $('mPw').autocomplete = setup ? 'new-password' : 'current-password';
+    $('mhead').textContent = setup ? '내 보유 현황 (비밀번호를 만들면 입력할 수 있어요)' : '내 보유 현황 (잠김)';
+    $('mOpen').dataset.setup = setup ? '1' : '';
+  };
+  const cur = () => [remote, local].filter(Boolean).sort((a, b) => b.t - a.t)[0] || null;
+
+  $('mOpen').addEventListener('click', async () => {
+    const pw = $('mPw').value, lm = $('mLockMsg'), setup = $('mOpen').dataset.setup === '1';
+    if (!crypto.subtle) { lm.textContent = '이 브라우저에서는 암호화 기능을 쓸 수 없어요.'; return; }
+    if (setup) {
+      if (pw.length < 8) { lm.textContent = '비밀번호는 8자 이상으로 만들어 주세요. 길수록 안전해요.'; return; }
+      if (pw !== $('mPw2').value) { lm.textContent = '두 비밀번호가 달라요. 다시 확인해 주세요.'; return; }
+      lm.textContent = '만드는 중…';
+      SALT = b64(crypto.getRandomValues(new Uint8Array(16))); KEY = await derive(pw, unb64(SALT));
+      let old = {}; try { old = JSON.parse(ls.get(OLD) || '{}') || {}; } catch (e) {}
+      H = old; local = await seal(KEY, SALT, H); ls.set(LK, JSON.stringify(local)); ls.del(OLD);
+    } else {
+      const f = cur(); lm.textContent = '여는 중…';
+      try { KEY = await derive(pw, unb64(f.salt)); H = await open(KEY, f); SALT = f.salt; }
+      catch (e) { KEY = null; lm.textContent = '비밀번호가 맞지 않아요.'; return; }
+    }
+    await keep($('mRem').checked);
+    $('mPw').value = $('mPw2').value = ''; lm.textContent = '';
+    unlocked();
+    if (setup && Object.keys(H).length) msg.textContent = '이 브라우저에 있던 보유 정보를 암호화해서 옮겼어요.';
+  });
+  $('mPw').addEventListener('keydown', e => { if (e.key === 'Enter') { if ($('mPw2L').hidden) $('mOpen').click(); else $('mPw2').focus(); } });
+  $('mPw2').addEventListener('keydown', e => { if (e.key === 'Enter') $('mOpen').click(); });
+  $('mLockBtn').addEventListener('click', () => { KEY = null; H = {}; ss.del(CK); ls.del(CK); nEl.value = aEl.value = ''; msg.textContent = ''; mark();
+    lockUI('잠갔어요. 다시 보려면 비밀번호를 넣어 주세요.', !cur()); });
+
+  const commit = async () => { local = await seal(KEY, SALT, H); const ok = ls.set(LK, JSON.stringify(local)); show(); mark(); sync(); return ok; };
+  $('mSave').addEventListener('click', async () => {
     const n = Math.floor(+nEl.value), avg = +aEl.value;
     if (!(n > 0) || !(avg > 0)) { msg.textContent = '주식수와 평균 매수가를 0보다 큰 숫자로 넣어 주세요.'; return; }
-    const h = load(); h[D.code] = {n, avg: Math.round(avg * 100) / 100};
-    msg.textContent = store(h) ? '저장했어요.' : '이 브라우저에서는 저장이 안 돼요(사생활 보호 모드 등). 지금 화면에서만 계산해요.';
-    show(); mark();
+    H[D.code] = {n, avg: Math.round(avg * 100) / 100};
+    msg.textContent = await commit() ? '저장했어요.' : '이 브라우저에서는 저장이 안 돼요(사생활 보호 모드 등). 지금 화면에서만 계산해요.';
   });
-  $('mClear').addEventListener('click', () => { const h = load(); delete h[D.code]; store(h); nEl.value = aEl.value = ''; msg.textContent = '지웠어요.'; show(); mark(); });
+  $('mClear').addEventListener('click', async () => { delete H[D.code]; await commit(); msg.textContent = '지웠어요.'; });
   [nEl, aEl].forEach(el => el.addEventListener('keydown', e => { if (e.key === 'Enter') $('mSave').click(); }));
-  show(); mark();
+
+  $('mUp').addEventListener('click', () => {
+    let d = document.getElementById('upd');
+    const exists = !!remote, text = JSON.stringify(local);
+    const url = exists ? `https://github.com/${gh.owner}/${gh.repo}/edit/main/${FILE}`
+      : `https://github.com/${gh.owner}/${gh.repo}/new/main?filename=${FILE}&value=${encodeURIComponent(text)}`;
+    if (!d) { d = document.createElement('dialog'); d.id = 'upd'; d.className = 'addd'; document.body.appendChild(d);
+      d.addEventListener('click', e => { if (e.target === d) d.close(); }); }
+    d.innerHTML = `<h3>GitHub에 올리기</h3>
+      <p class="meta" style="margin:0">암호화된 글자만 올라가요. 비밀번호는 올라가지 않아요.</p>
+      <ol>${exists
+        ? `<li>아래 <b>"복사하고 GitHub 열기"</b>를 눌러요. 암호화된 내용이 복사되고 편집 화면이 열려요.</li>
+           <li>편집 칸을 누르고 <b>전체 선택</b>(PC: Ctrl+A, 맥: ⌘+A, 휴대폰: 길게 눌러 "전체 선택")한 뒤 <b>붙여넣기</b>해요.</li>`
+        : `<li>아래 <b>"복사하고 GitHub 열기"</b>를 눌러요. 새 파일 화면이 열리고 내용이 이미 채워져 있어요. (비어 있으면 붙여넣기 해요.)</li>`}
+        <li>오른쪽 위 초록색 <b>Commit changes</b>를 누르고, 뜨는 창에서 한 번 더 <b>Commit changes</b>를 눌러요.</li>
+        <li>끝! 1~2분 뒤 다른 기기에서 이 페이지를 열고 비밀번호를 넣으면 보여요.</li></ol>
+      <p class="meta" id="upMsg" role="status" style="margin:0"></p>
+      <div class="row"><button type="button" id="upGo">복사하고 GitHub 열기</button><button type="button" class="ghost" id="upClose">닫기</button></div>`;
+    d.querySelector('#upClose').addEventListener('click', () => d.close());
+    d.querySelector('#upGo').addEventListener('click', async () => {
+      const m = d.querySelector('#upMsg');
+      try { await navigator.clipboard.writeText(text); m.textContent = '복사했어요. GitHub 화면에서 붙여넣으세요.'; } catch (e) { m.textContent = '복사가 안 됐어요. 다시 눌러 주세요.'; }
+      window.open(url, '_blank', 'noopener');
+    });
+    d.showModal();
+  });
+
+  (async () => {
+    const r = await getRemote(); remote = r.f;
+    if (local && remote && remote.t >= local.t) { local = remote; ls.set(LK, JSON.stringify(remote)); }  // GitHub already has it (or newer)
+    const f = cur();
+    let c = null; try { c = JSON.parse(ss.get(CK) || ls.get(CK) || 'null'); } catch (e) {}
+    if (f && c && c.salt === f.salt) {
+      try { KEY = await crypto.subtle.importKey('raw', unb64(c.k), {name: 'AES-GCM'}, true, ['encrypt', 'decrypt']); H = await open(KEY, f); SALT = f.salt; ss.set(CK, JSON.stringify(c)); unlocked(); return; }
+      catch (e) { KEY = null; }
+    }
+    if (c) { ss.del(CK); ls.del(CK); }
+    if (f) lockUI('보유 정보가 비밀번호로 잠겨 있어요. 비밀번호를 넣어 주세요.', false);
+    else lockUI(ls.get(OLD) ? '보유 정보를 지키기 위해 비밀번호를 만들어 주세요. 이 브라우저에 있던 보유 정보는 암호화해서 그대로 옮겨요.'
+      : '처음 쓰시면 비밀번호를 만들어 주세요. 다른 기기에서 볼 때도 이 비밀번호를 써요. 잊으면 되찾을 수 없으니 꼭 기억해 두세요.' + (r.ok ? '' : ' (지금 GitHub에 연결이 안 돼요. 다른 기기에서 이미 만들었다면 잠시 뒤 새로고침해 주세요.)'), true);
+  })();
 }
 // Buffett-style checklist
 {
