@@ -207,7 +207,7 @@ dialog.addd .row .ghost{background:transparent;color:var(--ink);border-color:var
     <div class="val" id="mOut" hidden></div>
     <p class="meta" id="mNote" style="margin-top:8px" hidden></p>
     <p class="callout" id="mSync" hidden style="margin-top:12px"></p>
-    <div class="mbtns" style="margin-top:10px"><button type="button" id="mUp" hidden>GitHub에 올리기 (다른 기기와 공유)</button><button type="button" id="mLockBtn" class="mghost">잠그기</button></div>
+    <div class="mbtns" style="margin-top:10px"><button type="button" id="mUp" hidden>GitHub에 올리기 (다른 기기와 공유)</button><button type="button" id="mLockBtn" class="mghost">잠그기</button><button type="button" id="mAutoOff" class="mghost" hidden>자동 올리기 끄기</button></div>
     </div>
   </section>
   <section class="vsec" id="value">
@@ -636,14 +636,14 @@ $('roeChips').addEventListener('click', e => { const b = e.target.closest('butto
   const pending = () => local && (!remote || local.t > remote.t) && local.ct !== (remote && remote.ct);
   const sync = () => {
     const p = pending(), el = $('mSync');
-    $('mUp').hidden = !p || !gh;
+    $('mUp').hidden = !p || !gh; $('mUp').textContent = TOKEN ? 'GitHub에 다시 올리기' : 'GitHub에 올리기 (다른 기기와 공유)'; $('mAutoOff').hidden = !TOKEN;
     el.hidden = !p;
     el.textContent = !gh ? '이 화면은 GitHub 웹페이지가 아니라서 이 기기에만 저장돼요.' :
-      '이 기기에는 저장됐어요. 휴대폰·다른 PC에서도 보려면 아래 "GitHub에 올리기"를 눌러 주세요. (올리는 내용은 암호화돼 있어서 비밀번호 없이는 아무도 못 읽어요.)';
+      TOKEN ? '이 기기에는 저장됐지만 아직 GitHub에는 못 올렸어요. 아래 "GitHub에 다시 올리기"를 눌러 주세요.' : '이 기기에는 저장됐어요. 휴대폰·다른 PC에서도 보려면 아래 "GitHub에 올리기"를 눌러 주세요. (올리는 내용은 암호화돼 있어서 비밀번호 없이는 아무도 못 읽어요.)';
   };
   const keep = async rem => { const k = JSON.stringify({salt: SALT, k: b64(await crypto.subtle.exportKey('raw', KEY))});
     ss.set(CK, k); if (rem) ls.set(CK, k); };
-  const unlocked = () => { $('mLock').hidden = true; $('mBody').hidden = false; show(); mark(); sync(); };
+  const unlocked = async () => { await loadToken(); $('mLock').hidden = true; $('mBody').hidden = false; show(); mark(); sync(); };
   const lockUI = (txt, setup) => {
     $('mBody').hidden = true; $('mLock').hidden = false; $('mOut').hidden = $('mNote').hidden = true;
     $('mLockTxt').textContent = txt; $('mPw2L').hidden = !setup; $('mOpen').textContent = setup ? '비밀번호 만들기' : '열기';
@@ -670,25 +670,50 @@ $('roeChips').addEventListener('click', e => { const b = e.target.closest('butto
     }
     await keep($('mRem').checked);
     $('mPw').value = $('mPw2').value = ''; lm.textContent = '';
-    unlocked();
+    await unlocked();
     if (setup && Object.keys(H).length) msg.textContent = '이 브라우저에 있던 보유 정보를 암호화해서 옮겼어요.';
   });
   $('mPw').addEventListener('keydown', e => { if (e.key === 'Enter') { if ($('mPw2L').hidden) $('mOpen').click(); else $('mPw2').focus(); } });
   $('mPw2').addEventListener('keydown', e => { if (e.key === 'Enter') $('mOpen').click(); });
-  $('mLockBtn').addEventListener('click', () => { KEY = null; H = {}; ss.del(CK); ls.del(CK); nEl.value = aEl.value = ''; msg.textContent = ''; mark();
+  $('mLockBtn').addEventListener('click', () => { KEY = null; TOKEN = null; $('mAutoOff').hidden = true; H = {}; ss.del(CK); ls.del(CK); nEl.value = aEl.value = ''; msg.textContent = ''; mark();
     lockUI('잠갔어요. 다시 보려면 비밀번호를 넣어 주세요.', !cur()); });
 
+  // auto upload: a GitHub token (this repo only) kept on this device, encrypted with the same password key
+  const TK = 'ghTokenEnc'; let TOKEN = null;
+  const loadToken = async () => { TOKEN = null; const t = parse(ls.get(TK)); if (!t || t.salt !== SALT) return;
+    try { TOKEN = await open(KEY, t); } catch (e) {} };
+  const saveToken = async tok => { const t = await seal(KEY, SALT, tok); ls.set(TK, JSON.stringify(t)); TOKEN = tok; };
+  const push = async () => {  // -> '' ok, or an error message
+    if (!TOKEN || !gh || !local) return 'no';
+    const api = `https://api.github.com/repos/${gh.owner}/${gh.repo}/contents/${FILE}`;
+    const hd = {Authorization: `Bearer ${TOKEN}`, Accept: 'application/vnd.github+json'};
+    try {
+      const g = await fetch(api + '?ref=main', {headers: hd, cache: 'no-store'});
+      if (g.status === 401) return '토큰이 맞지 않거나 기간이 끝났어요. 새 토큰을 넣어 주세요.';
+      const sha = g.ok ? (await g.json()).sha : undefined;
+      const r = await fetch(api, {method: 'PUT', headers: hd, body: JSON.stringify({message: '보유 정보 업데이트 (암호화됨)', content: btoa(JSON.stringify(local)), branch: 'main', sha})});
+      if (r.ok) { remote = local; return ''; }
+      return r.status === 401 ? '토큰이 맞지 않거나 기간이 끝났어요. 새 토큰을 넣어 주세요.'
+        : r.status === 403 || r.status === 404 ? '토큰에 쓰기 권한이 없어요. 토큰을 만들 때 이 저장소와 Contents "Read and write"를 골랐는지 확인해 주세요.'
+        : `GitHub에 올리지 못했어요 (${r.status}). 잠시 뒤 다시 해 주세요.`;
+    } catch (e) { return '인터넷 연결 문제로 GitHub에 올리지 못했어요. 잠시 뒤 다시 해 주세요.'; }
+  };
+  const autoPush = async base => { if (!TOKEN || !gh) return base;
+    msg.textContent = base + ' GitHub에 올리는 중…'; const e = await push(); sync();
+    return e ? base + ' 하지만 ' + e : base + ' GitHub에도 올렸어요. 다른 기기에서도 보여요.'; };
   const commit = async () => { local = await seal(KEY, SALT, H); const ok = ls.set(LK, JSON.stringify(local)); show(); mark(); sync(); return ok; };
   $('mSave').addEventListener('click', async () => {
     const n = Math.floor(+nEl.value), avg = +aEl.value;
     if (!(n > 0) || !(avg > 0)) { msg.textContent = '주식수와 평균 매수가를 0보다 큰 숫자로 넣어 주세요.'; return; }
     H[D.code] = {n, avg: Math.round(avg * 100) / 100};
-    msg.textContent = await commit() ? '저장했어요.' : '이 브라우저에서는 저장이 안 돼요(사생활 보호 모드 등). 지금 화면에서만 계산해요.';
+    msg.textContent = await commit() ? await autoPush('저장했어요.') : '이 브라우저에서는 저장이 안 돼요(사생활 보호 모드 등). 지금 화면에서만 계산해요.';
   });
-  $('mClear').addEventListener('click', async () => { delete H[D.code]; await commit(); msg.textContent = '지웠어요.'; });
+  $('mClear').addEventListener('click', async () => { delete H[D.code]; await commit(); msg.textContent = await autoPush('지웠어요.'); });
   [nEl, aEl].forEach(el => el.addEventListener('keydown', e => { if (e.key === 'Enter') $('mSave').click(); }));
 
-  $('mUp').addEventListener('click', () => {
+  $('mAutoOff').addEventListener('click', () => { ls.del(TK); TOKEN = null; msg.textContent = '자동 올리기를 껐어요. 이 기기에서 토큰을 지웠어요.'; sync(); });
+  $('mUp').addEventListener('click', async () => {
+    if (TOKEN) { msg.textContent = 'GitHub에 올리는 중…'; const e = await push(); msg.textContent = e || 'GitHub에 올렸어요. 다른 기기에서도 보여요.'; sync(); return; }
     let d = document.getElementById('upd');
     const exists = !!remote, text = JSON.stringify(local);
     const url = exists ? `https://github.com/${gh.owner}/${gh.repo}/edit/main/${FILE}`
@@ -704,8 +729,29 @@ $('roeChips').addEventListener('click', e => { const b = e.target.closest('butto
         <li>오른쪽 위 초록색 <b>Commit changes</b>를 누르고, 뜨는 창에서 한 번 더 <b>Commit changes</b>를 눌러요.</li>
         <li>끝! 1~2분 뒤 다른 기기에서 이 페이지를 열고 비밀번호를 넣으면 보여요.</li></ol>
       <p class="meta" id="upMsg" role="status" style="margin:0"></p>
-      <div class="row"><button type="button" id="upGo">복사하고 GitHub 열기</button><button type="button" class="ghost" id="upClose">닫기</button></div>`;
+      <div class="row"><button type="button" id="upGo">복사하고 GitHub 열기</button><button type="button" class="ghost" id="upClose">닫기</button></div>
+      <details style="margin-top:16px"><summary style="cursor:pointer;font-weight:700">매번 하기 귀찮다면: 저장할 때 자동으로 올리기</summary>
+        <p class="meta" style="margin:8px 0 0">GitHub에서 "이 저장소에만 쓸 수 있는 열쇠(토큰)"를 한 번 만들어 넣으면, 이 기기에서 저장할 때마다 자동으로 올라가요. 토큰은 이 기기에만 비밀번호로 암호화해서 보관하고 GitHub에는 올리지 않아요. 기기마다 한 번씩 넣어야 해요.</p>
+        <ol>
+          <li>아래 <b>"토큰 만들기 화면 열기"</b>를 눌러요. (GitHub 로그인이 필요해요.)</li>
+          <li><b>Repository access</b>에서 <b>Only select repositories</b>를 고르고 <b>${gh.repo}</b>를 골라요.</li>
+          <li><b>Permissions</b>에서 <b>Contents</b>를 찾아 <b>Read and write</b>로 바꿔요. (이미 돼 있으면 그대로 둬요.)</li>
+          <li>맨 아래 초록색 <b>Generate token</b>을 누르고, 나온 <b>github_pat_</b>로 시작하는 글자를 복사해요.</li>
+          <li>아래 칸에 붙여넣고 <b>저장하고 바로 올리기</b>를 눌러요.</li>
+        </ol>
+        <input id="upTok" type="password" autocomplete="off" placeholder="github_pat_로 시작하는 토큰">
+        <p class="meta" id="upTokMsg" role="status" style="margin:6px 0 0"></p>
+        <div class="row"><a class="ghost" href="https://github.com/settings/personal-access-tokens/new?name=${encodeURIComponent('주식도우미 보유정보')}&description=${encodeURIComponent('holdings.enc.json 자동 올리기')}&expires_in=none&contents=write" target="_blank" rel="noopener">토큰 만들기 화면 열기</a><button type="button" id="upTokGo">저장하고 바로 올리기</button></div>
+      </details>`;
     d.querySelector('#upClose').addEventListener('click', () => d.close());
+    d.querySelector('#upTokGo').addEventListener('click', async () => {
+      const tok = d.querySelector('#upTok').value.trim(), m = d.querySelector('#upTokMsg');
+      if (!/^(github_pat_|ghp_)\w+$/.test(tok)) { m.textContent = 'github_pat_로 시작하는 토큰을 그대로 붙여넣어 주세요.'; return; }
+      m.textContent = '확인하는 중…'; const old = TOKEN; TOKEN = tok; const e = await push();
+      if (e) { TOKEN = old; m.textContent = e; return; }
+      await saveToken(tok); d.querySelector('#upTok').value = ''; sync(); d.close();
+      msg.textContent = 'GitHub에 올렸어요. 이제 이 기기에서 저장하면 자동으로 올라가요.';
+    });
     d.querySelector('#upGo').addEventListener('click', async () => {
       const m = d.querySelector('#upMsg');
       try { await navigator.clipboard.writeText(text); m.textContent = '복사했어요. GitHub 화면에서 붙여넣으세요.'; } catch (e) { m.textContent = '복사가 안 됐어요. 다시 눌러 주세요.'; }
@@ -720,7 +766,7 @@ $('roeChips').addEventListener('click', e => { const b = e.target.closest('butto
     const f = cur();
     let c = null; try { c = JSON.parse(ss.get(CK) || ls.get(CK) || 'null'); } catch (e) {}
     if (f && c && c.salt === f.salt) {
-      try { KEY = await crypto.subtle.importKey('raw', unb64(c.k), {name: 'AES-GCM'}, true, ['encrypt', 'decrypt']); H = await open(KEY, f); SALT = f.salt; ss.set(CK, JSON.stringify(c)); unlocked(); return; }
+      try { KEY = await crypto.subtle.importKey('raw', unb64(c.k), {name: 'AES-GCM'}, true, ['encrypt', 'decrypt']); H = await open(KEY, f); SALT = f.salt; ss.set(CK, JSON.stringify(c)); await unlocked(); return; }
       catch (e) { KEY = null; }
     }
     if (c) { ss.del(CK); ls.del(CK); }
