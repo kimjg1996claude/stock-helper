@@ -38,10 +38,10 @@ svg text{font:13px "IBM Plex Sans KR",sans-serif;fill:var(--mute);paint-order:st
 .grid2{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(24px,4vw,56px)}
 section{padding-top:28px}
 .bars{display:grid;gap:8px;margin-top:10px}
-.bar{display:grid;grid-template-columns:5.5em minmax(0,1fr) 6.5em;gap:10px;align-items:center;font-size:14px}
+.bar{display:grid;grid-template-columns:5.5em minmax(0,1fr) auto;gap:10px;align-items:center;font-size:14px}
 .bar .t{height:22px;background:var(--line);border-radius:2px}
 .bar .t.est{background:repeating-linear-gradient(135deg,var(--line) 0 4px,transparent 4px 8px);outline:1px solid var(--line);outline-offset:-1px}
-.bar .v{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bar .v{min-width:max-content;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .scroll{overflow-x:auto}
 table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
 th,td{padding:7px 8px;border-bottom:1px solid var(--rule);text-align:right;white-space:nowrap}
@@ -132,7 +132,17 @@ ul.list small{display:block;color:var(--mute);font-size:13px;margin-top:2px}
 .pickrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-bottom:14px}
 .pickrow label{font-weight:700;font-size:15px}
 .pick{font:inherit;font-size:17px;font-weight:700;padding:8px 36px 8px 12px;border:1.5px solid var(--ink);border-radius:6px;background:var(--panel);color:var(--ink);min-height:44px;cursor:pointer;max-width:100%}
-@media(max-width:600px){#tbt th:last-child,#tbt td:last-child{display:none}table{font-size:13px}th,td{padding:6px 4px}.val{grid-template-columns:minmax(0,1fr)}.stat{border-right:0;border-bottom:1px solid var(--rule)}.bar{grid-template-columns:4.6em minmax(0,1fr) 5.6em}}
+@media(max-width:600px){#tbt th:last-child,#tbt td:last-child{display:none}table{font-size:13px}th,td{padding:6px 4px}.val{grid-template-columns:minmax(0,1fr)}.stat{border-right:0;border-bottom:1px solid var(--rule)}.bar{grid-template-columns:4.6em minmax(0,1fr) auto}}
+.fold>h2:first-child{cursor:pointer;display:flex;align-items:baseline;gap:10px;padding:6px 0;margin:0;-webkit-user-select:none;user-select:none}
+.fold>h2:first-child::before{content:"";flex:none;width:9px;height:9px;border-right:2.5px solid var(--mute);border-bottom:2.5px solid var(--mute);transform:translateY(-3px) rotate(-45deg);transition:transform .15s}
+.fold.open>h2:first-child::before{transform:translateY(-5px) rotate(45deg)}
+.fold>h2:first-child:hover{color:var(--line)}
+.fold>h2:first-child:focus-visible{outline:2px solid var(--line);outline-offset:3px;border-radius:3px}
+.fold:not(.open)>.fbody{display:none}
+.fold>.fbody{padding-top:8px}
+section.fold{padding-block:10px;border-bottom:1px solid var(--rule)}
+.foldbar{display:flex;justify-content:flex-end;gap:8px;margin:18px 0 0}
+.foldbar button{font:inherit;font-size:13px;padding:6px 12px;border:1px solid var(--rule);background:var(--panel);color:var(--ink);border-radius:14px;cursor:pointer}
 </style>
 
 <div class="band"><div class="wrap">
@@ -254,8 +264,11 @@ ul.list small{display:block;color:var(--mute);font-size:13px;margin-top:2px}
       </div>
     </div>
 
+    <p class="meta" style="margin-top:16px">단기 신호와 분할 매수표는 "지금 너무 오른 자리인지, 눌린 자리인지"를 보는 참고용이에요. 앞으로의 방향을 맞히는 도구가 아니고 매수 추천도 아니니, 위의 기업가치·배당 판단과 함께 보세요.</p>
+  </section>
+  <section class="vsec" id="tsec">
+    <h2 id="thead">차트만으로 본 매수·매도 타이밍 (최근 3개월)</h2>
     <div id="timing">
-    <h2 style="margin-top:36px;font-size:24px" id="thead">차트만으로 본 매수·매도 타이밍 (최근 3개월)</h2>
     <p class="sub">뉴스·실적 같은 외부 요인 없이, 최근 3개월 가격과 거래량만으로 계산한 기준 가격이에요. 규칙은 아래 "규칙" 상자에 있어요.</p>
     <div class="callout" id="tcall"></div>
     <div class="tgrid">
@@ -280,12 +293,13 @@ ul.list small{display:block;color:var(--mute);font-size:13px;margin-top:2px}
     <h2 style="margin-top:20px;font-size:17px">최근 매매 기록 (규칙대로 했다면)</h2>
     <div class="scroll"><table id="ttr"></table></div>
     </div>
-    <p class="meta" style="margin-top:16px">단기 신호와 분할 매수표는 "지금 너무 오른 자리인지, 눌린 자리인지"를 보는 참고용이에요. 앞으로의 방향을 맞히는 도구가 아니고 매수 추천도 아니니, 위의 기업가치·배당 판단과 함께 보세요.</p>
   </section>
-  <h2 style="margin-top:28px">최근 1년 주가</h2>
+  <section class="vsec" id="price">
+  <h2>최근 1년 주가</h2>
   <div class="fig" id="chart" role="img" aria-label="최근 1년 종가와 이동평균, 거래량"></div>
   <div class="key"><span><i style="background:var(--line)"></i>종가</span><span><i style="background:var(--ma1)"></i>20일 이동평균</span><span><i style="background:var(--ma2)"></i>60일 이동평균</span><span><i style="background:var(--vol);height:8px"></i>거래량</span></div>
   <div class="stats" id="stats"></div>
+  </section>
 
   <div class="grid2">
     <section>
@@ -313,6 +327,31 @@ ul.list small{display:block;color:var(--mute);font-size:13px;margin-top:2px}
 </div></div>
 
 <script>
+(() => {
+  const secs = [...document.querySelectorAll('.wrap > section, .wrap > .grid2 > section')].filter(s => s.firstElementChild && s.firstElementChild.tagName === 'H2');
+  let saved = {}; try { saved = JSON.parse(localStorage.getItem('foldOpen') || '{}'); } catch (e) {}
+  const save = () => { try { localStorage.setItem('foldOpen', JSON.stringify(Object.fromEntries(secs.map((s, i) => [s.id || 'sec' + i, s.classList.contains('open')])))); } catch (e) {} };
+  const set = (s, on) => { s.classList.toggle('open', on); s.firstElementChild.setAttribute('aria-expanded', on); };
+  secs.forEach((s, i) => {
+    const h = s.firstElementChild, body = document.createElement('div');
+    body.className = 'fbody';
+    while (h.nextSibling) body.appendChild(h.nextSibling);
+    s.appendChild(body); s.classList.add('fold');
+    h.tabIndex = 0; h.setAttribute('role', 'button');
+    set(s, !!saved[s.id || 'sec' + i]);
+    const tog = () => { set(s, !s.classList.contains('open')); save(); };
+    h.addEventListener('click', tog);
+    h.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tog(); } });
+  });
+  if (secs.length) {
+    const bar = document.createElement('div'); bar.className = 'foldbar';
+    bar.innerHTML = '<button type="button" data-v="1">모두 펼치기</button><button type="button" data-v="0">모두 접기</button>';
+    bar.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; secs.forEach(s => set(s, b.dataset.v === '1')); save(); });
+    secs[0].before(bar);
+  }
+})();
+</script>
+<script>
 {
 const D = __DATA__;
 const $ = id => document.getElementById(id);
@@ -336,6 +375,7 @@ $('px').innerHTML = `<b>${fmt(close)}원</b><span class="${sign(chg)}">${chg>0?'
 // price chart
 const box = $('chart');
 const draw = () => {
+  if (!box.clientWidth) return;
   const W = box.clientWidth, H = box.clientHeight, small = W < 520;
   const m = {l: 8, r: small ? 58 : 70, t: 16, b: 26}, volH = H * .18;
   const pH = H - m.t - m.b - volH - 10, x0 = m.l, x1 = W - m.r;
@@ -506,6 +546,7 @@ $('roeChips').addEventListener('click', e => { const b = e.target.closest('butto
     $('hvnote').textContent = `기간 중 주가가 적정가보다 높았던 날은 ${Math.round(over.length / H.length * 100)}%예요. ` + (cross > 0 ? `주가가 적정가 아래로 처음 내려온 건 ${H[cross].d}이에요. ` : '') + `지금은 적정가의 ${nowR.toFixed(2)}배예요. 이 모델은 "고평가인지"는 보여주지만 "언제 내려올지"는 알려주지 않아요. 고평가 상태가 몇 달씩 이어지기도 해요.`;
     const box4 = $('hvchart');
     const drawH = () => {
+      if (!box4.clientWidth) return;
       const W = box4.clientWidth, Hh = box4.clientHeight, m = {l: 4, r: 60, t: 12, b: 24}, x0 = m.l, x1 = W - m.r;
       const top = Math.max(...H.map(h => Math.max(h.c, h.hi))) * 1.05, X = i => x0 + (x1 - x0) * i / (H.length - 1), Y = v => m.t + (Hh - m.t - m.b) * (1 - v / top);
       const step = [1e3, 2e3, 5e3, 1e4, 2e4, 5e4, 1e5, 2e5, 5e5, 1e6].find(t => top / t <= 5); let g = '';
@@ -651,6 +692,7 @@ if (R.length > 5) {
   draw3();
   const box2 = $('schart');
   const drawS = () => {
+    if (!box2.clientWidth) return;
     const W = box2.clientWidth, H = box2.clientHeight, m = {l: 4, r: 56, t: 10, b: 24}, vH = H * .2;
     const pH = H - m.t - m.b - vH - 8, x0 = m.l, x1 = W - m.r, n = R.length, cw = (x1 - x0) / n;
     const lo = Math.min(...R.map(r => Math.min(r.l, r.bl))) * .99, hi = Math.max(...R.map(r => Math.max(r.h, r.bu))) * 1.01;
@@ -675,7 +717,7 @@ if (R.length > 5) {
 // chart-only timing (3 months)
 {
 const TM = D.timing;
-if (!TM) { $('timing').hidden = true; }
+if (!TM) { $('tsec').hidden = true; }
 else {
   const P = TM.price, trig = TM.trigger, sup = TM.support, gapT = (trig / P - 1) * 100;
   $('thead').textContent = TM.buyToday ? '차트만으로 본 타이밍: 오늘 매수 신호가 나왔어요' : `차트만으로 본 타이밍: 지금은 매수 신호가 없어요`;
@@ -692,6 +734,7 @@ else {
   $('tlv').innerHTML = lv.map(([a, b, c]) => `<div class="lv"><span>${a}</span><b>${b}</b><small>${c}</small></div>`).join('');
   const box3 = $('tchart');
   const drawT = () => {
+    if (!box3.clientWidth) return;
     const W = box3.clientWidth, H = box3.clientHeight, B = TM.bars, pw = Math.min(110, W * .22);
     const m = {l: 4, r: 58, t: 12, b: 24}, x0 = m.l, x1 = W - m.r - pw - 8, px0 = x1 + 8, px1 = W - m.r;
     const vals = [...B.map(b => b.c), ...TM.profile.flatMap(p => [p.lo, p.hi]), trig, TM.stopIfBought];
