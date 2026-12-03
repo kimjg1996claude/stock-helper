@@ -6,4 +6,5 @@
 - 저평가 종목 찾기(`screen.html`): 코스피·코스닥 약 2,000종목의 적정주가(리포트의 '보수적' S-RIM 값)를 매일 계산해서, 현재가보다 싼 순서로 보여줘요. 표에서 "+ 추가"를 누르면 관심종목에 넣을 수 있어요. 계산은 `screen_value.py`가 해요(약 2분).
 - 수동 실행: Actions 탭 → "매일 리포트 업데이트" → Run workflow
 - 내 보유 현황: 비밀번호로 암호화해서 `holdings.enc.json` 에 저장해요. 이 파일에는 암호화된 글자만 있고, 비밀번호 없이는 읽을 수 없어요. 비밀번호를 잊으면 되찾을 수 없어요.
-- 데이터: 네이버 증권, FinanceDataReader. 투자 추천이 아니에요.
+- 공매도 잔고(`fetch_short.py`): 한국거래소 정보데이터시스템(data.krx.co.kr)은 로그인해야 자료를 줘요. 거래소 회원 아이디·비밀번호를 GitHub 저장소 Settings → Secrets and variables → Actions 에 `KRX_ID`, `KRX_PW` 이름으로 넣어 두면 매일 함께 가져와요. 없으면 공매도 칸만 비어 있고 나머지 리포트는 그대로 나와요.
+- 데이터: 네이버 증권, FinanceDataReader, 한국거래소. 투자 추천이 아니에요.
