@@ -493,7 +493,7 @@ dialog.addd .row .ghost{background:transparent;color:var(--ink);border-color:var
   const gh = /\.github\.io$/.test(location.hostname) ? {owner: location.hostname.split('.')[0], repo: location.pathname.split('/')[1]} : null;
   const bar = document.createElement('div'); bar.className = 'foldbar';
   if (secs.length) bar.innerHTML = `<button type="button" data-v="1" title="모두 열기">${svg('<path d="M4 3l4 4 4-4M4 9l4 4 4-4"/>')}<span class="tx">모두 열기</span></button><button type="button" data-v="0" title="모두 접기">${svg('<path d="M4 7l4-4 4 4M4 13l4-4 4 4"/>')}<span class="tx">모두 접기</span></button>`;
-  bar.innerHTML += `<a class="find" href="screen.html" title="저평가 종목 찾기">${svg('<circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/>')}<span class="tx">저평가 찾기</span></a>`;
+  bar.innerHTML += `<a class="find" href="screen.html" title="저평가 종목 찾기">${svg('<circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/>')}<span class="tx">저평가 찾기</span></a><a class="find" href="compare.html" title="관심종목 가격 비교">${svg('<path d="M2 13h12M4 10V7M8 10V3M12 10V5"/>')}<span class="tx">가격 비교</span></a>`;
   if (gh && gh.repo) bar.innerHTML += `<button type="button" class="add" data-add title="종목 추가">${svg('<path d="M8 3v10M3 8h10"/>')}<span class="tx">종목 추가</span></button><button type="button" class="del" data-del title="이 종목 삭제">${svg('<path d="M3 8h10"/>')}<span class="tx">종목 삭제</span></button>`;
   bar.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.add != null) { openAdd(); return; }
