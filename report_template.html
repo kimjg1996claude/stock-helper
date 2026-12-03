@@ -108,6 +108,12 @@ ul.list small{display:block;color:var(--mute);font-size:13px;margin-top:2px}
 .trend span{font-size:14px;color:var(--mute)}
 .bt{font-size:13px;line-height:1.45;margin-top:3px;grid-column:1/-1}
 .eff{font-weight:700}
+#pcstats[hidden]{display:none}
+.pct tr.me td{font-weight:700;background:color-mix(in srgb,var(--line) 10%,transparent)}
+.pct tr.med td{color:var(--mute);border-top:1px solid var(--ink)}
+.pct th[data-k]{cursor:pointer}
+.pct th[data-k]:hover{color:var(--ink)}
+.pct td small{color:var(--mute);font-weight:400}
 .eff.y{color:var(--up)}.eff.m{color:var(--ma1)}.eff.x{color:var(--mute)}
 .btt td:first-child{white-space:normal}
 .cell2{display:flex;align-items:center;justify-content:flex-end;gap:6px}
@@ -278,9 +284,11 @@ dialog.addd .row .ghost{background:transparent;color:var(--ink);border-color:var
     <div class="fig" id="hvchart" style="height:clamp(260px,34vw,340px)" role="img" aria-label="시점별 적정가 범위와 실제 주가"></div>
     <div class="key"><span><i style="background:var(--line)"></i>실제 주가</span><span><i style="background:var(--ma1)"></i>그때 계산한 적정가</span><span><i style="background:color-mix(in srgb,var(--ma1) 25%,transparent);height:10px"></i>적정가 범위(이익 유지 정도에 따라)</span></div>
     <p class="meta" id="hvnote"></p>
-    <h2 style="margin-top:28px">같은 업종과 비교</h2>
-    <p class="sub">네이버 증권이 같은 업종으로 묶은 회사들이에요. 사업 구성이 서로 달라서 숫자는 참고용으로만 보세요.</p>
-    <div class="scroll"><table id="peers"></table></div>
+    <h2 style="margin-top:28px" id="pchead">같은 업종과 비교</h2>
+    <p class="sub" id="pcsub">네이버 증권이 같은 업종으로 묶은 회사들이에요. 사업 구성이 서로 달라서 숫자는 참고용으로만 보세요.</p>
+    <div class="stats" id="pcstats" hidden></div>
+    <div class="scroll" style="margin-top:14px"><table id="peers" class="pct"></table></div>
+    <p class="meta" id="pcnote" hidden></p>
   </section>
   <section class="vsec" id="buffett">
     <h2 id="bfhead">버핏식 체크리스트</h2>
@@ -1013,9 +1021,59 @@ $('roeChips').addEventListener('click', e => { const b = e.target.closest('butto
     const ro4 = new ResizeObserver(drawH); ro4.observe(box4);
   }
 }
-const meRow = {name: D.name + ' (이 종목)', per: I.per, cnsPer: I.cnsPer, pbr: I.pbr, div: I.dividendYieldRatio};
-$('peers').innerHTML = `<thead><tr><th>회사</th><th>PER</th><th>추정 PER</th><th>PBR</th><th>배당수익률</th></tr></thead><tbody>` +
-  [meRow, ...(D.peers || [])].map((r, i) => `<tr${i===0?' style="font-weight:700"':''}><td>${esc(r.name)}</td><td>${esc(r.per)}</td><td>${esc(r.cnsPer)}</td><td>${esc(r.pbr)}</td><td>${esc(r.div)}</td></tr>`).join('') + '</tbody>';
+// peer / industry comparison
+if (D.peerCmp && D.peerCmp.rows && D.peerCmp.rows.length > 1) {
+  const P = D.peerCmp, M = P.median || {}, K = P.rank || {}, me = P.rows.find(r => r.me) || {};
+  const capT = c => c >= 10000 ? `${(c / 10000).toFixed(c >= 100000 ? 0 : 1)}조` : `${fmt(c)}억`;
+  const f1 = (v, nd = 1) => v == null ? '–' : (+v).toFixed(nd);
+  const pct = v => v == null ? '–' : `${v > 0 ? '+' : ''}${(+v).toFixed(0)}%`;
+  const mv = k => M[k] ? M[k].v : null;
+  // cheap/good vs the industry median -> 'up' (red) colour, the report's "good" colour; worse -> 'dn'
+  const COLS = [
+    {k: 'cap', t: '시가총액', v: r => capT(r.cap)},
+    {k: 'per', t: 'PER', v: r => r.per == null ? (r.loss ? '적자' : '–') : f1(r.per), lowGood: true, pos: true},
+    {k: 'pbr', t: 'PBR', v: r => f1(r.pbr, 2), lowGood: true, pos: true},
+    {k: 'roe', t: 'ROE', v: r => r.roe == null ? '–' : f1(r.roe) + '%'},
+    {k: 'div', t: '배당', v: r => r.div == null ? '–' : f1(r.div) + '%'},
+    {k: 'up', t: '적정가 대비', v: r => pct(r.up)}];
+  const cls = (c, r) => { const m = mv(c.k), x = r[c.k]; if (c.k === 'cap' || c.k === 'div' || m == null || x == null || (c.pos && x <= 0)) return '';
+    const better = c.lowGood ? x < m : x > m; return Math.abs(x - m) < Math.abs(m) * .05 ? '' : better ? 'up' : 'dn'; };
+  let sortK = 'cap', sortD = -1;
+  const draw = () => {
+    const rows = [...P.rows].sort((a, b) => { const x = a[sortK], y = b[sortK]; if (x == null) return 1; if (y == null) return -1; return (x - y) * sortD; });
+    $('peers').innerHTML = `<thead><tr><th>회사</th>${COLS.map(c => `<th data-k="${c.k}" aria-sort="${c.k === sortK ? (sortD > 0 ? 'ascending' : 'descending') : 'none'}">${c.t}${c.k === sortK ? (sortD > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('')}</tr></thead><tbody>` +
+      rows.map(r => `<tr${r.me ? ' class="me"' : ''}><td>${esc(r.name)}${r.me ? ' <small>(이 종목)</small>' : ''}</td>${r.noData ? `<td>${capT(r.cap)}</td><td colspan="5" style="text-align:center;color:var(--mute)">재무 자료 없음</td>` : COLS.map(c => `<td class="${r.me ? cls(c, r) : ''}">${c.v(r)}</td>`).join('')}</tr>`).join('') +
+      `<tr class="med"><td>업종 중간값</td><td></td>${COLS.slice(1).map(c => `<td>${mv(c.k) == null ? '–' : c.k === 'up' ? pct(mv(c.k)) : c.k === 'roe' || c.k === 'div' ? f1(mv(c.k)) + '%' : f1(mv(c.k), c.k === 'pbr' ? 2 : 1)}</td>`).join('')}</tr></tbody>`;
+    $('peers').querySelectorAll('th[data-k]').forEach(th => th.onclick = () => { const k = th.dataset.k; if (k === sortK) sortD = -sortD; else { sortK = k; sortD = k === 'per' || k === 'pbr' ? 1 : -1; } draw(); });
+  };
+  draw();
+  const ind = esc(P.industry || '같은 업종');
+  $('pchead').textContent = `같은 업종과 비교: ${P.industry || ''} 업종`;
+  // one plain-language line per metric
+  const say = [];
+  const cmp = (k, name, lowGood, good, bad) => { const m = mv(k), x = me[k]; if (m == null || x == null || ((k === 'per' || k === 'pbr') && x <= 0)) return null;
+    const d = (x / m - 1) * 100, same = Math.abs(x - m) < Math.abs(m) * .05, better = lowGood ? x < m : x > m;
+    return {k, name, x, m, same, better, word: same ? '업종과 비슷해요' : better ? good : bad}; };
+  const items = [cmp('per', 'PER', true, '업종보다 싸요', '업종보다 비싸요'), cmp('pbr', 'PBR', true, '업종보다 싸요', '업종보다 비싸요'),
+                 cmp('roe', 'ROE', false, '업종보다 잘 벌어요', '업종보다 덜 벌어요'), cmp('up', '적정가 대비', false, '업종보다 더 싸요', '업종보다 덜 싸요')];
+  const fmtv = (k, v) => k === 'per' ? f1(v) + '배' : k === 'pbr' ? f1(v, 2) + '배' : k === 'roe' ? f1(v) + '%' : pct(v);
+  const lowW = {per: '낮은', pbr: '낮은', roe: '높은', up: '높은'};
+  $('pcstats').innerHTML = items.filter(Boolean).map(it => `<div class="stat"><small>${it.name} (업종 중간값 ${fmtv(it.k, it.m)})</small><b class="${it.same ? '' : it.better ? 'up' : 'dn'}">${fmtv(it.k, it.x)}</b><em>${it.word}${K[it.k] ? ` · ${lowW[it.k]} 순 ${K[it.k].of}곳 중 ${K[it.k].rank}위` : ''}</em></div>`).join('');
+  $('pcstats').hidden = !items.some(Boolean);
+  const good = items.filter(it => it && !it.same && it.better).map(it => it.name), bad = items.filter(it => it && !it.same && !it.better).map(it => it.name);
+  $('pcsub').innerHTML = `네이버 증권이 <b>${ind}</b> 업종으로 묶은 회사 ${P.members}곳 가운데 시가총액이 큰 회사와 네이버가 고른 비교 회사를 보여줘요. ` +
+    (me.noData ? '이 종목은 아직 재무 자료가 부족해서 비교 지표를 계산하지 못했어요(상장한 지 얼마 안 된 회사 등). ' : '') +
+    (/\d?우[A-Z]?$/.test(D.name) ? '<b>우선주</b>라서 PER·PBR·적정가는 회사 전체 실적을 우선주 가격에 맞춰 계산한 값이에요. 우선주는 대개 보통주보다 싸게 거래돼서 더 싸 보일 수 있으니 참고용으로만 보세요. ' : '') +
+    (good.length || bad.length ? `한 줄 요약: ${good.length ? `<b class="up">${good.join('·')}</b> 쪽은 업종보다 유리하고` : '업종보다 유리한 지표는 없고'}${bad.length ? `, <b class="dn">${bad.join('·')}</b> 쪽은 불리해요.` : ', 불리한 지표는 없어요.'}` : '');
+  $('pcnote').hidden = false;
+  $('pcnote').innerHTML = `읽는 법: <b>PER</b>(주가 ÷ 1주당 이익)과 <b>PBR</b>(주가 ÷ 1주당 순자산)은 낮을수록 싸요. <b>ROE</b>는 자기 돈으로 1년에 몇 % 버는지로, 최근 3년 평균이에요. <b>적정가 대비</b>는 위 '보수적' 적정주가(S-RIM)가 지금 주가보다 몇 % 높은지예요(+면 싸요). ` +
+    `이 종목 줄의 <span class="up">빨간 숫자</span>는 업종 중간값보다 유리, <span class="dn">파란 숫자</span>는 불리하다는 뜻이에요. 중간값은 업종 회사 ${P.pool}곳으로 계산했어요(우선주·스팩·시가총액 300억 원 미만 회사 제외). 머리글을 누르면 정렬돼요. ` +
+    `같은 업종이라도 사업 구성이 달라서 숫자는 참고용으로만 보세요.`;
+} else {
+  const meRow = {name: D.name + ' (이 종목)', per: I.per, cnsPer: I.cnsPer, pbr: I.pbr, div: I.dividendYieldRatio};
+  $('peers').innerHTML = `<thead><tr><th>회사</th><th>PER</th><th>추정 PER</th><th>PBR</th><th>배당수익률</th></tr></thead><tbody>` +
+    [meRow, ...(D.peers || [])].map((r, i) => `<tr${i===0?' style="font-weight:700"':''}><td>${esc(r.name)}</td><td>${esc(r.per)}</td><td>${esc(r.cnsPer)}</td><td>${esc(r.pbr)}</td><td>${esc(r.div)}</td></tr>`).join('') + '</tbody>';
+}
 
 // dividends
 {

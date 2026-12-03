@@ -3,7 +3,7 @@
 각 종목은 make_report.py와 같은 순서로 데이터를 모은 뒤, 출력폴더/data/<코드>.json 으로 저장하고
 출력폴더/index.html 은 드롭다운에서 고른 종목의 데이터를 불러와 그려요.
 """
-import sys, json, pathlib, subprocess
+import sys, os, json, pathlib, subprocess
 here = pathlib.Path(__file__).parent
 out = pathlib.Path(sys.argv[1]).resolve(); codes = sys.argv[2:]
 (out / "data").mkdir(parents=True, exist_ok=True); work = out / "_work"; work.mkdir(exist_ok=True)
@@ -19,6 +19,10 @@ for code in codes:
     for key, script, f in (("bt", "backtest_signals.py", bt), ("timing", "timing_rule.py", tm), ("short", "fetch_short.py", sh), ("flow", "fetch_flow.py", work / f"flow_{code}.json")):
         try: run(here / script, code, f); data[key] = json.load(open(f))
         except Exception as e: print("skip", key, code, "(공매도: KRX 로그인 정보 확인)" if key == "short" else "(수급: 네이버 자료 확인)" if key == "flow" else "(데이터 기간 부족 등)")
+    try:  # 동종업계 비교 (SCREEN 환경변수에 저평가 종목 계산 결과가 있으면 업종 중간값에 같이 써요)
+        pc = work / f"peers_{code}.json"; scr = os.environ.get("SCREEN")
+        run(here / "fetch_peers.py", code, pc, *([scr] if scr and os.path.exists(scr) else [])); data["peerCmp"] = json.load(open(pc))
+    except Exception as e: print("skip peerCmp", code, "(업종 정보 없음 등)")
     json.dump(data, open(out / "data" / f"{code}.json", "w"), ensure_ascii=False)
     lst.append({"code": code, "name": data["name"], "asOf": data["asOf"], "close": data["close"], "prevClose": data["prevClose"]})
     print("ok", code, data["name"])
