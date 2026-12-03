@@ -8,7 +8,6 @@ import sys, re, json, math, time, datetime as dt
 from concurrent.futures import ThreadPoolExecutor
 import requests
 
-out = sys.argv[1] if len(sys.argv) > 1 else "screen.json"
 H = {"User-Agent": "Mozilla/5.0"}
 R, W = 8, 0.9            # 요구수익률(%)과 초과이익 유지 정도 (리포트와 같은 값)
 MIN_CAP = 300            # 억원, 이보다 작은 종목은 계산하지 않아요
@@ -39,25 +38,6 @@ def fin(code, kind):
 
 PREF = re.compile(r"\d?우[A-Z]?$|우\(전환\)$")
 SKIP = re.compile(r"스팩|리츠|REIT|기업인수목적", re.I)
-
-# 1) 전 종목 목록 (시가총액 순)
-stocks = []
-for mk in ("KOSPI", "KOSDAQ"):
-    p = 1
-    while True:
-        j = get(f"https://m.stock.naver.com/api/stocks/marketValue/{mk}?page={p}&pageSize=100")
-        s = (j or {}).get("stocks") or []
-        for x in s:
-            if x.get("stockEndType") != "stock": continue
-            name = x["stockName"]
-            if PREF.search(name) or SKIP.search(name): continue
-            cap = num(x.get("marketValueRaw")) / 1e8
-            if cap < MIN_CAP: continue
-            if (x.get("tradeStopType") or {}).get("name") not in (None, "TRADING"): continue
-            stocks.append({"code": x["itemCode"], "name": name, "mk": mk, "close": num(x["closePriceRaw"]), "cap": round(cap)})
-        if len(s) < 100: break
-        p += 1
-print("종목 수:", len(stocks), file=sys.stderr)
 
 def calc(s):
     code, close = s["code"], s["close"]
@@ -90,11 +70,35 @@ def calc(s):
             "per": r1(close / eps) if eps and eps > 0 else None, "pbr": r1(close / B, 2),
             "div": r1(dps / close * 100) if dps and dps > 0 else 0, "loss": bool(ni < 0 or eps < 0) if last is not None else None}
 
-t0 = time.time()
-with ThreadPoolExecutor(8) as ex:
-    rows = [r for r in ex.map(calc, stocks) if r]
-rows.sort(key=lambda r: -r["up"])
-kst = dt.datetime.now(dt.timezone(dt.timedelta(hours=9)))
-json.dump({"asOf": kst.strftime("%Y-%m-%d %H:%M KST"), "r": R, "w": W, "minCap": MIN_CAP, "rows": rows},
-          open(out, "w"), ensure_ascii=False, separators=(",", ":"), allow_nan=False)
-print(f"saved {out}: {len(rows)}개 ({time.time() - t0:.0f}초)", file=sys.stderr)
+def main():
+    out = sys.argv[1] if len(sys.argv) > 1 else "screen.json"
+    # 1) 전 종목 목록 (시가총액 순)
+    stocks = []
+    for mk in ("KOSPI", "KOSDAQ"):
+        p = 1
+        while True:
+            j = get(f"https://m.stock.naver.com/api/stocks/marketValue/{mk}?page={p}&pageSize=100")
+            s = (j or {}).get("stocks") or []
+            for x in s:
+                if x.get("stockEndType") != "stock": continue
+                name = x["stockName"]
+                if PREF.search(name) or SKIP.search(name): continue
+                cap = num(x.get("marketValueRaw")) / 1e8
+                if cap < MIN_CAP: continue
+                if (x.get("tradeStopType") or {}).get("name") not in (None, "TRADING"): continue
+                stocks.append({"code": x["itemCode"], "name": name, "mk": mk, "close": num(x["closePriceRaw"]), "cap": round(cap)})
+            if len(s) < 100: break
+            p += 1
+    print("종목 수:", len(stocks), file=sys.stderr)
+
+    t0 = time.time()
+    with ThreadPoolExecutor(8) as ex:
+        rows = [r for r in ex.map(calc, stocks) if r]
+    rows.sort(key=lambda r: -r["up"])
+    kst = dt.datetime.now(dt.timezone(dt.timedelta(hours=9)))
+    json.dump({"asOf": kst.strftime("%Y-%m-%d %H:%M KST"), "r": R, "w": W, "minCap": MIN_CAP, "rows": rows},
+              open(out, "w"), ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+    print(f"saved {out}: {len(rows)}개 ({time.time() - t0:.0f}초)", file=sys.stderr)
+
+if __name__ == "__main__":
+    main()
