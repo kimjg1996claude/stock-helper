@@ -16,9 +16,9 @@ for code in codes:
     try: run(here / "fetch_report_data.py", code, d)
     except Exception as e: print("FAIL", code, e); continue
     data = json.load(open(d))
-    for key, script, f in (("bt", "backtest_signals.py", bt), ("timing", "timing_rule.py", tm), ("short", "fetch_short.py", sh)):
+    for key, script, f in (("bt", "backtest_signals.py", bt), ("timing", "timing_rule.py", tm), ("short", "fetch_short.py", sh), ("flow", "fetch_flow.py", work / f"flow_{code}.json")):
         try: run(here / script, code, f); data[key] = json.load(open(f))
-        except Exception as e: print("skip", key, code, "(공매도: KRX 로그인 정보 확인)" if key == "short" else "(데이터 기간 부족 등)")
+        except Exception as e: print("skip", key, code, "(공매도: KRX 로그인 정보 확인)" if key == "short" else "(수급: 네이버 자료 확인)" if key == "flow" else "(데이터 기간 부족 등)")
     try:  # 동종업계 비교 (SCREEN 환경변수에 저평가 종목 계산 결과가 있으면 업종 중간값에 같이 써요)
         pc = work / f"peers_{code}.json"; scr = os.environ.get("SCREEN")
         run(here / "fetch_peers.py", code, pc, *([scr] if scr and os.path.exists(scr) else [])); data["peerCmp"] = json.load(open(pc))

@@ -419,6 +419,26 @@ dialog.addd .row .ghost{background:transparent;color:var(--ink);border-color:var
   </div>
   </section>
 
+  <section class="vsec" id="flowsec">
+  <h2 id="fhead">수급: 누가 사고 누가 파나</h2>
+  <p class="sub" id="fsub"></p>
+  <div id="fbody">
+  <p class="callout" id="fsum"></p>
+  <div class="scroll" style="margin-top:16px"><table id="ftab"></table></div>
+  <div class="chips" id="fperChips" style="margin-top:20px"></div>
+  <div class="fig" id="fchart" style="height:clamp(320px,42vw,420px);margin-top:8px" role="img" aria-label="종가와 투자자별 누적 순매수"></div>
+  <div class="key"><span><i style="background:var(--line)"></i>종가 (위)</span><span><i style="background:var(--ma1)"></i>외국인</span><span><i style="background:var(--ma2)"></i>기관</span><span><i style="background:var(--mute)"></i>개인</span><span>(아래: 기간 첫날부터 쌓은 순매수, 억원)</span></div>
+  <details style="margin-top:14px"><summary style="cursor:pointer;font-weight:500">용어 풀이</summary>
+    <ul class="list">
+      <li><b>순매수</b>: 산 금액에서 판 금액을 뺀 값이에요. 플러스면 더 많이 샀고, 마이너스(순매도)면 더 많이 판 거예요.<small>누군가 사면 누군가는 팔기 때문에 순매수를 모두 더하면 0이 돼요. 다만 여기엔 기타법인(일반 회사 등)이 빠져 있어서 세 줄을 더해도 정확히 0은 아니에요.</small></li>
+      <li><b>누적 순매수 선</b>: 기간 첫날부터 순매수를 계속 더한 값이에요. 선이 오르막이면 그동안 꾸준히 사 모으고 있다는 뜻이에요.<small>주가 선과 같은 방향으로 움직이는 투자자가 주가를 이끄는 쪽이라고 볼 수 있어요.</small></li>
+      <li><b>쌍끌이 매수</b>: 외국인과 기관이 함께 순매수하는 상황이에요.<small>자금이 크고 정보가 많은 쪽이 같이 사는 거라 보통 좋은 신호로 봐요. 반대로 둘 다 팔면(쌍끌이 매도) 주가에 부담이 돼요.</small></li>
+      <li><b>주가 연동</b>: 1년 동안 그 투자자가 많이 산 날 주가도 올랐는지를 -1~+1로 나타낸 값이에요.<small>+쪽으로 클수록 그 투자자의 매매가 주가 방향과 잘 맞았다는 뜻이에요. 0.2 미만이면 관계가 약한 편이에요.</small></li>
+    </ul>
+  </details>
+  <p class="meta" id="fnote" style="margin-top:12px"></p>
+  </div>
+  </section>
   <div class="grid2">
     <section>
       <h2 id="qhead">분기 영업이익 추이</h2>
@@ -1351,6 +1371,109 @@ else {
       svg.onpointerleave = () => { vl.setAttribute('visibility', 'hidden'); tip.hidden = true; };
     };
     new ResizeObserver(drawSh).observe(box5);
+  }
+}
+
+// investor flows (수급): foreign / institution / individual net buying, ~1 year
+{
+  const FL = D.flow, FR = FL && FL.rows ? FL.rows : [];
+  if (FR.length < 20) {
+    $('fbody').hidden = true;
+    $('fsub').textContent = FL ? '투자자별 매매 자료가 너무 적어서 분석을 건너뛰었어요 (상장 직후일 수 있어요).' : '투자자별 매매 자료를 아직 못 가져왔어요. 다음 업데이트 때 다시 시도해요.';
+  } else {
+    const WHO = [['f', '외국인', 'ma1'], ['i', '기관', 'ma2'], ['p', '개인', 'mute']];
+    const amt = (r, k) => (r[k] || 0) * r.c / 1e8;  // 억원 (수량 × 그날 종가로 어림)
+    const sum = (k, n) => FR.slice(-n).reduce((a, r) => a + amt(r, k), 0);
+    const vol = n => FR.slice(-n).reduce((a, r) => a + Math.abs(r.f || 0) + Math.abs(r.i || 0) + Math.abs(r.p || 0), 0) / 2;
+    const eok = v => { const a = Math.abs(v); return (v > 0 ? '+' : v < 0 ? '−' : '') + (a >= 1e4 ? (a / 1e4).toFixed(a >= 1e5 ? 0 : 1) + '조' : a >= 10 ? fmt(a) + '억' : a.toFixed(1) + '억'); };
+    const L = FR[FR.length - 1], wins = [5, 20, 60, FR.length].filter((n, i, a) => n <= FR.length && a.indexOf(n) === i);
+    const S20 = Object.fromEntries(WHO.map(([k]) => [k, sum(k, 20)])), S5 = Object.fromEntries(WHO.map(([k]) => [k, sum(k, 5)]));
+    // "strong" = the 20-day net is at least 3% of shares that changed hands (both sides counted once)
+    const sh20 = k => FR.slice(-20).reduce((a, r) => a + (r[k] || 0), 0), v20 = vol(20) || 1;
+    const strong = k => Math.abs(sh20(k)) / v20 >= .03;
+    // correlation of daily net buying with daily price change over the whole window
+    const ret = FR.slice(1).map((r, i) => r.c / FR[i].c - 1);
+    const corr = k => { const x = FR.slice(1).map(r => r[k] || 0), n = x.length, mx = x.reduce((a, b) => a + b, 0) / n, my = ret.reduce((a, b) => a + b, 0) / n;
+      let sxy = 0, sx = 0, sy = 0; for (let j = 0; j < n; j++) { sxy += (x[j] - mx) * (ret[j] - my); sx += (x[j] - mx) ** 2; sy += (ret[j] - my) ** 2; }
+      return sx && sy ? sxy / Math.sqrt(sx * sy) : 0; };
+    const CO = Object.fromEntries(WHO.map(([k]) => [k, corr(k)]));
+    const lead = WHO.map(([k, n]) => [k, n, CO[k]]).sort((a, b) => b[2] - a[2])[0];
+    const p20 = FR[Math.max(0, FR.length - 21)], px20 = (L.c / p20.c - 1) * 100;
+    const fBuy = S20.f > 0, iBuy = S20.i > 0;
+    const name = {f: '외국인', i: '기관', p: '개인'};
+    let head;
+    if (strong('f') && strong('i') && fBuy && iBuy) head = '외국인과 기관이 함께 사고 있어요';
+    else if (strong('f') && strong('i') && !fBuy && !iBuy) head = '외국인과 기관이 함께 팔고 있어요';
+    else { const top = ['f', 'i', 'p'].sort((a, b) => Math.abs(S20[b]) - Math.abs(S20[a]))[0];
+      head = strong(top) ? `최근 한 달은 ${name[top]}이 주로 ${S20[top] > 0 ? '사고' : '팔고'} 있어요` : '최근 한 달은 뚜렷하게 사거나 파는 쪽이 없어요'; }
+    $('fhead').textContent = `수급: ${head}`;
+    $('fsub').textContent = `${L.d.slice(5).replace('-', '/')}까지 최근 ${FR.length}거래일. 외국인·기관·개인 중 누가 이 주식을 사 모으고, 누가 팔고 있는지 봐요.`;
+    const msg = [];
+    if (strong('f') && strong('i') && fBuy && iBuy) msg.push(`최근 20거래일 동안 외국인(${eok(S20.f)}원)과 기관(${eok(S20.i)}원)이 함께 순매수했어요(쌍끌이 매수). 큰손들이 같이 사는 건 보통 좋은 신호로 봐요.`);
+    else if (strong('f') && strong('i') && !fBuy && !iBuy) msg.push(`최근 20거래일 동안 외국인(${eok(S20.f)}원)과 기관(${eok(S20.i)}원)이 함께 순매도했어요(쌍끌이 매도). 큰손들이 빠져나가는 중이라 주가에 부담이 될 수 있어요.`);
+    else msg.push(`최근 20거래일 순매수는 외국인 ${eok(S20.f)}원, 기관 ${eok(S20.i)}원, 개인 ${eok(S20.p)}원이에요.` + (!strong('f') && !strong('i') ? ' 외국인과 기관 모두 거래량에 비해 사고판 양이 크지 않아요.' : ''));
+    const buyers = ['f', 'i'].filter(k => strong(k) && S20[k] > 0), sellers = ['f', 'i'].filter(k => strong(k) && S20[k] < 0), nm = ks => ks.map(k => name[k]).join('과 ');
+    if (px20 > 3 && sellers.length && !buyers.length && S20.p > 0) msg.push(`주가는 한 달 새 ${px20.toFixed(0)}% 올랐는데 ${nm(sellers)}은 팔고 개인이 사들였어요. 오름세가 개인 매수에 기대고 있어서 힘이 약할 수 있어요.`);
+    else if (px20 < -3 && buyers.length && !sellers.length) msg.push(`주가는 한 달 새 ${Math.abs(px20).toFixed(0)}% 내렸지만 ${nm(buyers)}은 오히려 사 모았어요. 싸진 가격에 담고 있는 중일 수 있어요.`);
+    else if (px20 > 3 && buyers.length && !sellers.length) msg.push(`주가가 한 달 새 ${px20.toFixed(0)}% 오르는 동안 ${nm(buyers)}이 사들였어요. 오름세를 큰손이 받쳐주고 있어요.`);
+    else if (px20 < -3 && sellers.length && !buyers.length) msg.push(`주가가 한 달 새 ${Math.abs(px20).toFixed(0)}% 내리는 동안 ${nm(sellers)}이 팔았어요. 이들의 매도가 멈추는지 지켜볼 만해요.`);
+    else if (buyers.length && sellers.length) msg.push(`${nm(sellers)}이 판 물량을 ${nm(buyers)}이 받아냈어요. 큰손들끼리 의견이 갈리는 중이에요.`);
+    for (const k of ['f', 'i']) if (strong(k) && Math.sign(S5[k]) !== Math.sign(S20[k]) && Math.abs(S5[k]) > Math.abs(S20[k]) * .25)
+      msg.push(`다만 최근 5일은 ${name[k]}이 ${S5[k] > 0 ? '사는 쪽으로' : '파는 쪽으로'} 돌아섰어요(${eok(S5[k])}원). 방향이 바뀌는지 지켜볼 만해요.`);
+    if (lead[2] >= .2) msg.push(`${FR.length >= 200 ? '지난 1년' : `최근 ${FR.length}거래일`} 동안 이 종목은 주로 <b>${lead[1]}</b>이 살 때 주가가 올랐어요. ${lead[0] === 'p' ? '개인 매수에 주가가 잘 반응하는, 개인 중심 종목이에요.' : `${lead[1]} 매매를 가장 눈여겨보면 돼요.`}`);
+    const h0 = FR.find(r => r.d >= FR[Math.max(0, FR.length - 61)].d && r.h != null), hc = L.h != null && h0 ? L.h - h0.h : null;
+    if (hc != null && Math.abs(hc) >= .5) msg.push(`외국인 보유 비율은 3개월 전 ${h0.h.toFixed(1)}%에서 지금 ${L.h.toFixed(1)}%로 ${hc > 0 ? '늘었어요' : '줄었어요'}.`);
+    $('fsum').innerHTML = msg.join(' ');
+    // table: net buying by window + correlation
+    const wl = n => n === FR.length ? (n >= 200 ? '1년' : `${n}일`) : `${n}일`;
+    $('ftab').innerHTML = `<thead><tr><th>순매수 (억원)</th>${wins.map(n => `<th>${wl(n)}</th>`).join('')}<th>주가 연동</th></tr></thead><tbody>` +
+      WHO.map(([k, n, c]) => `<tr><td><i style="display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--${c});margin-right:6px"></i>${n}</td>${wins.map(w => { const v = sum(k, w); return `<td class="${sign(v)}">${eok(v)}</td>`; }).join('')}<td>${CO[k] >= 0 ? '+' : ''}${CO[k].toFixed(2)}</td></tr>`).join('') +
+      `<tr><td>외국인 보유 비율</td><td colspan="${wins.length}" style="text-align:left">${L.h != null ? L.h.toFixed(2) + '%' : '–'}${hc != null ? ` (3개월 전보다 ${hc >= 0 ? '+' : ''}${hc.toFixed(2)}%p)` : ''}</td><td></td></tr></tbody>`;
+    $('fnote').textContent = `데이터: 네이버 증권 투자자별 매매동향 (${FL.fetchedAt || D.fetchedAt} 수집). 금액은 순매수 수량에 그날 종가를 곱해 어림한 값이라 실제와 조금 다를 수 있어요. 기관에는 연기금·보험·투신·은행 등이 모두 들어 있어요. 수급은 주가를 설명하는 여러 단서 중 하나일 뿐이에요.`;
+    // chart: price on top, cumulative net buying (억원) below
+    const box = $('fchart'), pers = [['3m', '3개월', 61], ['6m', '6개월', 122], ['1y', FR.length >= 200 ? '1년' : '전체', FR.length]].filter(p => p[2] <= FR.length || p[0] === '1y');
+    let fp = FR.length > 122 ? '6m' : '1y';
+    const drawF = () => {
+      if (!box.clientWidth) return;
+      const C = FR.slice(-pers.find(p => p[0] === fp)[2]);
+      const cum = Object.fromEntries(WHO.map(([k]) => { let a = 0; return [k, C.map(r => (a += amt(r, k)))]; }));
+      const W = box.clientWidth, Hh = box.clientHeight, m = {l: 4, r: 62, t: 12, b: 24}, gap = 22, x0 = m.l, x1 = W - m.r;
+      const pH = (Hh - m.t - m.b - gap) * .42, rH = Hh - m.t - m.b - gap - pH, rTop = m.t + pH + gap, rBot = rTop + rH;
+      const X = j => x0 + (x1 - x0) * j / Math.max(1, C.length - 1);
+      const cs = C.map(x => x.c), lo = Math.min(...cs), hi = Math.max(...cs), pad = (hi - lo) * .08 || hi * .05;
+      const Yp = v => m.t + pH * (1 - (v - lo + pad) / (hi - lo + 2 * pad));
+      const all = WHO.flatMap(([k]) => cum[k]), cMin = Math.min(0, ...all), cMax = Math.max(0, ...all), cp = (cMax - cMin) * .08 || 1;
+      const Yc = v => rTop + rH * (1 - (v - cMin + cp) / (cMax - cMin + 2 * cp));
+      const nice = (span, n) => [1, 2, 2.5, 5].flatMap(k => [-3, -2, -1, 0, 1, 2, 3, 4, 5, 6].map(e => k * 10 ** e)).sort((a, b) => a - b).find(t => span / t <= n);
+      let g = '';
+      const ps = nice(hi - lo + 2 * pad, 3);
+      for (let v = Math.ceil((lo - pad) / ps) * ps; v <= hi + pad; v += ps) g += `<line x1="${x0}" x2="${x1}" y1="${Yp(v)}" y2="${Yp(v)}" stroke="var(--rule)"/><text x="${x1 + 6}" y="${Yp(v) + 4}">${v >= 10000 ? (v / 10000).toLocaleString('ko-KR') + '만' : fmt(v)}</text>`;
+      const cs2 = nice(cMax - cMin + 2 * cp, 4);
+      for (let v = Math.ceil((cMin - cp) / cs2) * cs2; v <= cMax + cp; v += cs2) g += `<line x1="${x0}" x2="${x1}" y1="${Yc(v)}" y2="${Yc(v)}" stroke="${Math.abs(v) < cs2 / 2 ? 'var(--mute)' : 'var(--rule)'}"/><text x="${x1 + 6}" y="${Yc(v) + 4}">${Math.abs(v) < cs2 / 2 ? '0' : eok(v)}</text>`;
+      let months = '', prev = '';
+      C.forEach((x, j) => { const mo = x.d.slice(5, 7); if (mo !== prev) { prev = mo; if (j > 3 && (W > 520 || C.length < 130 || mo % 3 === 0)) months += `<text x="${X(j)}" y="${Hh - 6}" text-anchor="middle">${mo === '01' ? x.d.slice(2, 4) + '.1' : mo * 1 + '월'}</text>`; } });
+      const li = C.length - 1;
+      const lines = WHO.map(([k, , c]) => `<path d="M${cum[k].map((v, j) => `${X(j).toFixed(1)},${Yc(v).toFixed(1)}`).join(' L')}" fill="none" stroke="var(--${c})" stroke-width="2.2" stroke-linejoin="round"/><circle cx="${X(li)}" cy="${Yc(cum[k][li])}" r="3.5" fill="var(--${c})" stroke="var(--bg)" stroke-width="2"/>`).join('');
+      box.innerHTML = `<svg viewBox="0 0 ${W} ${Hh}">${g}${lines}
+        <path d="M${C.map((x, j) => `${X(j).toFixed(1)},${Yp(x.c).toFixed(1)}`).join(' L')}" fill="none" stroke="var(--line)" stroke-width="2.2" stroke-linejoin="round"/>
+        <line x1="${x0}" x2="${x1}" y1="${rBot}" y2="${rBot}" stroke="var(--mute)"/>${months}
+        <text x="${x0 + 2}" y="${m.t + 12}" style="fill:var(--ink)">종가</text><text x="${x0 + 2}" y="${rTop + 12}" style="fill:var(--ink)">누적 순매수</text>
+        <line id="fx" y1="${m.t}" y2="${rBot}" stroke="var(--mute)" stroke-dasharray="3 3" visibility="hidden"/></svg>
+        <div id="ftip" class="meta" style="position:absolute;top:0;pointer-events:none;background:var(--panel);border:1px solid var(--rule);border-radius:4px;padding:4px 8px;white-space:nowrap" hidden></div>`;
+      const svg = box.querySelector('svg'), vl = $('fx'), tip = $('ftip');
+      svg.onpointermove = e => {
+        const bx = svg.getBoundingClientRect(), xx = (e.clientX - bx.left) * W / bx.width;
+        const j = Math.max(0, Math.min(li, Math.round((xx - x0) / (x1 - x0) * li))), x = C[j];
+        vl.setAttribute('x1', X(j)); vl.setAttribute('x2', X(j)); vl.setAttribute('visibility', 'visible');
+        tip.hidden = false; tip.innerHTML = `${x.d.slice(2).replace(/-/g, '.')} · 종가 <b style="color:var(--ink)">${fmt(x.c)}</b><br>그날 순매수 ` + WHO.map(([k, n]) => `${n} <b style="color:var(--ink)">${eok(amt(x, k))}</b>`).join(' · ');
+        tip.style.left = Math.min(Math.max(0, X(j) / W * bx.width - tip.offsetWidth / 2), bx.width - tip.offsetWidth) + 'px';
+      };
+      svg.onpointerleave = () => { vl.setAttribute('visibility', 'hidden'); tip.hidden = true; };
+      [...$('fperChips').children].forEach(bn => bn.setAttribute('aria-pressed', bn.dataset.p === fp));
+    };
+    $('fperChips').innerHTML = pers.map(([k, t]) => `<button type="button" data-p="${k}">${t}</button>`).join('');
+    $('fperChips').addEventListener('click', e => { const bn = e.target.closest('button'); if (bn) { fp = bn.dataset.p; drawF(); } });
+    new ResizeObserver(drawF).observe(box);
   }
 }
 
