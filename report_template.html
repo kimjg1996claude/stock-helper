@@ -358,6 +358,24 @@ dialog.addd .row .ghost{background:transparent;color:var(--ink);border-color:var
   <div class="key"><span><i style="background:var(--line)"></i>종가</span><span><i style="background:var(--ma1)"></i>20일 이동평균</span><span><i style="background:var(--ma2)"></i>60일 이동평균</span><span><i style="background:var(--vol);height:8px"></i>거래량</span></div>
   <div class="stats" id="stats"></div>
   </section>
+  <section class="vsec" id="shortsell">
+  <h2 id="shhead">공매도 잔고</h2>
+  <p class="sub" id="shsub"></p>
+  <div id="shbody">
+  <p class="callout" id="shsum"></p>
+  <div class="stats" id="shstats"></div>
+  <div class="fig" id="shchart" style="height:clamp(300px,40vw,400px);margin-top:18px" role="img" aria-label="최근 1년 종가와 공매도 잔고 비율"></div>
+  <div class="key"><span><i style="background:var(--line)"></i>종가 (위)</span><span><i style="background:var(--ma2);height:8px"></i>공매도 잔고 비율, 상장주식 대비 % (아래)</span></div>
+  <details style="margin-top:14px"><summary style="cursor:pointer;font-weight:500">용어 풀이</summary>
+    <ul class="list">
+      <li><b>공매도 잔고</b>: 주식을 빌려서 먼저 판 뒤 아직 되사서 갚지 않은 물량이에요. 주가가 내릴 거라고 베팅한 물량이라고 보면 돼요.<small>잔고는 언젠가 되사야 하는 물량이라, 갚을 때는 오히려 매수세가 돼요.</small></li>
+      <li><b>상환 소요일</b>: 지금 잔고를 평소 거래량(최근 20일 평균)으로 전부 되사려면 며칠이 걸리는지예요.<small>길수록 호재가 나왔을 때 되사려는 주문이 몰려 주가가 급하게 오를 수 있어요(숏 스퀴즈).</small></li>
+      <li><b>공매도 거래 비중</b>: 최근 20거래일 동안 거래된 주식 중 공매도로 판 비율이에요.<small>이 비율이 갑자기 커지면 새로 하락에 베팅하는 사람이 늘고 있다는 뜻이에요.</small></li>
+    </ul>
+  </details>
+  <p class="meta" id="shnote" style="margin-top:12px"></p>
+  </div>
+  </section>
 
   <div class="grid2">
     <section>
@@ -1126,6 +1144,98 @@ else {
   $('tperChips').addEventListener('click', e => { const bn = e.target.closest('button'); if (bn) { tp = bn.dataset.p; renderT(); } });
   renderT();
 }
+}
+
+// short selling (공매도)
+{
+  const SH = D.short, SR = SH && SH.rows ? SH.rows.filter(r => r.bq != null) : [];
+  if (SR.length < 5) {
+    $('shbody').hidden = true;
+    $('shsub').textContent = SH ? '공매도 자료가 너무 적어서 분석을 건너뛰었어요 (상장 직후이거나 공매도가 안 되는 종목일 수 있어요).' : '한국거래소 공매도 자료를 아직 못 가져왔어요. 거래소 계정 설정이 끝나면 다음 업데이트부터 보여요.';
+  } else {
+    const L = SR[SR.length - 1], P20 = SR[Math.max(0, SR.length - 21)];
+    const ratio = L.br != null ? L.br : L.ls ? L.bq / L.ls * 100 : null;
+    const chg20 = P20.bq > 0 ? (L.bq / P20.bq - 1) * 100 : null;
+    const lastV = S.slice(-20), avgV = lastV.reduce((a, b) => a + b.v, 0) / lastV.length;
+    const dtc = avgV > 0 ? L.bq / avgV : null;
+    const vByD = Object.fromEntries(S.map(x => [x.d, x.v]));
+    const svRows = SH.rows.filter(r => r.sv != null && vByD[r.d]).slice(-20);
+    const svShare = svRows.length ? svRows.reduce((a, r) => a + r.sv, 0) / svRows.reduce((a, r) => a + vByD[r.d], 0) * 100 : null;
+    const px20 = S.find(x => x.d >= P20.d), pxChg = px20 ? (close / px20.c - 1) * 100 : null;
+    const lvl = ratio == null ? null : ratio < .5 ? 0 : ratio < 2 ? 1 : ratio < 5 ? 2 : 3;
+    const lvlTxt = ['낮은', '보통인', '높은', '매우 높은'][lvl];
+    $('shhead').textContent = ratio == null ? '공매도 잔고' : `공매도 잔고는 상장주식의 ${ratio.toFixed(2)}%로 ${lvlTxt} 편이에요`;
+    $('shsub').textContent = `${L.d.slice(5).replace('-', '/')} 기준 (거래소 규정상 잔고는 2거래일 늦게 공개돼요). 주가가 내릴 거라고 베팅한 물량이 얼마나 쌓여 있는지 봐요.`;
+    const msg = [];
+    if (lvl >= 2 && chg20 > 15) msg.push(`하락에 베팅한 물량이 많고, 최근 한 달 사이 ${chg20.toFixed(0)}% 더 늘었어요. 당분간 주가에 부담이 될 수 있어요.`);
+    else if (lvl >= 2 && chg20 < -15 && pxChg > 0) msg.push(`잔고가 한 달 사이 ${Math.abs(chg20).toFixed(0)}% 줄었고 주가는 올랐어요. 공매도한 사람들이 주식을 되사서 갚는 중(숏 커버링)일 수 있어요. 이런 때는 주가가 빠르게 오르기도 해요.`);
+    else if (lvl >= 2) msg.push('하락에 베팅한 물량이 꽤 쌓여 있어요. 실적이나 뉴스가 나쁘면 하락 폭이 커질 수 있고, 반대로 호재가 나오면 되사기 주문으로 급등할 수도 있어요.');
+    else if (chg20 > 50 && L.bq > 0) msg.push(`잔고 비율은 아직 ${lvlTxt} 편이지만 한 달 사이 ${chg20.toFixed(0)}% 늘었어요. 하락 베팅이 새로 늘고 있는지 지켜볼 만해요.`);
+    else msg.push('공매도 물량이 많지 않아서, 지금 주가에 큰 영향을 주고 있지는 않아 보여요.');
+    if (dtc != null && dtc >= 5 && lvl >= 1) msg.push(`잔고를 다 되사려면 평소 거래량으로 ${dtc.toFixed(1)}일이 걸려요. 길수록 갑작스러운 급등(숏 스퀴즈) 가능성도 커져요.`);
+    if (svShare != null && svShare >= 10) msg.push(`최근 20일 거래의 ${svShare.toFixed(1)}%가 공매도였어요. 평소보다 하락 베팅이 활발한 편이에요.`);
+    $('shsum').textContent = msg.join(' ');
+    const stat = (a, b, c) => `<div class="stat"><small>${a}</small><b>${b}</b><em>${c}</em></div>`;
+    const big = v => v >= 1e12 ? (v / 1e12).toFixed(1) + '조원' : v >= 1e8 ? fmt(v / 1e8) + '억원' : fmt(v / 1e4) + '만원';
+    $('shstats').innerHTML = [
+      stat('잔고 비율', ratio == null ? '–' : ratio.toFixed(2) + '%', '상장주식 대비'),
+      stat('잔고 수량', fmt(L.bq) + '주', L.ba ? big(L.ba) : ''),
+      stat('한 달 전보다', pct(chg20), '잔고 수량 변화'),
+      stat('상환 소요일', dtc == null ? '–' : dtc.toFixed(1) + '일', '20일 평균 거래량 기준'),
+      stat('공매도 거래 비중', svShare == null ? '–' : svShare.toFixed(1) + '%', '최근 20거래일'),
+    ].join('');
+    const ban = SH.ban || ['2023-11-06', '2025-03-30'], first = SR[0].d;
+    $('shnote').textContent = `데이터: 한국거래소 공매도 통계 (${SH.fetchedAt || D.fetchedAt} 수집). 잔고 비율 기준(대략): 0.5% 미만 낮음, 0.5~2% 보통, 2~5% 높음, 5% 이상 매우 높음. `
+      + (first <= ban[1] ? `${ban[0].slice(0, 7).replace('-', '년 ')}월~${ban[1].slice(0, 7).replace('-', '년 ')}월은 전 종목 공매도 금지 기간이라 차트에 빗금으로 표시했어요. 이 기간엔 새로 공매도를 할 수 없어서 잔고가 적게 나와요.`
+        : `${ban[0].slice(0, 4)}년 11월~${ban[1].slice(0, 4)}년 3월은 전 종목 공매도 금지 기간이었어요(이 차트 기간보다 이전).`);
+    // chart: price on top, balance ratio below, same dates (two panels, one axis each)
+    const box5 = $('shchart'), rByD = Object.fromEntries(SR.map(r => [r.d, r.br != null ? r.br : r.ls ? r.bq / r.ls * 100 : null]));
+    const C = S.filter(x => x.d >= first).map(x => ({d: x.d, c: x.c, r: rByD[x.d]}));
+    let lastR = null; C.forEach(x => { if (x.r == null) { if (x.d < L.d) x.r = lastR; } else lastR = x.r; });
+    const drawSh = () => {
+      if (!box5.clientWidth || C.length < 2) return;
+      const W = box5.clientWidth, Hh = box5.clientHeight, m = {l: 4, r: 62, t: 12, b: 24}, gap = 22, x0 = m.l, x1 = W - m.r;
+      const pH = (Hh - m.t - m.b - gap) * .58, rH = Hh - m.t - m.b - gap - pH, rTop = m.t + pH + gap, rBot = rTop + rH;
+      const X = i => x0 + (x1 - x0) * i / (C.length - 1);
+      const cs = C.map(x => x.c), lo = Math.min(...cs), hi = Math.max(...cs), pad = (hi - lo) * .08 || hi * .05;
+      const Yp = v => m.t + pH * (1 - (v - lo + pad) / (hi - lo + 2 * pad));
+      const rs = C.map(x => x.r).filter(v => v != null), rMax = Math.max(...rs, .1) * 1.15, Yr = v => rBot - rH * v / rMax;
+      const nice = (span, n) => [1, 2, 2.5, 5].flatMap(k => [-3, -2, -1, 0, 1, 2, 3, 4, 5, 6].map(e => k * 10 ** e)).sort((a, b) => a - b).find(t => span / t <= n);
+      let g = '';
+      const ps = nice(hi - lo + 2 * pad, 4);
+      for (let v = Math.ceil((lo - pad) / ps) * ps; v <= hi + pad; v += ps) g += `<line x1="${x0}" x2="${x1}" y1="${Yp(v)}" y2="${Yp(v)}" stroke="var(--rule)"/><text x="${x1 + 6}" y="${Yp(v) + 4}">${v >= 10000 ? (v / 10000).toLocaleString('ko-KR') + '만' : fmt(v)}</text>`;
+      const rs2 = nice(rMax, 3);
+      for (let v = 0; v <= rMax; v += rs2) g += `<line x1="${x0}" x2="${x1}" y1="${Yr(v)}" y2="${Yr(v)}" stroke="var(--rule)"/><text x="${x1 + 6}" y="${Yr(v) + 4}">${+v.toFixed(2)}%</text>`;
+      let bands = '';
+      const bi = C.map((x, i) => x.d >= ban[0] && x.d <= ban[1] ? i : -1).filter(i => i >= 0);
+      if (bi.length) { const a = X(bi[0]), b = X(bi[bi.length - 1]); bands = `<defs><pattern id="shban" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line y2="6" stroke="var(--rule)" stroke-width="3"/></pattern></defs>`
+        + `<rect x="${a}" y="${m.t}" width="${Math.max(b - a, 1)}" height="${rBot - m.t}" fill="url(#shban)"/><text x="${(a + b) / 2}" y="${rTop - 6}" text-anchor="middle">공매도 금지 기간</text>`; }
+      let months = '', prev = '';
+      C.forEach((x, i) => { const mo = x.d.slice(5, 7); if (mo !== prev) { prev = mo; if (i > 3 && (W > 520 || mo % 3 === 0)) months += `<text x="${X(i)}" y="${Hh - 6}" text-anchor="middle">${mo === '01' ? x.d.slice(2, 4) + '.1' : mo * 1 + '월'}</text>`; } });
+      const rp = C.map((x, i) => x.r == null ? null : [X(i), Yr(x.r)]).filter(Boolean);
+      const area = rp.length ? `M${rp[0][0]},${rBot} L${rp.map(p => p.join(',')).join(' L')} L${rp[rp.length - 1][0]},${rBot}Z` : '';
+      const li = C.length - 1, lr = C[li].r;
+      box5.innerHTML = `<svg viewBox="0 0 ${W} ${Hh}">${bands}${g}
+        <path d="${area}" fill="color-mix(in srgb,var(--ma2) 30%,transparent)"/>
+        <path d="M${rp.map(p => p.join(',')).join(' L')}" fill="none" stroke="var(--ma2)" stroke-width="2"/>
+        <path d="M${C.map((x, i) => `${X(i).toFixed(1)},${Yp(x.c).toFixed(1)}`).join(' L')}" fill="none" stroke="var(--line)" stroke-width="2.2" stroke-linejoin="round"/>
+        <line x1="${x0}" x2="${x1}" y1="${rBot}" y2="${rBot}" stroke="var(--mute)"/>${months}
+        <text x="${x0 + 2}" y="${m.t + 12}" style="fill:var(--ink)">종가</text><text x="${x0 + 2}" y="${rTop + 12}" style="fill:var(--ink)">공매도 잔고 비율</text>
+        ${lr == null ? '' : `<circle cx="${X(li)}" cy="${Yr(lr)}" r="4" fill="var(--ma2)" stroke="var(--bg)" stroke-width="2"/>`}
+        <line id="shx" y1="${m.t}" y2="${rBot}" stroke="var(--mute)" stroke-dasharray="3 3" visibility="hidden"/></svg>
+        <div id="shtip" class="meta" style="position:absolute;top:0;pointer-events:none;background:var(--panel);border:1px solid var(--rule);border-radius:4px;padding:4px 8px;white-space:nowrap" hidden></div>`;
+      const svg = box5.querySelector('svg'), vl = $('shx'), tip = $('shtip');
+      svg.onpointermove = e => {
+        const bx = svg.getBoundingClientRect(), xx = (e.clientX - bx.left) * W / bx.width;
+        const i = Math.max(0, Math.min(li, Math.round((xx - x0) / (x1 - x0) * li))), x = C[i];
+        vl.setAttribute('x1', X(i)); vl.setAttribute('x2', X(i)); vl.setAttribute('visibility', 'visible');
+        tip.hidden = false; tip.innerHTML = `${x.d.slice(2).replace(/-/g, '.')} · 종가 <b style="color:var(--ink)">${fmt(x.c)}</b> · 잔고 <b style="color:var(--ink)">${x.r == null ? '–' : x.r.toFixed(2) + '%'}</b>`;
+        tip.style.left = Math.min(Math.max(0, X(i) / W * bx.width - tip.offsetWidth / 2), bx.width - tip.offsetWidth) + 'px';
+      };
+      svg.onpointerleave = () => { vl.setAttribute('visibility', 'hidden'); tip.hidden = true; };
+    };
+    new ResizeObserver(drawSh).observe(box5);
+  }
 }
 
 // news, disclosures, research
