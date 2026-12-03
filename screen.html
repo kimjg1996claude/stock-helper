@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>저평가 종목 찾기 · 주식도우미</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* Same paper, ink and colours as the stock report (report_template.html) so the two pages read as one site. */
+:root{color-scheme:light dark;--bg:light-dark(#fff1ec,#1c1512);--panel:light-dark(#fff8f5,#251c18);--ink:light-dark(#1a1817,#f3ebe6);--mute:light-dark(#6b5f59,#b3a69f);--rule:light-dark(#e6cfc6,#3d302a);--line:light-dark(#0d7680,#4fc3c9);--up:light-dark(#d6202b,#ff5a5f);--dn:light-dark(#1a5fd0,#5c9bff);--bar:light-dark(#f2c9bd,#5a3a30)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans KR",system-ui,sans-serif;overflow-x:clip;padding-top:env(safe-area-inset-top)}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+nav.tabs{display:flex;gap:6px;margin-bottom:18px;flex-wrap:wrap}
+nav.tabs a{font-size:14px;padding:6px 14px;border-radius:18px;border:1px solid var(--rule);color:var(--ink);text-decoration:none;background:var(--panel)}
+nav.tabs a[aria-current]{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
+h1{font-size:clamp(28px,4.2vw,44px);line-height:1.12;letter-spacing:-.02em;margin:0 0 8px;font-weight:700}
+.lead{font-size:17px;margin:0 0 6px;max-width:44em}
+.meta{color:var(--mute);font-size:14px}
+.top{border-bottom:2px solid var(--ink);padding-bottom:16px}
+details.how{margin-top:14px;border:1px solid var(--rule);border-radius:8px;background:var(--panel);padding:10px 14px;font-size:15px}
+details.how summary{cursor:pointer;font-weight:700}
+details.how ul{margin:8px 0 2px;padding-left:20px}
+details.how li{margin-bottom:4px}
+.filters{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:flex-end;margin-top:20px}
+.filters label.f{display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--mute)}
+.filters select,.filters input[type=search]{font:inherit;font-size:15px;color:var(--ink);background:var(--panel);border:1.5px solid var(--rule);border-radius:6px;padding:6px 8px;min-height:40px}
+.filters input[type=search]{width:12em}
+.checks{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:12px;font-size:14px}
+.checks label{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+.checks input{width:18px;height:18px;accent-color:var(--line)}
+.summary{margin:18px 0 6px;font-size:16px}
+.summary b{font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{padding:8px 8px;border-bottom:1px solid var(--rule);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:var(--bg);z-index:1}
+thead th{font-weight:500;color:var(--mute);border-bottom:1px solid var(--ink);vertical-align:bottom}
+thead th button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:inherit;line-height:1.3}
+thead th[aria-sort] button{color:var(--ink);font-weight:700}
+thead th[aria-sort=descending] button::after{content:" ▼";font-size:10px}
+thead th[aria-sort=ascending] button::after{content:" ▲";font-size:10px}
+td.nm a{color:var(--ink);font-weight:700;text-decoration:none}
+td.nm a:hover{text-decoration:underline}
+td.nm small{display:block;color:var(--mute);font-size:12px;font-weight:400}
+td.upc{min-width:9.5em}
+td.upc .w{display:flex;align-items:center;gap:8px;justify-content:flex-end}
+td.upc i{display:block;height:8px;border-radius:2px;background:var(--up);opacity:.75}
+.up{color:var(--up)}.dn{color:var(--dn)}
+td.act button,td.act a{font:inherit;font-size:13px;font-weight:700;padding:0 12px;min-height:32px;border-radius:16px;border:1.5px solid var(--line);background:transparent;color:var(--line);cursor:pointer;display:inline-flex;align-items:center;text-decoration:none;white-space:nowrap}
+td.act a{border-color:var(--rule);color:var(--ink);font-weight:500}
+.more{display:block;margin:16px auto 0;font:inherit;font-size:15px;font-weight:700;padding:0 20px;min-height:44px;border-radius:22px;border:1.5px solid var(--rule);background:var(--panel);color:var(--ink);cursor:pointer}
+.note{font-size:14px;color:var(--mute);border-top:2px solid var(--ink);margin-top:32px;padding-top:12px}
+.empty{padding:30px 0;text-align:center;color:var(--mute)}
+dialog.addd{border:1px solid var(--rule);border-radius:10px;background:var(--bg);color:var(--ink);padding:20px;max-width:min(460px,calc(100vw - 32px));width:100%}
+dialog.addd::backdrop{background:rgb(0 0 0/.4)}
+dialog.addd h3{margin:0 0 8px;font-size:19px}
+dialog.addd ol{padding-left:20px;margin:10px 0;font-size:15px;line-height:1.6}
+dialog.addd .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+dialog.addd .row button,dialog.addd .row a{font:inherit;font-size:15px;font-weight:700;padding:0 16px;min-height:44px;border-radius:6px;border:1.5px solid var(--line);background:var(--line);color:var(--bg);cursor:pointer;display:inline-flex;align-items:center;text-decoration:none}
+dialog.addd .row .ghost{background:transparent;color:var(--ink);border-color:var(--rule);font-weight:500}
+@media(max-width:600px){.filters{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px}.filters select,.filters input[type=search]{width:100%;font-size:14px}.filters label.s{grid-column:1/-1}.checks{display:grid;gap:4px}td.upc{min-width:0}td.upc i{display:none}.lead{font-size:16px}th,td{padding:7px 6px}.hide-m{display:none}}
+</style>
+</head>
+<body>
+<div class="band"><div class="wrap">
+  <nav class="tabs"><a href="./">관심종목 리포트</a><a href="screen.html" aria-current="page">저평가 종목 찾기</a></nav>
+  <div class="top">
+    <h1>저평가 종목 찾기</h1>
+    <p class="lead">코스피·코스닥 종목의 적정주가를 계산해서, 적정주가가 지금 가격보다 높은(싸게 거래되는) 순서로 보여줘요.</p>
+    <p class="meta" id="asof">불러오는 중…</p>
+    <details class="how"><summary>적정주가는 어떻게 계산했나요?</summary>
+      <ul>
+        <li>관심종목 리포트의 <b>"기업가치" 섹션 '보수적' 적정주가</b>와 같은 방법(S-RIM)이에요. 그래서 관심종목에 넣으면 리포트에서도 같은 값이 나와요.</li>
+        <li>적정주가 = 1주당 순자산 + 순자산 × (과거 3년 평균 ROE − 바라는 수익률 8%) × 0.9 ÷ (1 + 8% − 0.9). 회사가 바라는 수익률보다 더 벌면 순자산보다 비싸게, 덜 벌면 싸게 쳐줘요.</li>
+        <li><b>상승여력</b>은 "적정주가가 지금 가격보다 몇 % 높은가"예요. +50%면 적정주가가 현재가의 1.5배라는 뜻이에요.</li>
+        <li>순자산에 비해 주가가 아주 낮은(PBR이 낮은) 종목이 위로 많이 올라와요. 지주회사·건설·보험처럼 원래 시장에서 싸게 거래되는 업종이 많으니, 숫자만 보지 말고 리포트에서 이익 흐름과 뉴스도 같이 확인하세요.</li>
+        <li>우선주, 스팩, 리츠, ETF, 거래정지 종목, 시가총액 <span id="minCap">300</span>억원 미만 종목은 미리 뺐어요.</li>
+      </ul>
+    </details>
+  </div>
+
+  <div class="filters" role="group" aria-label="검색 조건">
+    <label class="f">시장<select id="fMk"><option value="">전체</option><option value="KOSPI">코스피</option><option value="KOSDAQ">코스닥</option></select></label>
+    <label class="f">시가총액<select id="fCap"><option value="300">300억원 이상</option><option value="1000" selected>1,000억원 이상</option><option value="5000">5,000억원 이상</option><option value="10000">1조원 이상</option></select></label>
+    <label class="f">상승여력<select id="fUp"><option value="-999">전체 보기</option><option value="0" selected>0% 이상 (싼 종목만)</option><option value="25">25% 이상</option><option value="50">50% 이상</option><option value="100">100% 이상</option></select></label>
+    <label class="f">3년 평균 ROE<select id="fRoe"><option value="-999">상관없음</option><option value="5">5% 이상</option><option value="8" selected>8% 이상 (바라는 수익률 이상)</option><option value="10">10% 이상</option><option value="15">15% 이상</option></select></label>
+    <label class="f s">종목 검색<input type="search" id="fQ" placeholder="이름 또는 코드" autocomplete="off"></label>
+  </div>
+  <div class="checks">
+    <label><input type="checkbox" id="cLoss" checked>최근 3년 모두 흑자인 종목만</label>
+    <label><input type="checkbox" id="cQ" checked>최근 분기도 흑자인 종목만</label>
+    <label><input type="checkbox" id="cN" checked>3년 이상 실적이 있는 종목만</label>
+    <label><input type="checkbox" id="cOdd" checked>해외 상장사·ROE 이상치 빼기</label>
+  </div>
+
+  <p class="summary" id="sum" role="status"></p>
+  <div class="scroll"><table id="tbl">
+    <thead><tr>
+      <th data-k="name"><button type="button">종목</button></th>
+      <th data-k="up" aria-sort="descending"><button type="button">상승여력</button></th>
+      <th data-k="close"><button type="button">현재가</button></th>
+      <th data-k="fair"><button type="button">적정주가</button></th>
+      <th data-k="roe3"><button type="button">3년 평균<br>ROE</button></th>
+      <th data-k="roeQ" class="hide-m"><button type="button">최근 분기<br>ROE</button></th>
+      <th data-k="pbr"><button type="button">PBR</button></th>
+      <th data-k="per" class="hide-m"><button type="button">PER</button></th>
+      <th data-k="div" class="hide-m"><button type="button">배당<br>수익률</button></th>
+      <th data-k="cap"><button type="button">시가총액</button></th>
+      <th>관심종목</th>
+    </tr></thead>
+    <tbody id="rows"></tbody>
+  </table></div>
+  <button type="button" class="more" id="more" hidden>더 보기</button>
+
+  <p class="note">데이터: 네이버 증권(시세·재무). 적정주가는 과거 실적으로 계산한 참고값이고, 앞으로의 이익은 달라질 수 있어요. 투자 추천이 아니에요.</p>
+</div></div>
+
+<script>
+(async () => {
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = n => Math.round(n).toLocaleString('ko-KR');
+const pct = n => n == null ? '–' : (n > 0 ? '+' : '') + n.toFixed(1) + '%';
+const capTxt = c => c >= 10000 ? (c / 10000).toFixed(c >= 100000 ? 0 : 1) + '조' : fmt(c) + '억';
+const norm = s => String(s).replace(/\s+/g, '').toLowerCase();
+
+let S, WATCH = new Set();
+try { S = await (await fetch('data/screen.json', {cache: 'no-cache'})).json(); }
+catch (e) { $('asof').textContent = '아직 데이터가 없어요. 매일 오후 6시 업데이트 때 만들어져요.'; return; }
+try { (await (await fetch('data/list.json', {cache: 'no-cache'})).json()).forEach(x => WATCH.add(x.code)); } catch (e) {}
+$('asof').textContent = `${S.asOf} 기준 · 계산한 종목 ${fmt(S.rows.length)}개 · 바라는 수익률 ${S.r}%`;
+$('minCap').textContent = fmt(S.minCap);
+
+// filters and sorting (kept in the address so a refresh keeps them)
+const F = ['fMk', 'fCap', 'fUp', 'fRoe', 'fQ'], C = ['cLoss', 'cQ', 'cN', 'cOdd'];
+let sortK = 'up', sortD = -1, shown = 50;
+try { const p = new URLSearchParams(location.hash.slice(1));
+  F.forEach(id => { if (p.has(id)) $(id).value = p.get(id); }); C.forEach(id => { if (p.has(id)) $(id).checked = p.get(id) === '1'; });
+  if (p.has('s')) { sortK = p.get('s'); sortD = p.get('d') === '1' ? 1 : -1; } } catch (e) {}
+const saveHash = () => { const p = new URLSearchParams(); F.forEach(id => { if ($(id).value) p.set(id, $(id).value); }); C.forEach(id => p.set(id, $(id).checked ? '1' : '0')); p.set('s', sortK); p.set('d', sortD > 0 ? '1' : '0');
+  history.replaceState(null, '', '#' + p); };
+const odd = r => /^9[05]/.test(r.code) || r.roe3 > 50 || r.roe3 < -50;
+
+const list = () => {
+  const mk = $('fMk').value, cap = +$('fCap').value, up = +$('fUp').value, roe = +$('fRoe').value, q = norm($('fQ').value);
+  return S.rows.filter(r => (!mk || r.mk === mk) && r.cap >= cap && r.up >= up && r.roe3 >= roe
+    && (!$('cLoss').checked || (r.roeMin > 0 && !r.loss)) && (!$('cQ').checked || (r.roeQ != null && r.roeQ > 0))
+    && (!$('cN').checked || r.roeN >= 3) && (!$('cOdd').checked || !odd(r))
+    && (!q || norm(r.name).includes(q) || r.code.toLowerCase().includes(q)))
+    .sort((a, b) => { const x = a[sortK], y = b[sortK];
+      if (sortK === 'name') return sortD * String(x).localeCompare(String(y), 'ko');
+      if (x == null) return 1; if (y == null) return -1; return sortD * (x - y); });
+};
+
+const render = () => {
+  const L = list(), cheap = L.filter(r => r.up > 0).length, top = Math.max(1, ...L.slice(0, shown).map(r => r.up));
+  $('sum').innerHTML = L.length ? `조건에 맞는 종목 <b>${fmt(L.length)}개</b> · 그중 적정주가가 현재가보다 높은 종목 <b>${fmt(cheap)}개</b>` : '';
+  $('rows').innerHTML = L.length ? L.slice(0, shown).map(r => {
+    const inW = WATCH.has(r.code);
+    return `<tr><td class="nm"><a href="${inW ? `./#${r.code}` : `https://m.stock.naver.com/domestic/stock/${r.code}/total`}"${inW ? '' : ' target="_blank" rel="noopener"'}>${esc(r.name)}</a><small>${r.code} · ${r.mk === 'KOSPI' ? '코스피' : '코스닥'}</small></td>
+      <td class="upc"><div class="w">${r.up > 0 ? `<i style="width:${Math.max(2, r.up / top * 60).toFixed(0)}px"></i>` : ''}<span class="${r.up > 0 ? 'up' : 'dn'}"><b>${pct(r.up)}</b></span></div></td>
+      <td>${fmt(r.close)}</td><td>${fmt(r.fair)}</td>
+      <td>${r.roe3.toFixed(1)}%</td><td class="hide-m ${r.roeQ < 0 ? 'dn' : ''}">${r.roeQ == null ? '–' : r.roeQ.toFixed(1) + '%'}</td>
+      <td>${r.pbr.toFixed(2)}</td><td class="hide-m">${r.per == null ? '적자' : r.per.toFixed(1)}</td><td class="hide-m">${r.div ? r.div.toFixed(1) + '%' : '–'}</td>
+      <td>${capTxt(r.cap)}</td>
+      <td class="act">${inW ? `<a href="./#${r.code}">리포트 보기</a>` : `<button type="button" data-add="${r.code}">+ 추가</button>`}</td></tr>`; }).join('')
+    : '<tr><td colspan="11" class="empty">조건에 맞는 종목이 없어요. 위의 조건을 조금 풀어 보세요.</td></tr>';
+  $('more').hidden = L.length <= shown; $('more').textContent = `더 보기 (${fmt(L.length - shown)}개 남음)`;
+  document.querySelectorAll('thead th[data-k]').forEach(th => th.dataset.k === sortK ? th.setAttribute('aria-sort', sortD > 0 ? 'ascending' : 'descending') : th.removeAttribute('aria-sort'));
+  saveHash();
+};
+F.forEach(id => $(id).addEventListener('input', () => { shown = 50; render(); }));
+C.forEach(id => $(id).addEventListener('change', () => { shown = 50; render(); }));
+$('more').addEventListener('click', () => { shown += 100; render(); });
+document.querySelector('thead').addEventListener('click', e => { const th = e.target.closest('th[data-k]'); if (!th) return;
+  const k = th.dataset.k; if (k === sortK) sortD = -sortD; else { sortK = k; sortD = ['name', 'pbr', 'per'].includes(k) ? 1 : -1; }
+  shown = 50; render(); });
+render();
+
+// add to watchlist.txt: same as the report's "종목 추가" button.
+// Uses the GitHub token saved in the report's "내 보유 현황" when it is unlocked on this device; otherwise GitHub's edit page.
+const gh = /\.github\.io$/.test(location.hostname) ? {owner: location.hostname.split('.')[0], repo: location.pathname.split('/')[1]} : null;
+const WL = 'watchlist.txt';
+const editUrl = () => gh ? `https://github.com/${gh.owner}/${gh.repo}/edit/main/${WL}` : null;
+const actUrl = () => gh ? `https://github.com/${gh.owner}/${gh.repo}/actions` : '#';
+const unb64 = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
+const store = k => { try { return sessionStorage.getItem(k) || localStorage.getItem(k); } catch (e) { return null; } };
+const getToken = async () => {
+  try {
+    const c = JSON.parse(store('holdingsKey') || 'null'), t = JSON.parse(localStorage.getItem('ghTokenEnc') || 'null');
+    if (!c || !t || !t.ct || t.salt !== c.salt || !crypto.subtle) return null;
+    const key = await crypto.subtle.importKey('raw', unb64(c.k), {name: 'AES-GCM'}, false, ['decrypt']);
+    return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name: 'AES-GCM', iv: unb64(t.iv)}, key, unb64(t.ct))));
+  } catch (e) { return null; }
+};
+const u8b64 = s => { const b = new TextEncoder().encode(s); let t = ''; for (let i = 0; i < b.length; i += 8192) t += String.fromCharCode(...b.subarray(i, i + 8192)); return btoa(t); };
+const b64u8 = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g, '')), c => c.charCodeAt(0)));
+const itemOf = line => line.split('#')[0].trim();
+const addLine = async (tok, r) => {
+  const api = `https://api.github.com/repos/${gh.owner}/${gh.repo}/contents/${WL}`, hd = {Authorization: `Bearer ${tok}`, Accept: 'application/vnd.github+json'};
+  try {
+    const g = await fetch(api + '?ref=main', {headers: hd, cache: 'no-store'});
+    if (!g.ok) return {err: g.status === 401 ? '토큰이 맞지 않거나 기간이 끝났어요.' : `목록을 읽지 못했어요 (${g.status}).`};
+    const j = await g.json(), t = b64u8(j.content);
+    if (t.split('\n').some(l => { const it = itemOf(l); return it === r.code || norm(it) === norm(r.name); })) return {ok: true, already: true};
+    const p = await fetch(api, {method: 'PUT', headers: hd, body: JSON.stringify({message: `관심종목 추가: ${r.name} (${r.code})`, content: u8b64(t.replace(/\n*$/, '\n') + `${r.code}  # ${r.name}\n`), branch: 'main', sha: j.sha})});
+    if (p.ok) return {ok: true};
+    return {err: p.status === 401 ? '토큰이 맞지 않거나 기간이 끝났어요.' : p.status === 403 || p.status === 404 ? '토큰에 쓰기 권한이 없어요.' : `저장하지 못했어요 (${p.status}).`};
+  } catch (e) { return {err: '인터넷 연결 문제로 저장하지 못했어요.'}; }
+};
+const openAdd = async r => {
+  const tok = gh ? await getToken() : null, line = `${r.code}  # ${r.name}`;
+  let d = $('addd'); if (!d) { d = document.createElement('dialog'); d.id = 'addd'; d.className = 'addd'; document.body.appendChild(d); d.addEventListener('click', e => { if (e.target === d) d.close(); }); }
+  d.innerHTML = `<h3>관심종목에 추가</h3>
+    <p style="margin:0 0 8px;font-size:17px"><b>${esc(r.name)} (${r.code})</b>을(를) 관심종목에 넣을까요? 넣으면 매일 자세한 리포트가 만들어져요.</p>
+    ${!gh ? '<p class="meta">이 기능은 GitHub에 올린 웹페이지에서만 돼요.</p>' : tok ? '<p class="meta" style="margin:0">GitHub 토큰이 있어서 버튼 한 번이면 바로 반영돼요.</p>' : `
+    <p class="meta" style="margin:0">관심종목 리포트의 "내 보유 현황"을 열어 둔 상태에서 GitHub 토큰(자동 올리기)을 넣어 두셨다면 버튼 한 번으로 바로 돼요. 지금은 GitHub에서 직접 적어야 해요.</p>
+    <ol><li>아래 <b>"복사하고 GitHub 열기"</b>를 눌러요. 종목 코드가 복사되고 관심종목 목록 편집 화면이 열려요.</li>
+      <li>목록 <b>맨 아래 빈 줄</b>에 붙여넣기 해요.</li>
+      <li>오른쪽 위 초록색 <b>Commit changes</b>를 누르고, 뜨는 창에서 한 번 더 <b>Commit changes</b>를 눌러요.</li>
+      <li>약 5분 뒤 관심종목 리포트 드롭다운에 나와요.</li></ol>`}
+    <p class="meta" id="addMsg" role="status" style="margin:10px 0 0"></p>
+    <div class="row">${gh ? `<button type="button" id="addGo">${tok ? '추가하기' : '복사하고 GitHub 열기'}</button><a class="ghost" href="${actUrl()}" target="_blank" rel="noopener">진행 상황 보기</a>` : ''}<button type="button" class="ghost x">닫기</button></div>`;
+  d.querySelector('.x').addEventListener('click', () => d.close());
+  const go = d.querySelector('#addGo'), msg = d.querySelector('#addMsg');
+  if (go) go.addEventListener('click', async () => {
+    if (tok) {
+      msg.textContent = '추가하는 중…'; go.disabled = true;
+      const res = await addLine(tok, r);
+      if (res.ok) { msg.textContent = res.already ? '이미 관심종목 목록에 있어요. 리포트에 곧 나와요.' : '추가했어요. 약 5분 뒤 관심종목 리포트 드롭다운에 나와요.';
+        const b = document.querySelector(`button[data-add="${r.code}"]`); if (b) { b.textContent = '추가됨'; b.disabled = true; } return; }
+      go.disabled = false; msg.textContent = res.err + ' GitHub 편집 화면을 열게요. 맨 아래 줄에 직접 적어 주세요.';
+    } else {
+      try { await navigator.clipboard.writeText(line); msg.textContent = `"${line}"을 복사했어요. GitHub 화면 맨 아래 줄에 붙여넣으세요.`; }
+      catch (e) { msg.textContent = `GitHub 화면 맨 아래 줄에 "${line}"을 직접 적어 주세요.`; }
+    }
+    window.open(editUrl(), '_blank', 'noopener');
+  });
+  d.showModal();
+};
+$('rows').addEventListener('click', e => { const b = e.target.closest('button[data-add]'); if (!b) return;
+  const r = S.rows.find(x => x.code === b.dataset.add); if (r) openAdd(r); });
+})();
+</script>
+</body>
+</html>

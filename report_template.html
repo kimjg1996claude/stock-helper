@@ -163,11 +163,12 @@ ul.list small{display:block;color:var(--mute);font-size:13px;margin-top:2px}
 .fold>.fbody{padding-top:8px}
 section.fold{padding-block:10px;border-bottom:1px solid var(--rule)}
 .foldbar{display:flex;justify-content:flex-end;gap:6px;margin-left:auto;flex:none}
-.foldbar button{font:inherit;font-size:13px;display:inline-flex;align-items:center;gap:4px;padding:0 12px;min-height:36px;border:1px solid var(--rule);background:var(--panel);color:var(--ink);border-radius:18px;cursor:pointer;white-space:nowrap}
-.foldbar button svg{width:14px;height:14px;flex:none}
+.foldbar button,.foldbar a.find{font:inherit;font-size:13px;display:inline-flex;align-items:center;gap:4px;padding:0 12px;min-height:36px;border:1px solid var(--rule);background:var(--panel);color:var(--ink);border-radius:18px;cursor:pointer;white-space:nowrap}
+.foldbar button svg,.foldbar a.find svg{width:14px;height:14px;flex:none}
+.foldbar a.find{text-decoration:none;font-weight:700}
 .foldbar button.add{border-color:var(--line);color:var(--line);font-weight:700}
 .foldbar button.del{border-color:var(--dn);color:var(--dn);font-weight:700}
-@media(max-width:900px){.foldbar{gap:4px}.foldbar button{padding:0;width:34px;min-height:34px;justify-content:center}.foldbar button .tx{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+@media(max-width:900px){.foldbar{gap:4px}.foldbar button,.foldbar a.find{padding:0;width:34px;min-height:34px;justify-content:center}.foldbar .tx{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
 dialog.addd{border:1px solid var(--rule);border-radius:10px;background:var(--bg);color:var(--ink);padding:20px;max-width:min(460px,calc(100vw - 32px));width:100%}
 dialog.addd::backdrop{background:rgb(0 0 0/.4)}
 dialog.addd h3{margin:0 0 8px;font-size:19px}
@@ -412,6 +413,7 @@ dialog.addd .row .ghost{background:transparent;color:var(--ink);border-color:var
   const gh = /\.github\.io$/.test(location.hostname) ? {owner: location.hostname.split('.')[0], repo: location.pathname.split('/')[1]} : null;
   const bar = document.createElement('div'); bar.className = 'foldbar';
   if (secs.length) bar.innerHTML = `<button type="button" data-v="1" title="모두 열기">${svg('<path d="M4 3l4 4 4-4M4 9l4 4 4-4"/>')}<span class="tx">모두 열기</span></button><button type="button" data-v="0" title="모두 접기">${svg('<path d="M4 7l4-4 4 4M4 13l4-4 4 4"/>')}<span class="tx">모두 접기</span></button>`;
+  bar.innerHTML += `<a class="find" href="screen.html" title="저평가 종목 찾기">${svg('<circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/>')}<span class="tx">저평가 찾기</span></a>`;
   if (gh && gh.repo) bar.innerHTML += `<button type="button" class="add" data-add title="종목 추가">${svg('<path d="M8 3v10M3 8h10"/>')}<span class="tx">종목 추가</span></button><button type="button" class="del" data-del title="이 종목 삭제">${svg('<path d="M3 8h10"/>')}<span class="tx">종목 삭제</span></button>`;
   bar.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.add != null) { openAdd(); return; }
