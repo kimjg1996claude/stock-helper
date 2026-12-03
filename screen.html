@@ -8,7 +8,7 @@
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 /* Same paper, ink and colours as the stock report (report_template.html) so the two pages read as one site. */
-:root{color-scheme:light dark;--bg:light-dark(#fff1ec,#1c1512);--panel:light-dark(#fff8f5,#251c18);--ink:light-dark(#1a1817,#f3ebe6);--mute:light-dark(#6b5f59,#b3a69f);--rule:light-dark(#e6cfc6,#3d302a);--line:light-dark(#0d7680,#4fc3c9);--up:light-dark(#d6202b,#ff5a5f);--dn:light-dark(#1a5fd0,#5c9bff);--bar:light-dark(#f2c9bd,#5a3a30)}
+:root{color-scheme:light dark;--bg:light-dark(#fff1ec,#1c1512);--panel:light-dark(#fff8f5,#251c18);--ink:light-dark(#1a1817,#f3ebe6);--mute:light-dark(#6b5f59,#b3a69f);--rule:light-dark(#e6cfc6,#3d302a);--line:light-dark(#0d7680,#4fc3c9);--up:light-dark(#d6202b,#ff5a5f);--good:light-dark(#137a46,#4fcf86);--bad:light-dark(#c2560c,#ff9a4d);--dn:light-dark(#1a5fd0,#5c9bff);--bar:light-dark(#f2c9bd,#5a3a30)}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans KR",system-ui,sans-serif;overflow-x:clip;padding-top:env(safe-area-inset-top)}
 .band{padding-block:clamp(20px,3vw,40px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
@@ -47,8 +47,8 @@ td.nm a:hover{text-decoration:underline}
 td.nm small{display:block;color:var(--mute);font-size:12px;font-weight:400}
 td.upc{min-width:9.5em}
 td.upc .w{display:flex;align-items:center;gap:8px;justify-content:flex-end}
-td.upc i{display:block;height:8px;border-radius:2px;background:var(--up);opacity:.75}
-.up{color:var(--up)}.dn{color:var(--dn)}
+td.upc i{display:block;height:8px;border-radius:2px;background:var(--good);opacity:.75}
+.up{color:var(--up)}.dn{color:var(--dn)}.good{color:var(--good)}.bad{color:var(--bad)}
 td.act button,td.act a{font:inherit;font-size:13px;font-weight:700;padding:0 12px;min-height:32px;border-radius:16px;border:1.5px solid var(--line);background:transparent;color:var(--line);cursor:pointer;display:inline-flex;align-items:center;text-decoration:none;white-space:nowrap}
 td.act a{border-color:var(--rule);color:var(--ink);font-weight:500}
 .more{display:block;margin:16px auto 0;font:inherit;font-size:15px;font-weight:700;padding:0 20px;min-height:44px;border-radius:22px;border:1.5px solid var(--rule);background:var(--panel);color:var(--ink);cursor:pointer}
@@ -161,9 +161,9 @@ const render = () => {
   $('rows').innerHTML = L.length ? L.slice(0, shown).map(r => {
     const inW = WATCH.has(r.code);
     return `<tr><td class="nm"><a href="${inW ? `./#${r.code}` : `https://m.stock.naver.com/domestic/stock/${r.code}/total`}"${inW ? '' : ' target="_blank" rel="noopener"'}>${esc(r.name)}</a><small>${r.code} · ${r.mk === 'KOSPI' ? '코스피' : '코스닥'}</small></td>
-      <td class="upc"><div class="w">${r.up > 0 ? `<i style="width:${Math.max(2, r.up / top * 60).toFixed(0)}px"></i>` : ''}<span class="${r.up > 0 ? 'up' : 'dn'}"><b>${pct(r.up)}</b></span></div></td>
+      <td class="upc"><div class="w">${r.up > 0 ? `<i style="width:${Math.max(2, r.up / top * 60).toFixed(0)}px"></i>` : ''}<span class="${r.up > 0 ? 'good' : 'bad'}"><b>${pct(r.up)}</b></span></div></td>
       <td>${fmt(r.close)}</td><td>${fmt(r.fair)}</td>
-      <td>${r.roe3.toFixed(1)}%</td><td class="hide-m ${r.roeQ < 0 ? 'dn' : ''}">${r.roeQ == null ? '–' : r.roeQ.toFixed(1) + '%'}</td>
+      <td>${r.roe3.toFixed(1)}%</td><td class="hide-m ${r.roeQ < 0 ? 'bad' : ''}">${r.roeQ == null ? '–' : r.roeQ.toFixed(1) + '%'}</td>
       <td>${r.pbr.toFixed(2)}</td><td class="hide-m">${r.per == null ? '적자' : r.per.toFixed(1)}</td><td class="hide-m">${r.div ? r.div.toFixed(1) + '%' : '–'}</td>
       <td>${capTxt(r.cap)}</td>
       <td class="act">${inW ? `<a href="./#${r.code}">리포트 보기</a>` : `<button type="button" data-add="${r.code}">+ 추가</button>`}</td></tr>`; }).join('')
