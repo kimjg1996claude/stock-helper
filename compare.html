@@ -53,13 +53,39 @@ td.nm a:hover{text-decoration:underline}
 td.nm small{display:block;color:var(--mute);font-size:12px;font-weight:400}
 td.px{font-weight:700}
 td small.sub{display:block;color:var(--mute);font-size:12px}
-td.sp svg{display:block;margin-left:auto;width:120px;height:34px}
+th.sp,td.sp{width:130px}
+.spb{display:block;width:100%;padding:2px;margin:0;border:0;border-radius:4px;background:none;cursor:zoom-in;color:inherit}
+.spb:hover,.spb:focus-visible{background:var(--panel);outline:1px solid var(--rule)}
+.spb svg{display:block;width:100%;height:var(--sph,34px)}
+thead th{position:relative}
+thead th:first-child{position:sticky}
+.rz{position:absolute;top:0;right:-5px;width:10px;height:100%;cursor:col-resize;z-index:2;touch-action:none}
+.rz::after{content:"";position:absolute;top:25%;bottom:25%;left:4px;width:2px;border-radius:1px;background:var(--rule)}
+thead th:last-child .rz{right:0}
+.rz:hover::after,.rz.on::after{background:var(--line);top:0;bottom:0}
+#tbl.rh-s td{padding-block:3px}#tbl.rh-s{--sph:20px}#tbl.rh-s td.nm small{display:inline;margin-left:4px}#tbl.rh-s td:not(.sp) small.sub{display:none}
+#tbl.rh-l td{padding-block:16px}#tbl.rh-l{--sph:60px}
+.ctrl .reset{font:inherit;font-size:13px;padding:0 12px;min-height:32px;border-radius:16px;border:1px solid var(--rule);background:var(--panel);color:var(--ink);cursor:pointer}
+.ctrl .hint{font-size:13px;color:var(--mute)}
+dialog.big{border:1px solid var(--rule);border-radius:12px;background:var(--bg);color:var(--ink);padding:18px 20px 16px;width:min(860px,calc(100vw - 24px));max-width:none}
+dialog.big::backdrop{background:rgb(0 0 0/.45)}
+dialog.big .hd{display:flex;align-items:flex-start;gap:12px;justify-content:space-between;flex-wrap:wrap}
+dialog.big h3{margin:0;font-size:21px}
+dialog.big h3 small{font-size:13px;color:var(--mute);font-weight:400;margin-left:6px}
+dialog.big .x{font:inherit;font-size:22px;line-height:1;width:40px;height:40px;border-radius:20px;border:1px solid var(--rule);background:var(--panel);color:var(--ink);cursor:pointer;flex:none}
+dialog.big .seg{margin:12px 0 4px}
+dialog.big .stats{display:flex;flex-wrap:wrap;gap:4px 22px;font-size:14px;margin:8px 0 6px;font-variant-numeric:tabular-nums}
+dialog.big .stats span{color:var(--mute)}dialog.big .stats b{margin-left:5px}
+.chart{position:relative;touch-action:pan-y}
+.chart svg{display:block;width:100%;height:auto;font-family:inherit}
+.chart .tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;padding:5px 9px;border-radius:6px;white-space:nowrap;transform:translate(-50%,-100%);font-variant-numeric:tabular-nums;line-height:1.4}
+.chart .empty{padding:60px 0}
 .show-m{display:none}
 .up{color:var(--up)}.dn{color:var(--dn)}
 .note{font-size:14px;color:var(--mute);border-top:2px solid var(--ink);margin-top:32px;padding-top:12px}
 .note p{margin:0 0 6px}
 .empty{padding:30px 0;text-align:center;color:var(--mute)}
-@media(max-width:600px){.lead{font-size:16px}.seg button{padding:0 11px;font-size:14px}th,td{padding:8px 6px}.hide-m{display:none}td.sp svg{width:80px;height:28px}.show-m{display:block}td.nm a{white-space:normal;word-break:keep-all;overflow-wrap:anywhere;font-size:14px}td.nm{max-width:7.5em}table{font-size:14px}}
+@media(max-width:600px){.lead{font-size:16px}.seg button{padding:0 11px;font-size:14px}th,td{padding:8px 6px}.hide-m{display:none}th.sp,td.sp{width:90px}.show-m{display:block}td.nm a{white-space:normal;word-break:keep-all;overflow-wrap:anywhere;font-size:14px}td.nm{max-width:7.5em}table{font-size:14px}}
 </style>
 </head>
 <body>
@@ -77,6 +103,13 @@ td.sp svg{display:block;margin-left:auto;width:120px;height:34px}
         <button type="button" data-p="d">오늘만</button><button type="button" data-p="1w">1주일</button><button type="button" data-p="1m">1달</button><button type="button" data-p="3m">3개월</button>
       </span>
     </span>
+    <span><span class="lbl">행 높이</span>
+      <span class="seg" id="rh" role="group" aria-label="행 높이">
+        <button type="button" data-h="s">좁게</button><button type="button" data-h="m">보통</button><button type="button" data-h="l">넓게</button>
+      </span>
+    </span>
+    <button type="button" class="reset" id="wreset" hidden>열 폭 원래대로</button>
+    <span class="hint">열 제목 오른쪽 끝을 끌면 폭이 바뀌어요 · 흐름 그래프를 누르면 크게 보여요</span>
   </div>
 
   <details class="pick" id="pick"><summary id="pickSum">종목 고르기</summary>
@@ -89,6 +122,13 @@ td.sp svg{display:block;margin-left:auto;width:120px;height:34px}
     <thead id="head"></thead>
     <tbody id="rows"></tbody>
   </table></div>
+
+  <dialog class="big" id="big" aria-labelledby="bigT">
+    <div class="hd"><h3 id="bigT"></h3><button type="button" class="x" id="bigX" aria-label="닫기">×</button></div>
+    <span class="seg" id="bigP" role="group" aria-label="그래프 기간"><button type="button" data-p="d">오늘</button><button type="button" data-p="1w">1주일</button><button type="button" data-p="1m">1달</button><button type="button" data-p="3m">3개월</button></span>
+    <div class="stats" id="bigS"></div>
+    <div class="chart" id="bigC"></div>
+  </dialog>
 
   <div class="note">
     <p>현재가와 오늘 등락은 장이 열린 평일 오전 9시 ~ 오후 3시 40분에는 약 5분마다 새로 가져와요(실시간은 아니고, GitHub 사정으로 5~15분쯤 늦을 수 있어요). 이 페이지를 열어 두면 5분마다 자동으로 다시 불러와요.</p>
@@ -124,7 +164,7 @@ await loadLive();
 
 // 고른 종목은 "뺀 종목" 목록으로 기억해요. 그래서 관심종목에 새로 넣은 종목은 처음엔 보이게 돼요.
 let off = new Set(store.get('cmpOff', []));
-let per = store.get('cmpPer', '1w');
+let per = store.get('cmpPer', '1w'); window.__per = per;
 let sortK = store.get('cmpSort', null), sortD = -1;
 
 const PERS = {d: '오늘', '1w': '1주일', '1m': '1달', '3m': '3개월'};
@@ -132,7 +172,7 @@ const back = (d, p) => { const t = new Date(d + 'T00:00:00Z');
   if (p === '1w') t.setUTCDate(t.getUTCDate() - 7); else t.setUTCMonth(t.getUTCMonth() - (p === '1m' ? 1 : 3));
   return t.toISOString().slice(0, 10); };
 
-function rowOf(x) {
+function rowOf(x, per = window.__per) {
   const S = PR[x.code] || [], last = S[S.length - 1];
   const L = LIVE && LIVE.stocks && LIVE.stocks[x.code];
   const lday = L && L.tradedAt ? L.tradedAt.slice(0, 10) : '';
@@ -153,13 +193,13 @@ function rowOf(x) {
   return r;
 }
 
-function spark(vals, ref) {
+function spark(vals, ref, code, kind) {
   if (!vals || vals.length < 2) return '';
   const lo = Math.min(...vals, ref ?? Infinity), hi = Math.max(...vals, ref ?? -Infinity), W = 120, H = 34, pad = 2;
   const x = i => pad + i * (W - 2 * pad) / (vals.length - 1), y = v => hi === lo ? H / 2 : H - pad - (v - lo) * (H - 2 * pad) / (hi - lo);
   const c = vals[vals.length - 1] - (ref ?? vals[0]), col = c > 0 ? 'var(--up)' : c < 0 ? 'var(--dn)' : 'var(--mute)';
   const base = ref != null ? `<line x1="0" x2="${W}" y1="${y(ref).toFixed(1)}" y2="${y(ref).toFixed(1)}" stroke="var(--rule)" stroke-dasharray="3 3"/>` : '';
-  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${base}<polyline fill="none" stroke="${col}" stroke-width="1.6" stroke-linejoin="round" vector-effect="non-scaling-stroke" points="${vals.map((v, i) => x(i).toFixed(1) + ',' + y(v).toFixed(1)).join(' ')}"/></svg>`;
+  return `<button type="button" class="spb" data-code="${esc(code)}" data-kind="${kind}" aria-label="흐름 그래프 크게 보기"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${base}<polyline fill="none" stroke="${col}" stroke-width="1.6" stroke-linejoin="round" vector-effect="non-scaling-stroke" points="${vals.map((v, i) => x(i).toFixed(1) + ',' + y(v).toFixed(1)).join(' ')}"/></svg></button>`;
 }
 
 function chips() {
@@ -169,28 +209,30 @@ $('chips').addEventListener('change', e => { const c = e.target; if (c.checked) 
 document.querySelector('.pickbtns').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
   off = b.dataset.all === '1' ? new Set() : new Set(LIST.map(x => x.code)); store.set('cmpOff', [...off]); chips(); render(); });
 $('per').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
-  per = b.dataset.p; store.set('cmpPer', per); if (per === 'd' && ['ppct', 'pchg', 'hi'].includes(sortK)) sortK = null; render(); });
-$('head').addEventListener('click', e => { const th = e.target.closest('th[data-k]'); if (!th) return;
+  per = window.__per = b.dataset.p; store.set('cmpPer', per); if (per === 'd' && ['ppct', 'pchg', 'hi'].includes(sortK)) sortK = null; render(); });
+$('head').addEventListener('click', e => { if (e.target.closest('.rz')) return; const th = e.target.closest('th[data-k]'); if (!th) return;
   const k = th.dataset.k; if (sortK === k) sortD = -sortD; else { sortK = k; sortD = k === 'name' ? 1 : -1; } store.set('cmpSort', sortK); render(); });
 
 function render() {
   document.querySelectorAll('#per button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.p === per)));
   const pick = LIST.filter(x => !off.has(x.code));
   $('pickSum').textContent = `종목 고르기 (${pick.length}/${LIST.length}개 선택)`;
-  let R = pick.map(rowOf);
+  let R = pick.map(x => rowOf(x));
   const P = per !== 'd', pl = PERS[per];
-  const col = (k, label, extra = '') => `<th data-k="${k}"${extra}${sortK === k ? ` aria-sort="${sortD > 0 ? 'ascending' : 'descending'}"` : ''}><button type="button">${label}</button></th>`;
-  $('head').innerHTML = '<tr>' + col('name', '종목') + col('price', '현재가') + col('chg', '전일 대비', ' class="hide-m"') + col('pct', '오늘<br>등락률', P ? ' class="hide-m"' : '') + `<th${P ? ' class="hide-m"' : ''}>오늘 흐름</th>` +
-    (P ? col('ppct', `${pl}<br>등락률`, ' class="grp"') + col('pchg', `${pl}<br>대비`, ' class="hide-m"') + col('hi', `${pl}<br>최고·최저`, ' class="hide-m"') + `<th>${pl} 흐름</th>` : '') + '</tr>';
+  const rz = k => `<span class="rz" data-c="${k}" title="끌어서 폭 조절 (두 번 누르면 원래대로)"></span>`;
+  const col = (k, label, extra = '') => `<th data-k="${k}" data-c="${k}"${extra}${sortK === k ? ` aria-sort="${sortD > 0 ? 'ascending' : 'descending'}"` : ''}><button type="button">${label}</button>${rz(k)}</th>`;
+  const plain = (k, label, c) => `<th data-c="${k}" class="sp${c ? ' ' + c : ''}">${label}${rz(k)}</th>`;
+  $('head').innerHTML = '<tr>' + col('name', '종목') + col('price', '현재가') + col('chg', '전일 대비', ' class="hide-m"') + col('pct', '오늘<br>등락률', P ? ' class="hide-m"' : '') + plain('dsp', '오늘 흐름', P ? 'hide-m' : '') +
+    (P ? col('ppct', `${pl}<br>등락률`, ' class="grp"') + col('pchg', `${pl}<br>대비`, ' class="hide-m"') + col('hi', `${pl}<br>최고·최저`, ' class="hide-m"') + plain('psp', `${pl} 흐름`) : '') + '</tr>';
   if (sortK) { const k = sortK; R.sort((a, b) => k === 'name' ? sortD * a.name.localeCompare(b.name, 'ko') : (a[k] ?? -Infinity) > (b[k] ?? -Infinity) ? sortD : (a[k] ?? -Infinity) < (b[k] ?? -Infinity) ? -sortD : 0); }
   $('rows').innerHTML = R.length ? R.map(r => {
     const iv = r.intraday ? r.intraday.map(p => p[1]) : null, prev = r.chg != null ? r.price - r.chg : null;
     const daySub = r.live ? '' : `<small class="sub">${esc(r.day.slice(5).replace('-', '/'))} 종가</small>`;
-    return `<tr><td class="nm"><a href="./#${esc(r.code)}">${esc(r.name)}</a><small>${esc(r.code)}</small></td>` +
-      `<td class="px">${fmt(r.price)}${P ? `<small class="sub show-m ${cls(r.pct)}">오늘 ${pct(r.pct)}</small>` : ''}${daySub}</td><td class="hide-m ${cls(r.chg)}">${won(r.chg)}</td><td class="${P ? 'hide-m ' : ''}${cls(r.pct)}"><b>${pct(r.pct)}</b></td>` +
-      `<td class="sp${P ? ' hide-m' : ''}">${iv ? spark(iv, prev) : '<small class="sub">장중 기록 없음</small>'}</td>` +
-      (P ? (r.base ? `<td class="grp ${cls(r.ppct)}"><b>${pct(r.ppct)}</b><small class="sub">${esc(r.base[0].slice(5).replace('-', '/'))} ${fmt(r.base[1])}부터</small></td>` +
-        `<td class="hide-m ${cls(r.pchg)}">${won(r.pchg)}</td><td class="hide-m">${fmt(r.hi)}<small class="sub">${fmt(r.lo)}</small></td><td class="sp">${spark(r.seg.map(p => p[1]))}</td>`
+    return `<tr><td class="nm" data-c="name"><a href="./#${esc(r.code)}">${esc(r.name)}</a><small>${esc(r.code)}</small></td>` +
+      `<td class="px" data-c="price">${fmt(r.price)}${P ? `<small class="sub show-m ${cls(r.pct)}">오늘 ${pct(r.pct)}</small>` : ''}${daySub}</td><td data-c="chg" class="hide-m ${cls(r.chg)}">${won(r.chg)}</td><td data-c="pct" class="${P ? 'hide-m ' : ''}${cls(r.pct)}"><b>${pct(r.pct)}</b></td>` +
+      `<td data-c="dsp" class="sp${P ? ' hide-m' : ''}">${iv ? spark(iv, prev, r.code, 'd') : '<small class="sub">장중 기록 없음</small>'}</td>` +
+      (P ? (r.base ? `<td data-c="ppct" class="grp ${cls(r.ppct)}"><b>${pct(r.ppct)}</b><small class="sub">${esc(r.base[0].slice(5).replace('-', '/'))} ${fmt(r.base[1])}부터</small></td>` +
+        `<td data-c="pchg" class="hide-m ${cls(r.pchg)}">${won(r.pchg)}</td><td data-c="hi" class="hide-m">${fmt(r.hi)}<small class="sub">${fmt(r.lo)}</small></td><td data-c="psp" class="sp">${spark(r.seg.map(p => p[1]), null, r.code, per)}</td>`
         : '<td class="grp" colspan="4"><small class="sub">가격 기록이 없어요</small></td>') : '') + '</tr>';
   }).join('') : `<tr><td colspan="9" class="empty">위의 "종목 고르기"에서 비교할 종목을 골라 주세요.</td></tr>`;
   const ups = R.filter(r => r.pct > 0).length, dns = R.filter(r => r.pct < 0).length;
@@ -206,6 +248,84 @@ function render() {
   }
   $('asof').innerHTML = meta;
 }
+
+// 행 높이 (좁게/보통/넓게)
+let rh = store.get('cmpRow', 'm');
+const applyRh = () => { $('tbl').className = 'rh-' + rh; document.querySelectorAll('#rh button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.h === rh))); };
+$('rh').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; rh = b.dataset.h; store.set('cmpRow', rh); applyRh(); });
+applyRh();
+
+// 열 폭: 열 제목 오른쪽 끝을 끌어서 바꾸고, 브라우저에 기억해요
+let CW = store.get('cmpCols', {});
+const wcss = document.head.appendChild(document.createElement('style'));
+const applyW = () => {
+  wcss.textContent = Object.entries(CW).map(([k, w]) => `#tbl [data-c="${k}"]{width:${w}px;min-width:${w}px;max-width:${w}px;overflow:hidden;text-overflow:ellipsis}` + (k === 'name' ? `#tbl td[data-c="name"] a{white-space:normal;word-break:keep-all;overflow-wrap:anywhere}` : '')).join('\n');
+  $('wreset').hidden = !Object.keys(CW).length; };
+$('wreset').addEventListener('click', () => { CW = {}; store.set('cmpCols', CW); applyW(); });
+$('head').addEventListener('dblclick', e => { const h = e.target.closest('.rz'); if (!h) return; delete CW[h.dataset.c]; store.set('cmpCols', CW); applyW(); });
+$('head').addEventListener('pointerdown', e => {
+  const h = e.target.closest('.rz'); if (!h) return; e.preventDefault();
+  const th = h.parentElement, k = h.dataset.c, x0 = e.clientX, w0 = th.getBoundingClientRect().width;
+  h.classList.add('on'); h.setPointerCapture(e.pointerId);
+  const mv = ev => { CW[k] = Math.round(Math.max(k.endsWith('sp') ? 50 : 44, Math.min(600, w0 + ev.clientX - x0))); applyW(); };
+  const up = () => { h.classList.remove('on'); h.removeEventListener('pointermove', mv); store.set('cmpCols', CW); };
+  h.addEventListener('pointermove', mv); h.addEventListener('pointerup', up, {once: true}); h.addEventListener('pointercancel', up, {once: true});
+});
+applyW();
+
+// 흐름 그래프 크게 보기
+let bigCode = null, bigPer = 'd';
+const dlg = $('big');
+$('rows').addEventListener('click', e => { const b = e.target.closest('.spb'); if (!b) return;
+  bigCode = b.dataset.code; bigPer = b.dataset.kind; drawBig(); dlg.showModal(); drawBig(); });
+$('bigX').addEventListener('click', () => dlg.close());
+dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
+$('bigP').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; bigPer = b.dataset.p; drawBig(); });
+addEventListener('resize', () => { if (dlg.open) drawBig(); });
+
+function drawBig() {
+  const x = LIST.find(v => v.code === bigCode); if (!x) return;
+  const r = rowOf(x, bigPer === 'd' ? 'd' : bigPer);
+  $('bigT').innerHTML = `${esc(x.name)}<small>${esc(x.code)}</small>`;
+  document.querySelectorAll('#bigP button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.p === bigPer)));
+  let pts, ref, refLbl;
+  if (bigPer === 'd') { pts = r.intraday || []; ref = r.chg != null ? r.price - r.chg : null; refLbl = '전일 종가'; }
+  else { pts = (r.seg || []).map(p => [p[0].slice(5).replace('-', '/'), p[1]]); ref = r.base ? r.base[1] : null; refLbl = '시작'; }
+  const vals = pts.map(p => p[1]), C = $('bigC');
+  if (vals.length < 2) { $('bigS').innerHTML = ''; C.innerHTML = `<p class="empty">${bigPer === 'd' ? '오늘 장중 기록이 아직 없어요. 장이 열리면 5분마다 쌓여요.' : '가격 기록이 없어요.'}</p>`; return; }
+  const last = vals[vals.length - 1], hi = Math.max(...vals), lo = Math.min(...vals), d = ref != null ? last - ref : null;
+  $('bigS').innerHTML = `<span>${refLbl}<b>${fmt(ref)}</b></span><span>${bigPer === 'd' ? '지금' : '마지막'}<b>${fmt(last)}</b></span><span>최고<b class="up">${fmt(hi)}</b></span><span>최저<b class="dn">${fmt(lo)}</b></span>` +
+    (d != null ? `<span>변동<b class="${cls(d)}">${won(d)} (${pct(d / ref * 100)})</b></span>` : '');
+  const W = Math.max(280, C.clientWidth || 700), H = Math.round(Math.min(360, Math.max(220, W * .45))), L = 8, Rm = 62, T = 14, B = 26;
+  const ymin = Math.min(lo, ref ?? lo), ymax = Math.max(hi, ref ?? hi), span = (ymax - ymin) || ymax * .01 || 1;
+  const nice = [1, 2, 2.5, 5].flatMap(k => [-1, 0, 1, 2, 3, 4, 5, 6].map(e => k * 10 ** e)).sort((a, b) => a - b).find(t => span / t <= 5);
+  const y0 = Math.floor(ymin / nice) * nice, y1 = Math.ceil(ymax / nice) * nice;
+  const X = i => L + i * (W - L - Rm) / (vals.length - 1), Y = v => T + (y1 - v) * (H - T - B) / ((y1 - y0) || 1);
+  const col = d == null ? 'var(--line)' : d > 0 ? 'var(--up)' : d < 0 ? 'var(--dn)' : 'var(--mute)';
+  let g = '';
+  for (let v = y0; v <= y1 + nice / 2; v += nice) g += `<line x1="${L}" x2="${W - Rm}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--rule)"/><text x="${W - Rm + 6}" y="${Y(v) + 4}" font-size="12" fill="var(--mute)">${fmt(v)}</text>`;
+  const nx = Math.min(vals.length, W < 480 ? 4 : 6);
+  for (let j = 0; j < nx; j++) { const i = Math.round(j * (vals.length - 1) / (nx - 1)); g += `<text x="${X(i)}" y="${H - 7}" font-size="12" fill="var(--mute)" text-anchor="${j === 0 ? 'start' : j === nx - 1 ? 'end' : 'middle'}">${esc(pts[i][0])}</text>`; }
+  const ih = vals.indexOf(hi), il = vals.indexOf(lo), edge = Math.max(2, vals.length * .2);
+  if (ref != null) { const right = ih < edge || il < edge; // 최고·최저 표시와 겹치지 않게 반대쪽 끝에 적어요
+    g += `<line x1="${L}" x2="${W - Rm}" y1="${Y(ref)}" y2="${Y(ref)}" stroke="var(--mute)" stroke-dasharray="4 4"/><text x="${right ? W - Rm - 4 : L + 4}" y="${Y(ref) + (Y(ref) < T + 20 ? 15 : -5)}" font-size="12" fill="var(--mute)" text-anchor="${right ? 'end' : 'start'}">${refLbl} ${fmt(ref)}</text>`; }
+  const line = vals.map((v, i) => `${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(' ');
+  g += `<polygon points="${X(0)},${H - B} ${line} ${X(vals.length - 1)},${H - B}" fill="${col}" opacity=".08"/><polyline points="${line}" fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round"/>`;
+  const mk = (i, v, up) => `<circle cx="${X(i)}" cy="${Y(v)}" r="3.5" fill="${up ? 'var(--up)' : 'var(--dn)'}"/><text x="${X(i)}" y="${Y(v) + (up ? -8 : 17)}" font-size="12" font-weight="700" fill="${up ? 'var(--up)' : 'var(--dn)'}" text-anchor="${X(i) < 60 ? 'start' : X(i) > W - Rm - 60 ? 'end' : 'middle'}">${up ? '최고' : '최저'} ${fmt(v)}</text>`;
+  g += mk(ih, hi, true) + (il !== ih ? mk(il, lo, false) : '');
+  g += `<line id="cx" y1="${T}" y2="${H - B}" stroke="var(--ink)" stroke-width="1" opacity="0"/><circle id="cd" r="4.5" fill="${col}" stroke="var(--bg)" stroke-width="2" opacity="0"/>`;
+  C.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(x.name)} 가격 그래프">${g}</svg><div class="tip" hidden></div>`;
+  const svg = C.querySelector('svg'), tip = C.querySelector('.tip'), cx = svg.querySelector('#cx'), cd = svg.querySelector('#cd');
+  const show = ev => { const bx = svg.getBoundingClientRect(), px = (ev.clientX - bx.left) * W / bx.width;
+    const i = Math.max(0, Math.min(vals.length - 1, Math.round((px - L) / ((W - L - Rm) / (vals.length - 1))))), v = vals[i];
+    cx.setAttribute('x1', X(i)); cx.setAttribute('x2', X(i)); cx.setAttribute('opacity', '.35'); cd.setAttribute('cx', X(i)); cd.setAttribute('cy', Y(v)); cd.setAttribute('opacity', '1');
+    const dv = ref != null ? v - ref : null;
+    tip.innerHTML = `${esc(pts[i][0])} · <b>${fmt(v)}</b>${dv != null ? ` <span>${pct(dv / ref * 100)}</span>` : ''}`; tip.hidden = false;
+    tip.style.left = Math.max(60, Math.min(bx.width - 60, X(i) * bx.width / W)) + 'px'; tip.style.top = (Y(v) * bx.height / H - 10) + 'px'; };
+  svg.addEventListener('pointermove', show); svg.addEventListener('pointerdown', show);
+  svg.addEventListener('pointerleave', () => { tip.hidden = true; cx.setAttribute('opacity', '0'); cd.setAttribute('opacity', '0'); });
+}
+
 chips(); render();
 
 // 열어 둔 동안 5분마다 장중 시세를 다시 불러와요 (화면이 보일 때만)
