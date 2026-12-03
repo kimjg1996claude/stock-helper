@@ -16,9 +16,9 @@ for code in codes:
     try: run(here / "fetch_report_data.py", code, d)
     except Exception as e: print("FAIL", code, e); continue
     data = json.load(open(d))
-    for key, script, f in (("bt", "backtest_signals.py", bt), ("timing", "timing_rule.py", tm), ("short", "fetch_short.py", sh)):
+    for key, script, f in (("bt", "backtest_signals.py", bt), ("timing", "timing_rule.py", tm), ("short", "fetch_short.py", sh), ("flow", "fetch_flow.py", work / f"flow_{code}.json")):
         try: run(here / script, code, f); data[key] = json.load(open(f))
-        except Exception as e: print("skip", key, code, "(공매도: KRX 로그인 정보 확인)" if key == "short" else "(데이터 기간 부족 등)")
+        except Exception as e: print("skip", key, code, "(공매도: KRX 로그인 정보 확인)" if key == "short" else "(수급: 네이버 자료 확인)" if key == "flow" else "(데이터 기간 부족 등)")
     json.dump(data, open(out / "data" / f"{code}.json", "w"), ensure_ascii=False)
     lst.append({"code": code, "name": data["name"], "asOf": data["asOf"], "close": data["close"], "prevClose": data["prevClose"]})
     print("ok", code, data["name"])
