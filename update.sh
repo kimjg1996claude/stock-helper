@@ -9,4 +9,5 @@ python screen_value.py screen.json || echo "경고: 저평가 종목 계산에 �
 rm -rf site && SCREEN=screen.json STANDALONE=1 python build_site.py site $codes
 rm -rf site/_work
 cp screen.html site/screen.html
+cp compare.html site/compare.html
 if [ -f screen.json ]; then mv screen.json site/data/screen.json; fi

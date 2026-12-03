@@ -1,0 +1,33 @@
+name: 장중 시세 (5분마다)
+on:
+  schedule:
+    # 한국 시간 평일 오전 9시 ~ 오후 3시 40분 (UTC 0시 ~ 6시 40분), 5분마다.
+    # GitHub가 바쁠 때는 실행이 몇 분~십여 분 늦어지거나 가끔 건너뛸 수 있어요.
+    - cron: "*/5 0-5 * * 1-5"
+    - cron: "0-40/5 6 * * 1-5"
+  workflow_dispatch:         # Actions 탭에서 수동 실행 버튼
+permissions:
+  contents: write
+concurrency:
+  group: live
+  cancel-in-progress: true
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests
+      - name: 시세 가져오기
+        run: python fetch_live.py /tmp/live.json $(python resolve_watchlist.py watchlist.txt)
+      # 'live' 브랜치에 live.json 하나만 올려요 (매번 기록을 덮어써서 저장소가 커지지 않아요).
+      - name: live 브랜치에 올리기
+        run: |
+          cd "$(mktemp -d)"
+          git init -q -b live && cp /tmp/live.json .
+          git add live.json
+          git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -qm "장중 시세 $(TZ=Asia/Seoul date '+%F %H:%M')"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" live

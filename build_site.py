@@ -27,6 +27,12 @@ for code in codes:
     lst.append({"code": code, "name": data["name"], "asOf": data["asOf"], "close": data["close"], "prevClose": data["prevClose"]})
     print("ok", code, data["name"])
 json.dump(lst, open(out / "data" / "list.json", "w"), ensure_ascii=False)
+# 가격 비교 페이지(compare.html)용: 종목마다 최근 약 4달 치 종가만 모은 작은 파일
+prices = {}
+for x in lst:
+    try: prices[x["code"]] = [[p["d"], p["c"]] for p in json.load(open(out / "data" / f"{x['code']}.json"))["series"][-90:]]
+    except Exception as e: print("skip prices", x["code"], e)
+json.dump(prices, open(out / "data" / "prices.json", "w"), ensure_ascii=False, separators=(",", ":"))
 tpl = (here / "report_template.html").read_text()
 tpl = tpl.replace("<title>삼성전자 종목 리포트</title>", "<meta charset=\"utf-8\">\n<title>주식도우미 종목 리포트</title>")
 boot = """(async () => {

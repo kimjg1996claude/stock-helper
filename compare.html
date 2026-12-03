@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>관심종목 가격 비교 · 주식도우미</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* Same paper, ink and colours as the stock report and the screener so the pages read as one site. */
+:root{color-scheme:light dark;--bg:light-dark(#fff1ec,#1c1512);--panel:light-dark(#fff8f5,#251c18);--ink:light-dark(#1a1817,#f3ebe6);--mute:light-dark(#6b5f59,#b3a69f);--rule:light-dark(#e6cfc6,#3d302a);--line:light-dark(#0d7680,#4fc3c9);--up:light-dark(#d6202b,#ff5a5f);--dn:light-dark(#1a5fd0,#5c9bff)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans KR",system-ui,sans-serif;overflow-x:clip;padding-top:env(safe-area-inset-top)}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+nav.tabs{display:flex;gap:6px;margin-bottom:18px;flex-wrap:wrap}
+nav.tabs a{font-size:14px;padding:6px 14px;border-radius:18px;border:1px solid var(--rule);color:var(--ink);text-decoration:none;background:var(--panel)}
+nav.tabs a[aria-current]{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
+h1{font-size:clamp(28px,4.2vw,44px);line-height:1.12;letter-spacing:-.02em;margin:0 0 8px;font-weight:700}
+.lead{font-size:17px;margin:0 0 6px;max-width:44em}
+.meta{color:var(--mute);font-size:14px;margin:0}
+.meta .live{color:var(--line);font-weight:700}
+.meta .live::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:currentColor;margin-right:6px;vertical-align:1px}
+.top{border-bottom:2px solid var(--ink);padding-bottom:16px}
+.ctrl{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;margin-top:20px}
+.seg{display:inline-flex;border:1.5px solid var(--rule);border-radius:22px;background:var(--panel);padding:3px}
+.seg button{font:inherit;font-size:15px;border:0;background:none;color:var(--ink);padding:0 16px;min-height:38px;border-radius:19px;cursor:pointer;white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:700}
+.ctrl .lbl{font-size:13px;color:var(--mute);margin-right:4px}
+details.pick{margin-top:14px;border:1px solid var(--rule);border-radius:8px;background:var(--panel);padding:10px 14px}
+details.pick summary{cursor:pointer;font-weight:700;font-size:15px}
+.pickbtns{display:flex;gap:8px;margin:10px 0 6px}
+.pickbtns button{font:inherit;font-size:13px;padding:0 12px;min-height:32px;border-radius:16px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);cursor:pointer}
+.chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:4px 14px;font-size:15px}
+.chips label{display:flex;align-items:center;gap:8px;cursor:pointer;padding:4px 0}
+.chips input{width:18px;height:18px;accent-color:var(--line);flex:none}
+.chips small{color:var(--mute);font-size:12px}
+.summary{margin:18px 0 6px;font-size:16px}
+.summary b{font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}
+th,td{padding:9px 8px;border-bottom:1px solid var(--rule);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:var(--bg);z-index:1}
+thead th{font-weight:500;color:var(--mute);border-bottom:1px solid var(--ink);vertical-align:bottom;font-size:14px}
+thead th button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:inherit;line-height:1.3}
+thead th[aria-sort] button{color:var(--ink);font-weight:700}
+thead th[aria-sort=descending] button::after{content:" ▼";font-size:10px}
+thead th[aria-sort=ascending] button::after{content:" ▲";font-size:10px}
+thead th.grp{border-left:2px solid var(--rule)}
+td.grp{border-left:2px solid var(--rule)}
+td.nm a{color:var(--ink);font-weight:700;text-decoration:none}
+td.nm a:hover{text-decoration:underline}
+td.nm small{display:block;color:var(--mute);font-size:12px;font-weight:400}
+td.px{font-weight:700}
+td small.sub{display:block;color:var(--mute);font-size:12px}
+td.sp svg{display:block;margin-left:auto;width:120px;height:34px}
+.show-m{display:none}
+.up{color:var(--up)}.dn{color:var(--dn)}
+.note{font-size:14px;color:var(--mute);border-top:2px solid var(--ink);margin-top:32px;padding-top:12px}
+.note p{margin:0 0 6px}
+.empty{padding:30px 0;text-align:center;color:var(--mute)}
+@media(max-width:600px){.lead{font-size:16px}.seg button{padding:0 11px;font-size:14px}th,td{padding:8px 6px}.hide-m{display:none}td.sp svg{width:80px;height:28px}.show-m{display:block}td.nm a{white-space:normal;word-break:keep-all;overflow-wrap:anywhere;font-size:14px}td.nm{max-width:7.5em}table{font-size:14px}}
+</style>
+</head>
+<body>
+<div class="band"><div class="wrap">
+  <nav class="tabs"><a href="./">관심종목 리포트</a><a href="screen.html">저평가 종목 찾기</a><a href="compare.html" aria-current="page">가격 비교</a></nav>
+  <div class="top">
+    <h1>관심종목 가격 비교</h1>
+    <p class="lead">관심종목의 오늘 가격과 기간별 가격 변화를 한 표에서 비교해요.</p>
+    <p class="meta" id="asof">불러오는 중…</p>
+  </div>
+
+  <div class="ctrl">
+    <span><span class="lbl">기간</span>
+      <span class="seg" id="per" role="group" aria-label="비교 기간">
+        <button type="button" data-p="d">오늘만</button><button type="button" data-p="1w">1주일</button><button type="button" data-p="1m">1달</button><button type="button" data-p="3m">3개월</button>
+      </span>
+    </span>
+  </div>
+
+  <details class="pick" id="pick"><summary id="pickSum">종목 고르기</summary>
+    <div class="pickbtns"><button type="button" data-all="1">전체 선택</button><button type="button" data-all="0">전체 해제</button></div>
+    <div class="chips" id="chips"></div>
+  </details>
+
+  <p class="summary" id="sum" role="status"></p>
+  <div class="scroll"><table id="tbl">
+    <thead id="head"></thead>
+    <tbody id="rows"></tbody>
+  </table></div>
+
+  <div class="note">
+    <p>현재가와 오늘 등락은 장이 열린 평일 오전 9시 ~ 오후 3시 40분에는 약 5분마다 새로 가져와요(실시간은 아니고, GitHub 사정으로 5~15분쯤 늦을 수 있어요). 이 페이지를 열어 두면 5분마다 자동으로 다시 불러와요.</p>
+    <p>전일 대비는 전 거래일 정규장 종가와 비교해요(리포트와 같은 기준). 기간 변동은 그 기간 전 마지막 거래일 종가와 지금 가격을 비교해요. 기간 최고·최저는 하루 종가 기준이에요.</p>
+    <p>데이터: 네이버 증권, FinanceDataReader. 투자 추천이 아니에요.</p>
+  </div>
+</div></div>
+
+<script>
+(async () => {
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = n => n == null ? '–' : Math.round(n).toLocaleString('ko-KR');
+const sgn = n => n > 0 ? '+' : '';
+const pct = n => n == null ? '–' : sgn(n) + n.toFixed(2) + '%';
+const won = n => n == null ? '–' : (n > 0 ? '▲' : n < 0 ? '▼' : '') + fmt(Math.abs(n));
+const cls = n => n > 0 ? 'up' : n < 0 ? 'dn' : '';
+const store = {get: (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }};
+const gh = /\.github\.io$/.test(location.hostname) ? {owner: location.hostname.split('.')[0], repo: location.pathname.split('/')[1]} : null;
+
+let LIST, PR = {}, LIVE = null;
+try { LIST = await (await fetch('data/list.json', {cache: 'no-cache'})).json(); }
+catch (e) { $('asof').textContent = '아직 데이터가 없어요. 매일 오후 6시 업데이트 때 만들어져요.'; return; }
+try { PR = await (await fetch('data/prices.json', {cache: 'no-cache'})).json(); } catch (e) {}
+LIST.sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+
+// 장중 시세: GitHub Actions가 5분마다 'live' 브랜치에 올리는 live.json
+async function loadLive() {
+  const urls = gh ? [`https://raw.githubusercontent.com/${gh.owner}/${gh.repo}/live/live.json?t=${Date.now()}`] : ['live.json'];
+  for (const u of urls) { try { const r = await fetch(u, {cache: 'no-store'}); if (r.ok) { LIVE = await r.json(); return; } } catch (e) {} }
+}
+await loadLive();
+
+// 고른 종목은 "뺀 종목" 목록으로 기억해요. 그래서 관심종목에 새로 넣은 종목은 처음엔 보이게 돼요.
+let off = new Set(store.get('cmpOff', []));
+let per = store.get('cmpPer', '1w');
+let sortK = store.get('cmpSort', null), sortD = -1;
+
+const PERS = {d: '오늘', '1w': '1주일', '1m': '1달', '3m': '3개월'};
+const back = (d, p) => { const t = new Date(d + 'T00:00:00Z');
+  if (p === '1w') t.setUTCDate(t.getUTCDate() - 7); else t.setUTCMonth(t.getUTCMonth() - (p === '1m' ? 1 : 3));
+  return t.toISOString().slice(0, 10); };
+
+function rowOf(x) {
+  const S = PR[x.code] || [], last = S[S.length - 1];
+  const L = LIVE && LIVE.stocks && LIVE.stocks[x.code];
+  const lday = L && L.tradedAt ? L.tradedAt.slice(0, 10) : '';
+  const live = !!(L && L.price && lday >= (last ? last[0] : x.asOf));
+  const r = {code: x.code, name: x.name, live, intraday: live && L.intraday && L.intraday.length > 1 ? L.intraday : null};
+  // 전일 대비는 리포트와 같게 '전 거래일 정규장 종가'와 비교해요 (네이버 앱은 시간외 거래 가격을 기준으로 쓸 때가 있어 조금 다를 수 있어요)
+  if (live) { const pc = last ? (lday > last[0] ? last[1] : (S[S.length - 2] || [])[1]) : null;
+    r.price = L.price; r.day = lday;
+    if (pc) { r.chg = L.price - pc; r.pct = (L.price / pc - 1) * 100; } else { r.chg = L.chg; r.pct = L.pct; } }
+  else { r.price = x.close; r.chg = x.close - x.prevClose; r.pct = x.prevClose ? (x.close / x.prevClose - 1) * 100 : null; r.day = x.asOf; }
+  if (per !== 'd' && S.length) {
+    const pts = S.slice(); if (live && (!last || lday > last[0])) pts.push([lday, L.price]); else if (live) pts[pts.length - 1] = [lday, L.price];
+    const tgt = back(r.day, per); let i = pts.findLastIndex(p => p[0] <= tgt); if (i < 0) i = 0;
+    const seg = pts.slice(i), base = seg[0];
+    r.base = base; r.seg = seg; r.pchg = r.price - base[1]; r.ppct = (r.price / base[1] - 1) * 100;
+    r.hi = Math.max(...seg.map(p => p[1])); r.lo = Math.min(...seg.map(p => p[1]));
+  }
+  return r;
+}
+
+function spark(vals, ref) {
+  if (!vals || vals.length < 2) return '';
+  const lo = Math.min(...vals, ref ?? Infinity), hi = Math.max(...vals, ref ?? -Infinity), W = 120, H = 34, pad = 2;
+  const x = i => pad + i * (W - 2 * pad) / (vals.length - 1), y = v => hi === lo ? H / 2 : H - pad - (v - lo) * (H - 2 * pad) / (hi - lo);
+  const c = vals[vals.length - 1] - (ref ?? vals[0]), col = c > 0 ? 'var(--up)' : c < 0 ? 'var(--dn)' : 'var(--mute)';
+  const base = ref != null ? `<line x1="0" x2="${W}" y1="${y(ref).toFixed(1)}" y2="${y(ref).toFixed(1)}" stroke="var(--rule)" stroke-dasharray="3 3"/>` : '';
+  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${base}<polyline fill="none" stroke="${col}" stroke-width="1.6" stroke-linejoin="round" vector-effect="non-scaling-stroke" points="${vals.map((v, i) => x(i).toFixed(1) + ',' + y(v).toFixed(1)).join(' ')}"/></svg>`;
+}
+
+function chips() {
+  $('chips').innerHTML = LIST.map(x => `<label><input type="checkbox" value="${esc(x.code)}"${off.has(x.code) ? '' : ' checked'}>${esc(x.name)} <small>${esc(x.code)}</small></label>`).join('');
+}
+$('chips').addEventListener('change', e => { const c = e.target; if (c.checked) off.delete(c.value); else off.add(c.value); store.set('cmpOff', [...off]); render(); });
+document.querySelector('.pickbtns').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
+  off = b.dataset.all === '1' ? new Set() : new Set(LIST.map(x => x.code)); store.set('cmpOff', [...off]); chips(); render(); });
+$('per').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
+  per = b.dataset.p; store.set('cmpPer', per); if (per === 'd' && ['ppct', 'pchg', 'hi'].includes(sortK)) sortK = null; render(); });
+$('head').addEventListener('click', e => { const th = e.target.closest('th[data-k]'); if (!th) return;
+  const k = th.dataset.k; if (sortK === k) sortD = -sortD; else { sortK = k; sortD = k === 'name' ? 1 : -1; } store.set('cmpSort', sortK); render(); });
+
+function render() {
+  document.querySelectorAll('#per button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.p === per)));
+  const pick = LIST.filter(x => !off.has(x.code));
+  $('pickSum').textContent = `종목 고르기 (${pick.length}/${LIST.length}개 선택)`;
+  let R = pick.map(rowOf);
+  const P = per !== 'd', pl = PERS[per];
+  const col = (k, label, extra = '') => `<th data-k="${k}"${extra}${sortK === k ? ` aria-sort="${sortD > 0 ? 'ascending' : 'descending'}"` : ''}><button type="button">${label}</button></th>`;
+  $('head').innerHTML = '<tr>' + col('name', '종목') + col('price', '현재가') + col('chg', '전일 대비', ' class="hide-m"') + col('pct', '오늘<br>등락률', P ? ' class="hide-m"' : '') + `<th${P ? ' class="hide-m"' : ''}>오늘 흐름</th>` +
+    (P ? col('ppct', `${pl}<br>등락률`, ' class="grp"') + col('pchg', `${pl}<br>대비`, ' class="hide-m"') + col('hi', `${pl}<br>최고·최저`, ' class="hide-m"') + `<th>${pl} 흐름</th>` : '') + '</tr>';
+  if (sortK) { const k = sortK; R.sort((a, b) => k === 'name' ? sortD * a.name.localeCompare(b.name, 'ko') : (a[k] ?? -Infinity) > (b[k] ?? -Infinity) ? sortD : (a[k] ?? -Infinity) < (b[k] ?? -Infinity) ? -sortD : 0); }
+  $('rows').innerHTML = R.length ? R.map(r => {
+    const iv = r.intraday ? r.intraday.map(p => p[1]) : null, prev = r.chg != null ? r.price - r.chg : null;
+    const daySub = r.live ? '' : `<small class="sub">${esc(r.day.slice(5).replace('-', '/'))} 종가</small>`;
+    return `<tr><td class="nm"><a href="./#${esc(r.code)}">${esc(r.name)}</a><small>${esc(r.code)}</small></td>` +
+      `<td class="px">${fmt(r.price)}${P ? `<small class="sub show-m ${cls(r.pct)}">오늘 ${pct(r.pct)}</small>` : ''}${daySub}</td><td class="hide-m ${cls(r.chg)}">${won(r.chg)}</td><td class="${P ? 'hide-m ' : ''}${cls(r.pct)}"><b>${pct(r.pct)}</b></td>` +
+      `<td class="sp${P ? ' hide-m' : ''}">${iv ? spark(iv, prev) : '<small class="sub">장중 기록 없음</small>'}</td>` +
+      (P ? (r.base ? `<td class="grp ${cls(r.ppct)}"><b>${pct(r.ppct)}</b><small class="sub">${esc(r.base[0].slice(5).replace('-', '/'))} ${fmt(r.base[1])}부터</small></td>` +
+        `<td class="hide-m ${cls(r.pchg)}">${won(r.pchg)}</td><td class="hide-m">${fmt(r.hi)}<small class="sub">${fmt(r.lo)}</small></td><td class="sp">${spark(r.seg.map(p => p[1]))}</td>`
+        : '<td class="grp" colspan="4"><small class="sub">가격 기록이 없어요</small></td>') : '') + '</tr>';
+  }).join('') : `<tr><td colspan="9" class="empty">위의 "종목 고르기"에서 비교할 종목을 골라 주세요.</td></tr>`;
+  const ups = R.filter(r => r.pct > 0).length, dns = R.filter(r => r.pct < 0).length;
+  const avg = a => { const v = a.filter(n => n != null); return v.length ? v.reduce((s, n) => s + n, 0) / v.length : null; };
+  let s = R.length ? `${R.length}종목 · 오늘 <b class="up">오른 종목 ${ups}</b> · <b class="dn">내린 종목 ${dns}</b> · 평균 <b class="${cls(avg(R.map(r => r.pct)))}">${pct(avg(R.map(r => r.pct)))}</b>` : '';
+  if (R.length && P) s += ` · ${pl} 평균 <b class="${cls(avg(R.map(r => r.ppct)))}">${pct(avg(R.map(r => r.ppct)))}</b>`;
+  $('sum').innerHTML = s;
+  const asOf = LIST.reduce((m, x) => x.asOf > m ? x.asOf : m, '');
+  let meta = `종가 기준 ${esc(asOf)}`;
+  if (LIVE && R.some(r => r.live)) {
+    const [d, t] = (LIVE.updatedAt || '').split(' '), open = Object.values(LIVE.stocks || {}).some(v => v.status === 'OPEN');
+    meta = `<span class="live">${open ? '장중' : '장 마감'} 시세 ${esc(d.slice(5).replace('-', '/'))} ${esc(t)} 기준</span> · ${open ? '약 5분마다 새로 가져와요' : '다음 장이 열리면 다시 5분마다 새로 가져와요'}`;
+  }
+  $('asof').innerHTML = meta;
+}
+chips(); render();
+
+// 열어 둔 동안 5분마다 장중 시세를 다시 불러와요 (화면이 보일 때만)
+let lastLoad = Date.now();
+const refresh = async () => { if (document.hidden || Date.now() - lastLoad < 4.5 * 60e3) return; lastLoad = Date.now(); await loadLive(); render(); };
+setInterval(refresh, 60e3);
+document.addEventListener('visibilitychange', refresh);
+})();
+</script>
+</body>
+</html>
