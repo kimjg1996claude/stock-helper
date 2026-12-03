@@ -146,6 +146,26 @@ ul.list small{display:block;color:var(--mute);font-size:13px;margin-top:2px}
 .mbtns button{font:inherit;font-size:15px;font-weight:700;padding:0 18px;min-height:44px;border-radius:6px;border:1.5px solid var(--line);background:var(--line);color:var(--bg);cursor:pointer}
 .mbtns button.mghost{background:transparent;color:var(--ink);border-color:var(--rule);font-weight:500}
 .mform label[hidden]{display:none}
+.scgrid{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr);gap:clamp(16px,3vw,40px);align-items:start;margin-top:6px}
+.schero{padding:16px;border:1px solid var(--rule);border-radius:6px;background:var(--panel)}
+.schero b{display:block;font-size:clamp(40px,6vw,56px);line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.schero b small{font-size:18px;color:var(--mute);font-weight:500;letter-spacing:0}
+.schero p{margin:10px 0 0;font-size:15px}
+.scrow{display:grid;grid-template-columns:7.5em auto minmax(0,1fr);gap:4px 14px;align-items:center;padding:10px 0;border-bottom:1px solid var(--rule)}
+.scrow:first-child{padding-top:0}
+.scrow>b{font-size:16px}
+.pips{display:flex;gap:3px}
+.pips i{width:22px;height:10px;border-radius:2px;background:var(--rule)}
+.pips i.on{background:var(--line)}
+.scrow .sv{font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.scrow small{grid-column:1/-1;color:var(--mute);font-size:13px;line-height:1.45}
+@media(max-width:700px){.scgrid{grid-template-columns:minmax(0,1fr)}.scrow{grid-template-columns:6.5em auto minmax(0,1fr)}.pips i{width:16px}}
+.memo{margin-top:22px;padding-top:16px;border-top:1px dashed var(--rule)}
+.memo h3{margin:0 0 2px;font-size:17px}
+.memo label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mute);margin-top:12px}
+.memo textarea{font:inherit;font-size:16px;line-height:1.5;padding:8px 10px;border:1.5px solid var(--rule);border-radius:6px;background:var(--panel);color:var(--ink);width:100%;resize:vertical;min-height:3.2em}
+.memo textarea:focus{outline:none;border-color:var(--line)}
+.memo .mbtns{margin-top:12px}
 .mrem{display:flex;gap:8px;align-items:center;margin-top:10px;font-size:14px}
 .mrem input{width:20px;height:20px}
 .mbtns button#mClear{background:transparent;color:var(--ink);border-color:var(--rule);font-weight:500}
@@ -190,6 +210,12 @@ dialog.addd .row .ghost{background:transparent;color:var(--ink);border-color:var
     <div class="px" id="px"></div>
   </div>
   <p class="callout" id="prefnote" hidden style="margin-top:16px"></p>
+  <section class="vsec" id="score">
+    <h2 id="schead">종합 점수</h2>
+    <p class="sub">아래 섹션들의 결과를 다섯 가지 기준으로 0~5점씩 매겨 한눈에 모았어요. 점수가 높을수록 가치투자 관점에서 좋은 쪽이에요.</p>
+    <div class="scgrid"><div class="schero" id="schero"></div><div id="scrows"></div></div>
+    <p class="meta" id="scnote" style="margin-top:10px"></p>
+  </section>
   <section class="vsec" id="mine">
     <h2 id="mhead">내 보유 현황</h2>
     <p class="sub">보유 주식수와 평균 매수가를 넣으면 손익을 계산해요. 입력한 내용은 <b style="color:var(--ink)">내 비밀번호로 암호화</b>해서 저장해요. GitHub에 올려 두면 휴대폰·다른 PC에서도 비밀번호만 넣으면 볼 수 있고, 비밀번호 없이는 아무도 내용을 못 봐요.</p>
@@ -210,6 +236,14 @@ dialog.addd .row .ghost{background:transparent;color:var(--ink);border-color:var
     </div>
     <div class="val" id="mOut" hidden></div>
     <p class="meta" id="mNote" style="margin-top:8px" hidden></p>
+    <div class="memo">
+      <h3 id="memHead">투자 메모</h3>
+      <p class="meta" style="margin:0">왜 샀는지(살 건지), 언제 팔지 적어 두세요. 보유 정보와 함께 내 비밀번호로 암호화돼요. 아직 안 산 종목에도 쓸 수 있어요.</p>
+      <label>산 이유 · 투자 아이디어 <textarea id="memWhy" rows="3" placeholder="예: 배당이 10년째 늘고 있고, 적정가보다 30% 싸서"></textarea></label>
+      <label>이럴 때 판다 <textarea id="memSell" rows="2" placeholder="예: 적정가 9만원 도달 / 배당 삭감 / 부채비율 100% 넘으면"></textarea></label>
+      <label>자유 메모 <textarea id="memNote" rows="3" placeholder="예: 3분기 실적 발표 때 영업이익률 다시 확인"></textarea></label>
+      <div class="mbtns"><button type="button" id="memSave">메모 저장</button><button type="button" id="memClear" class="mghost">메모 지우기</button><span class="meta" id="memMsg" role="status"></span></div>
+    </div>
     <p class="callout" id="mSync" hidden style="margin-top:12px"></p>
     <div class="mbtns" style="margin-top:10px"><button type="button" id="mUp" hidden>GitHub에 올리기 (다른 기기와 공유)</button><button type="button" id="mLockBtn" class="mghost">잠그기</button><button type="button" id="mAutoOff" class="mghost" hidden>자동 올리기 끄기</button></div>
     </div>
@@ -414,7 +448,7 @@ dialog.addd .row .ghost{background:transparent;color:var(--ink);border-color:var
     while (h.nextSibling) body.appendChild(h.nextSibling);
     s.appendChild(body); s.classList.add('fold');
     h.tabIndex = 0; h.setAttribute('role', 'button');
-    const k = s.id || 'sec' + i; set(s, k in saved ? !!saved[k] : k === 'mine');
+    const k = s.id || 'sec' + i; set(s, k in saved ? !!saved[k] : k === 'mine' || k === 'score');
     const tog = () => { set(s, !s.classList.contains('open')); save(); };
     h.addEventListener('click', tog);
     h.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tog(); } });
@@ -726,7 +760,7 @@ $('roeChips').addEventListener('click', e => { const b = e.target.closest('butto
   };
   const keep = async rem => { const k = JSON.stringify({salt: SALT, k: b64(await crypto.subtle.exportKey('raw', KEY))});
     ss.set(CK, k); if (rem) ls.set(CK, k); };
-  const unlocked = async () => { await loadToken(); $('mLock').hidden = true; $('mBody').hidden = false; show(); mark(); sync(); };
+  const unlocked = async () => { await loadToken(); $('mLock').hidden = true; $('mBody').hidden = false; show(); showMemo(); mark(); sync(); };
   const lockUI = (txt, setup) => {
     $('mBody').hidden = true; $('mLock').hidden = false; $('mOut').hidden = $('mNote').hidden = true;
     $('mLockTxt').textContent = txt; $('mPw2L').hidden = !setup; $('mOpen').textContent = setup ? '비밀번호 만들기' : '열기';
@@ -754,11 +788,11 @@ $('roeChips').addEventListener('click', e => { const b = e.target.closest('butto
     await keep($('mRem').checked);
     $('mPw').value = $('mPw2').value = ''; lm.textContent = '';
     await unlocked();
-    if (setup && Object.keys(H).length) msg.textContent = '이 브라우저에 있던 보유 정보를 암호화해서 옮겼어요.';
+    if (setup && Object.keys(H).some(k => k !== '_memo')) msg.textContent = '이 브라우저에 있던 보유 정보를 암호화해서 옮겼어요.';
   });
   $('mPw').addEventListener('keydown', e => { if (e.key === 'Enter') { if ($('mPw2L').hidden) $('mOpen').click(); else $('mPw2').focus(); } });
   $('mPw2').addEventListener('keydown', e => { if (e.key === 'Enter') $('mOpen').click(); });
-  $('mLockBtn').addEventListener('click', () => { KEY = null; TOKEN = null; $('mAutoOff').hidden = true; H = {}; ss.del(CK); ls.del(CK); nEl.value = aEl.value = ''; msg.textContent = ''; mark();
+  $('mLockBtn').addEventListener('click', () => { KEY = null; TOKEN = null; $('mAutoOff').hidden = true; H = {}; ss.del(CK); ls.del(CK); nEl.value = aEl.value = ''; msg.textContent = ''; showMemo(); $('memMsg').textContent = ''; mark();
     lockUI('잠갔어요. 다시 보려면 비밀번호를 넣어 주세요.', !cur()); });
 
   // auto upload: a GitHub token (this repo only) kept on this device, encrypted with the same password key
@@ -782,8 +816,8 @@ $('roeChips').addEventListener('click', e => { const b = e.target.closest('butto
         : `GitHub에 올리지 못했어요 (${r.status}). 잠시 뒤 다시 해 주세요.`;
     } catch (e) { return '인터넷 연결 문제로 GitHub에 올리지 못했어요. 잠시 뒤 다시 해 주세요.'; }
   };
-  const autoPush = async base => { if (!TOKEN || !gh) return base;
-    msg.textContent = base + ' GitHub에 올리는 중…'; const e = await push(); sync();
+  const autoPush = async (base, el = msg) => { if (!TOKEN || !gh) return base;
+    el.textContent = base + ' GitHub에 올리는 중…'; const e = await push(); sync();
     return e ? base + ' 하지만 ' + e : base + ' GitHub에도 올렸어요. 다른 기기에서도 보여요.'; };
   const commit = async () => { local = await seal(KEY, SALT, H); const ok = ls.set(LK, JSON.stringify(local)); show(); mark(); sync(); return ok; };
   $('mSave').addEventListener('click', async () => {
@@ -793,6 +827,30 @@ $('roeChips').addEventListener('click', e => { const b = e.target.closest('butto
     msg.textContent = await commit() ? await autoPush('저장했어요.') : '이 브라우저에서는 저장이 안 돼요(사생활 보호 모드 등). 지금 화면에서만 계산해요.';
   });
   $('mClear').addEventListener('click', async () => { delete H[D.code]; await commit(); msg.textContent = await autoPush('지웠어요.'); });
+
+  // investment memo: kept inside the same encrypted object as holdings, under H._memo[code]
+  const memEls = ['why', 'sell', 'note'].map(k => [k, $('mem' + k[0].toUpperCase() + k.slice(1))]);
+  let memDirty = false;
+  const showMemo = () => {
+    const m = (H._memo || {})[D.code] || {};
+    memEls.forEach(([k, el]) => { el.value = m[k] || ''; }); memDirty = false;
+    $('memHead').textContent = m.t ? `투자 메모 (마지막 저장 ${new Date(m.t).toLocaleDateString('ko-KR')})` : '투자 메모';
+  };
+  memEls.forEach(([, el]) => el.addEventListener('input', () => { memDirty = true; $('memMsg').textContent = '저장 안 됨'; }));
+  addEventListener('beforeunload', e => { if (memDirty && KEY) { e.preventDefault(); e.returnValue = ''; } });
+  const saveMemo = async (m, done) => {
+    const all = {...(H._memo || {})};
+    if (m) all[D.code] = m; else delete all[D.code];
+    if (Object.keys(all).length) H._memo = all; else delete H._memo;
+    const ok = await commit(); showMemo();
+    $('memMsg').textContent = ok ? await autoPush(done, $('memMsg')) : '이 브라우저에서는 저장이 안 돼요(사생활 보호 모드 등).';
+  };
+  $('memSave').addEventListener('click', () => {
+    const m = Object.fromEntries(memEls.map(([k, el]) => [k, el.value.trim()]).filter(([, v]) => v));
+    if (!Object.keys(m).length) { $('memMsg').textContent = '메모가 비어 있어요. 지우려면 "메모 지우기"를 눌러 주세요.'; return; }
+    m.t = Date.now(); saveMemo(m, '메모를 저장했어요.');
+  });
+  $('memClear').addEventListener('click', () => { if ((H._memo || {})[D.code] || memDirty) saveMemo(null, '메모를 지웠어요.'); });
   [nEl, aEl].forEach(el => el.addEventListener('keydown', e => { if (e.key === 'Enter') $('mSave').click(); }));
 
   $('mAutoOff').addEventListener('click', () => { ls.del(TK); TOKEN = null; msg.textContent = '자동 올리기를 껐어요. 이 기기에서 토큰을 지웠어요.'; sync(); });
@@ -1252,5 +1310,52 @@ const cheap = roe => srim(roe, 8, .9) >= close ? '싸요' : '비싸요';
 if (qi != null && !isNaN(avg3)) $('lede').textContent = `과거 3년 평균 ROE(${avg3.toFixed(1)}%)로 보면 ${cheap(avg3)}, 최근 실적 수준(${qR[qi].toFixed(1)}%)이 이어진다면 ${cheap(qR[qi])}. 결국 지금의 높은 수익성이 얼마나 오래 가느냐가 핵심이에요. 주가는 ${peak.d.slice(5,7)*1}월 고점보다 ${Math.abs(fromPeak).toFixed(0)}% 내린 상태예요.`;
 else $('lede').textContent = `재무 기록이 짧아서(상장 초기 등) 일부 계산이 빠졌어요. 숫자는 참고용으로만 보세요.`;
 $('foot').textContent = `데이터: 네이버 증권, FinanceDataReader (${D.fetchedAt} 수집). 실적 단위는 억원, (E)는 증권사 추정치예요. 이 페이지는 판단을 돕기 위해 정보를 정리한 예시이고, 매수·매도 추천이 아니에요.`;
+// overall score card: five 0-5 grades built from the same numbers the sections below use
+{
+  const ai = A.periods.map((p, i) => p.est ? -1 : i).filter(i => i >= 0);
+  const row = k => ai.map(i => num((A.rows[k] || [])[i] ?? '')).filter(v => !isNaN(v));
+  const eps = row('EPS'), opm = row('영업이익률'), debt = row('부채비율'), quick = row('당좌비율'), dpsA = row('주당배당금');
+  const yrs = ai.map(i => A.periods[i].title.slice(0, 4));
+  const fin = debt.length && debt[debt.length - 1] > 400 && !quick.length, pref = /\d?우[A-Z]?$/.test(D.name);
+  const step = (v, cuts) => { const i = cuts.findIndex(c => v >= c); return i < 0 ? 0 : 5 - i; };  // cuts = thresholds for 5,4,3,2,1 points
+  const out = [], add = (name, score, why) => out.push({name, score, why});
+  // 1. value: conservative S-RIM fair price (same as the Buffett checklist)
+  if (pref) add('가치 (싼가)', null, '우선주는 적정주가가 보통주 기준이라 점수에서 뺐어요.');
+  else if (presets.length && B > 0) { const v = srim(presets[0][2], 8, .9), m = (1 - close / v) * 100;
+    add('가치 (싼가)', v <= 0 ? 0 : step(m, [40, 25, 10, -10, -30]), v <= 0 ? '이익이 적어서 보수적 적정가가 0원 이하로 나와요.'
+      : `보수적 적정가 ${fmt(v)}원보다 현재가가 ${Math.abs(m).toFixed(0)}% ${m >= 0 ? '싸요' : '비싸요'}. (40% 이상 싸면 5점, 30% 넘게 비싸면 0점)`); }
+  else add('가치 (싼가)', null, '적정가를 계산할 재무 기록이 부족해요.');
+  // 2. profitability
+  if (!isNaN(avg3)) add('수익성', step(avg3, [20, 15, 10, 7, 3]), `최근 3년 평균 ROE ${avg3.toFixed(1)}%${!fin && opm.length ? `, 최근 영업이익률 ${opm[opm.length - 1].toFixed(1)}%` : ''}. (ROE 20% 이상이면 5점, 3% 미만이면 0점)`);
+  else add('수익성', null, 'ROE 기록이 부족해요.');
+  // 3. growth: EPS growth over the confirmed years
+  if (eps.length >= 3) { const a = eps[0], b = eps[eps.length - 1], n = eps.length - 1;
+    const ei = A.periods.findIndex(p => p.est), e = ei >= 0 ? num((A.rows['EPS'] || [])[ei] ?? '') : NaN;
+    const est = !isNaN(e) && b > 0 ? ` 증권사는 ${A.periods[ei].title.slice(0, 4)}년 이익이 ${e >= b ? '늘' : '줄'} 거라고 봐요.` : '';
+    if (a > 0 && b > 0) { const g = (Math.pow(b / a, 1 / n) - 1) * 100;
+      add('성장', step(g, [15, 10, 5, 0, -10]), `주당순이익이 ${yrs[0]}~${yrs[yrs.length - 1]}년 연평균 ${pct(g)} 변했어요.${est} (연 15% 이상 늘면 5점)`); }
+    else add('성장', b > 0 ? 2 : 0, `${b > 0 ? `${yrs[0]}년엔 적자였는데 지금은 흑자예요.` : '최근 해가 적자예요.'}${est}`); }
+  else add('성장', null, '이익 기록이 3년이 안 돼요.');
+  // 4. financial health
+  if (fin) add('재무 안정성', null, '은행·증권 같은 금융회사는 고객 예금이 빚으로 잡혀 부채비율로 판단하기 어려워서 뺐어요.');
+  else if (debt.length) { const d = debt[debt.length - 1];
+    add('재무 안정성', d <= 30 ? 5 : d <= 50 ? 4 : d <= 100 ? 3 : d <= 150 ? 2 : d <= 200 ? 1 : 0, `부채비율 ${d.toFixed(0)}%${quick.length ? `, 당좌비율 ${quick[quick.length - 1].toFixed(0)}%` : ''}. (부채비율 30% 이하면 5점, 200% 넘으면 0점)`); }
+  else add('재무 안정성', null, '부채비율 기록이 없어요.');
+  // 5. dividend: yield (0-3) + not cut (+1) + payout sustainable (+1)
+  { const dv = num(I.dividend), y = dv / close * 100;
+    if (!(dv > 0)) add('배당', 0, '최근 1년 동안 받은 배당이 없어요.');
+    else { const ys = y >= 5 ? 3 : y >= 3 ? 2 : y >= 1.5 ? 1 : 0, kept = dpsA.length >= 2 && dpsA[dpsA.length - 1] >= dpsA[0];
+      const po = eps.length && eps[eps.length - 1] > 0 && dpsA.length ? dpsA[dpsA.length - 1] / eps[eps.length - 1] * 100 : NaN, safe = po > 0 && po <= 70;
+      add('배당', ys + (kept ? 1 : 0) + (safe ? 1 : 0), `배당수익률 ${y.toFixed(1)}% (${ys}점, 5% 이상이면 3점) · ${dpsA.length >= 2 ? `${yrs[0]}년보다 배당금이 ${kept ? '같거나 늘었어요 (+1)' : '줄었어요 (+0)'}` : '배당 기록이 짧아요 (+0)'} · 배당성향 ${isNaN(po) ? '계산 불가 (+0)' : `${po.toFixed(0)}%${safe ? ', 무리 없는 수준 (+1)' : ', 이익보다 배당이 많거나 70% 넘어 부담 (+0)'}`}`); } }
+
+  const sc = out.filter(x => x.score != null), tot = sc.reduce((a, x) => a + x.score, 0), mx = sc.length * 5, r = mx ? tot / mx : 0;
+  const good = sc.filter(x => x.score >= 4).map(x => x.name.replace(/ \(.*\)/, '')), bad = sc.filter(x => x.score <= 1).map(x => x.name.replace(/ \(.*\)/, ''));
+  const verdict = sc.length < 3 ? '판단할 기록이 부족해요' : r >= .8 ? '전반적으로 아주 좋아요' : r >= .6 ? '좋은 편이에요' : r >= .4 ? '보통이에요' : '약한 편이에요';
+  $('schero').innerHTML = `<b>${tot}<small> / ${mx}점</small></b><p>${verdict}${good.length ? `<br>강점: <span style="color:var(--ink);font-weight:700">${esc(good.join(', '))}</span>` : ''}${bad.length ? `<br>약점: <span style="color:var(--ink);font-weight:700">${esc(bad.join(', '))}</span>` : ''}</p>`;
+  $('scrows').innerHTML = out.map(x => `<div class="scrow"><b>${esc(x.name)}</b>${x.score == null ? '<span class="tag n">판단 제외</span><span></span>'
+    : `<span class="pips" role="img" aria-label="5점 중 ${x.score}점">${[0, 1, 2, 3, 4].map(i => `<i class="${i < x.score ? 'on' : ''}"></i>`).join('')}</span><span class="sv">${x.score}점</span>`}<small>${esc(x.why)}</small></div>`).join('');
+  $('schead').textContent = sc.length ? `종합 점수 ${tot}/${mx}점: ${verdict}` : '종합 점수';
+  $('scnote').textContent = `확정된 연간 실적(${yrs.length ? yrs[0] + '~' + yrs[yrs.length - 1] + '년' : '없음'})과 ${D.asOf} 종가로 계산했어요. ${out.some(x => x.score == null) ? '판단 제외 항목은 만점에서도 뺐어요. ' : ''}점수는 숫자로 볼 수 있는 것만 본 거라, 사업 전망이나 경영진은 따로 봐야 해요. 사거나 팔라는 뜻이 아니에요.`;
+}
 }
 </script>
