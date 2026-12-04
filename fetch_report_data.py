@@ -15,8 +15,8 @@ get = lambda u: requests.get(u, headers=H, timeout=15).json()
 
 integ = get(API + "/integration")
 start = (dt.date.today() - dt.timedelta(days=400)).isoformat()
-df = fdr.DataReader(code, start)
-df = df[(df["Low"] > 0) & (df["High"] > 0)]  # 거래정지일(0원) 제외
+raw = fdr.DataReader(code, start)
+df = raw[(raw["Low"] > 0) & (raw["High"] > 0)]  # 거래정지일(0원) 제외
 c = df["Close"]
 ma = {n: c.rolling(n).mean() for n in (20, 60, 120)}
 d = c.diff(); up = d.clip(lower=0).ewm(alpha=1/14, adjust=False).mean(); dn = (-d.clip(upper=0)).ewm(alpha=1/14, adjust=False).mean()
@@ -70,5 +70,23 @@ for pc in integ.get("industryCompareInfo", [])[:4]:
     pi = {x["code"]: x["value"] for x in get(f"https://m.stock.naver.com/api/stock/{pc['itemCode']}/integration")["totalInfos"]}
     peers.append({"code": pc["itemCode"], "name": pc["stockName"], "per": pi.get("per"), "cnsPer": pi.get("cnsPer"), "pbr": pi.get("pbr"), "div": pi.get("dividendYieldRatio")})
 data["peers"] = peers
+
+# 거래정지 감지: 네이버의 거래 상태가 '정지'이거나, 마지막 거래일 뒤로 거래 없는 날(시가·거래량 0)만 이어지면 정지로 봐요.
+# 이렇게 하면 리포트·가격 비교가 멈춘 가격을 '오늘 가격'처럼 보여주지 않아요.
+halt = None
+try:
+    b = get(API + "/basic")
+    stop = (b.get("tradeStopType") or {}).get("name") not in (None, "TRADING") or b.get("tradableStatus") == "halt"
+    stop_txt = ((b.get("tradeStopType") or {}).get("text") or "").split(".")[0]
+    base_px = b.get("closePrice")
+except Exception:
+    stop, stop_txt, base_px = False, "", None
+tail = raw[raw.index > last]
+if stop or (len(tail) and (tail["Volume"] == 0).all()):
+    halt = {"since": tail.index[0].strftime("%Y-%m-%d") if len(tail) else None,  # 거래가 멈춘 첫날
+            "lastTraded": data["asOf"], "lastClose": data["close"],
+            "basePrice": int(str(base_px).replace(",", "")) if base_px and str(base_px).replace(",", "").isdigit() else None,
+            "checkedAt": data["fetchedAt"][:10], "byNaver": bool(stop), "text": stop_txt or "거래정지"}
+data["halt"] = halt
 json.dump(data, open(out, "w"), ensure_ascii=False, indent=1, allow_nan=False)
 print("saved", out, len(data["series"]), "days")

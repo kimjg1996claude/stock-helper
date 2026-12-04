@@ -227,6 +227,7 @@ dialog.addd .row .ghost{background:transparent;color:var(--ink);border-color:var
     <div class="px" id="px"></div>
   </div>
   <p class="callout" id="prefnote" hidden style="margin-top:16px"></p>
+  <p class="callout" id="haltnote" hidden style="margin-top:16px"></p>
   <section class="vsec" id="score">
     <h2 id="schead">종합 점수</h2>
     <p class="sub">아래 섹션들의 결과를 다섯 가지 기준으로 0~5점씩 매겨 한눈에 모았어요. 점수가 높을수록 가치투자 관점에서 좋은 쪽이에요.</p>
@@ -629,8 +630,21 @@ $('who').textContent = `${D.name} · ${D.code}`;
 if (/\d?우[A-Z]?$/.test(D.name)) { $('prefnote').hidden = false; $('prefnote').innerHTML = `<b>우선주예요.</b> 재무 숫자(순자산, ROE, 적정주가)는 보통주 1주 기준이라, 우선주 가격과 바로 비교하면 실제보다 싸 보여요. 우선주는 의결권이 없는 대신 배당을 조금 더 받는 주식이라 보통 보통주보다 싸게 거래돼요. <b>배당 섹션 위주로</b> 보시는 걸 추천해요.`; }
 $('headline').dataset.old = `주가는 ${peak.d.slice(5,7)*1}월 고점보다 ${Math.abs(fromPeak).toFixed(0)}% 내렸지만, 실적은 계속 커지고 있어요`;
 $('lede').textContent = `종가는 20일 이동평균 근처, 60일·120일 이동평균 아래에 있어요. 최근 분기(${q.periods[lastActual].title.replace(/\.$/,'')}) 영업이익은 ${fmt(qOP[lastActual]/10000)}조원으로 1년 전의 ${(qOP[lastActual]/qOP[lastActual-4]).toFixed(1)}배예요.`;
-if ($('pickpx')) $('pickpx').innerHTML = `${fmt(close)}원 <span class="${sign(chg)}" style="font-weight:500">${pct(chgP)}</span>`;
-$('px').innerHTML = `<b>${fmt(close)}원</b><span class="${sign(chg)}">${chg>0?'▲':chg<0?'▼':''} ${fmt(Math.abs(chg))} (${pct(chgP)})</span><div class="meta">${esc(D.asOf)} 종가</div>`;
+// 거래정지·오래된 가격: 멈춘 가격의 마지막 등락을 '오늘 등락'처럼 보이지 않게 해요
+const HALT = D.halt, md = d => d ? `${+d.slice(5, 7)}월 ${+d.slice(8, 10)}일` : '';
+const stale = !HALT && D.__latest && D.asOf < D.__latest;
+if (HALT || stale) {
+  $('haltnote').hidden = false;
+  $('haltnote').innerHTML = HALT
+    ? `<b>거래정지 중이에요${HALT.since ? ` (${md(HALT.since)}부터)` : ''}.</b> 아래 가격과 지표는 마지막으로 거래된 ${md(HALT.lastTraded)} 기준이에요 (종가 ${fmt(HALT.lastClose)}원).` +
+      (HALT.basePrice && HALT.basePrice !== HALT.lastClose ? ` 거래소가 정한 지금 기준가는 ${fmt(HALT.basePrice)}원이에요.` : '') +
+      ` 거래가 다시 열릴 때 가격이 크게 움직일 수 있으니, 정지 이유는 아래 공시에서 꼭 확인하세요.`
+    : `<b>이 종목은 ${md(D.asOf)} 이후 거래 기록이 없어요.</b> 다른 종목은 ${md(D.__latest)} 종가 기준이에요. 거래정지나 자료 오류일 수 있으니 공시를 확인하세요.`;
+}
+const pxTag = HALT ? '<span class="meta" style="font-weight:500">거래정지</span>' : `<span class="${sign(chg)}" style="font-weight:500">${pct(chgP)}</span>`;
+if ($('pickpx')) $('pickpx').innerHTML = `${fmt(close)}원 ${pxTag}`;
+$('px').innerHTML = `<b>${fmt(close)}원</b>` + (HALT ? `<span class="meta">거래정지 중</span>` : `<span class="${sign(chg)}">${chg>0?'▲':chg<0?'▼':''} ${fmt(Math.abs(chg))} (${pct(chgP)})</span>`) +
+  `<div class="meta">${esc(D.asOf)} 종가${HALT || stale ? ' (마지막 거래일)' : ''}</div>`;
 
 // price chart
 const box = $('chart');
@@ -1057,8 +1071,10 @@ $('roeChips').addEventListener('click', e => { const b = e.target.closest('butto
   }
 }
 // peer / industry comparison
-if (D.peerCmp && D.peerCmp.rows && D.peerCmp.rows.length > 1) {
-  const P = D.peerCmp, M = P.median || {}, K = P.rank || {}, me = P.rows.find(r => r.me) || {};
+if (D.peerCmp && D.peerCmp.rows && (D.peerCmp.rows.length > 1 || D.peerCmp.scope === 'market')) {
+  const P = D.peerCmp, MK = P.scope === 'market', MKN = MK ? `${P.scopeName || '시장'} 전체` : '',
+    // 같은 업종 회사가 없어서 시장 전체와 비교할 때는 '업종' 대신 '코스피 전체' 같은 말로 바꿔 보여줘요
+    U = h => MK ? h.replaceAll('업종 중간값', `${MKN} 중간값`).replaceAll('업종보다', `${MKN}보다`).replaceAll('업종과 비슷', `${MKN}와 비슷`).replaceAll('업종 안에서', `${MKN}에서`) : h, M = P.median || {}, K = P.rank || {}, me = P.rows.find(r => r.me) || {};
   const capT = c => c >= 10000 ? `${(c / 10000).toFixed(c >= 100000 ? 0 : 1)}조` : `${fmt(c)}억`;
   const f1 = (v, nd = 1) => v == null ? '–' : (+v).toFixed(nd);
   const pct = v => v == null ? '–' : `${v > 0 ? '+' : ''}${(+v).toFixed(0)}%`;
@@ -1076,14 +1092,14 @@ if (D.peerCmp && D.peerCmp.rows && D.peerCmp.rows.length > 1) {
   let sortK = 'cap', sortD = -1;
   const draw = () => {
     const rows = [...P.rows].sort((a, b) => { const x = a[sortK], y = b[sortK]; if (x == null) return 1; if (y == null) return -1; return (x - y) * sortD; });
-    $('peers').innerHTML = `<thead><tr><th>회사</th>${COLS.map(c => `<th data-k="${c.k}" aria-sort="${c.k === sortK ? (sortD > 0 ? 'ascending' : 'descending') : 'none'}">${c.t}${c.k === sortK ? (sortD > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('')}</tr></thead><tbody>` +
+    $('peers').innerHTML = U(`<thead><tr><th>회사</th>${COLS.map(c => `<th data-k="${c.k}" aria-sort="${c.k === sortK ? (sortD > 0 ? 'ascending' : 'descending') : 'none'}">${c.t}${c.k === sortK ? (sortD > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('')}</tr></thead><tbody>` +
       rows.map(r => `<tr${r.me ? ' class="me"' : ''}><td>${esc(r.name)}${r.me ? ' <small>(이 종목)</small>' : ''}</td>${r.noData ? `<td>${capT(r.cap)}</td><td colspan="5" style="text-align:center;color:var(--mute)">재무 자료 없음</td>` : COLS.map(c => `<td class="${r.me ? cls(c, r) : ''}">${c.v(r)}</td>`).join('')}</tr>`).join('') +
-      `<tr class="med"><td>업종 중간값</td><td></td>${COLS.slice(1).map(c => `<td>${mv(c.k) == null ? '–' : c.k === 'up' ? pct(mv(c.k)) : c.k === 'roe' || c.k === 'div' ? f1(mv(c.k)) + '%' : f1(mv(c.k), c.k === 'pbr' ? 2 : 1)}</td>`).join('')}</tr></tbody>`;
+      `<tr class="med"><td>업종 중간값</td><td></td>${COLS.slice(1).map(c => `<td>${mv(c.k) == null ? '–' : c.k === 'up' ? pct(mv(c.k)) : c.k === 'roe' || c.k === 'div' ? f1(mv(c.k)) + '%' : f1(mv(c.k), c.k === 'pbr' ? 2 : 1)}</td>`).join('')}</tr></tbody>`);
     $('peers').querySelectorAll('th[data-k]').forEach(th => th.onclick = () => { const k = th.dataset.k; if (k === sortK) sortD = -sortD; else { sortK = k; sortD = k === 'per' || k === 'pbr' ? 1 : -1; } draw(); });
   };
   draw();
   const ind = esc(P.industry || '같은 업종');
-  $('pchead').textContent = `같은 업종과 비교: ${P.industry || ''} 업종`;
+  $('pchead').textContent = MK ? `${MKN}와 비교 (${P.industry || ''} 업종에 다른 회사가 없어요)` : `같은 업종과 비교: ${P.industry || ''} 업종`;
   // one plain-language line per metric
   const say = [];
   const cmp = (k, name, lowGood, good, bad) => { const m = mv(k), x = me[k]; if (m == null || x == null || ((k === 'per' || k === 'pbr') && x <= 0)) return null;
@@ -1093,10 +1109,10 @@ if (D.peerCmp && D.peerCmp.rows && D.peerCmp.rows.length > 1) {
                  cmp('roe', 'ROE', false, '업종보다 잘 벌어요', '업종보다 덜 벌어요'), cmp('up', '적정가 차이', false, '업종보다 더 싸요', '업종보다 덜 싸요')];
   const fmtv = (k, v) => k === 'per' ? f1(v) + '배' : k === 'pbr' ? f1(v, 2) + '배' : k === 'roe' ? f1(v) + '%' : pct(v);
   const lowW = {per: '낮은', pbr: '낮은', roe: '높은', up: '높은'};
-  $('pcstats').innerHTML = items.filter(Boolean).map(it => `<div class="stat"><small>${it.name} (업종 중간값 ${fmtv(it.k, it.m)})</small><b class="${it.same ? '' : it.better ? 'good' : 'bad'}">${fmtv(it.k, it.x)}</b><em>${it.word}${K[it.k] ? ` · ${lowW[it.k]} 순 ${K[it.k].of}곳 중 ${K[it.k].rank}위` : ''}</em></div>`).join('');
+  $('pcstats').innerHTML = U(items.filter(Boolean).map(it => `<div class="stat"><small>${it.name} (업종 중간값 ${fmtv(it.k, it.m)})</small><b class="${it.same ? '' : it.better ? 'good' : 'bad'}">${fmtv(it.k, it.x)}</b><em>${it.word}${K[it.k] ? ` · ${lowW[it.k]} 순 ${K[it.k].of}곳 중 ${K[it.k].rank}위` : ''}</em></div>`).join(''));
   $('pcstats').hidden = !items.some(Boolean);
   const good = items.filter(it => it && !it.same && it.better).map(it => it.name), bad = items.filter(it => it && !it.same && !it.better).map(it => it.name);
-  $('pcsub').innerHTML = `네이버 증권이 <b>${ind}</b> 업종으로 묶은 회사 ${P.members}곳 가운데 시가총액이 큰 회사와 네이버가 고른 비교 회사를 보여줘요. ` +
+  $('pcsub').innerHTML = (MK ? `네이버 증권이 <b>${ind}</b> 업종으로 묶은 상장사가 이 종목뿐이라 업종 비교를 할 수 없어요. 대신 <b>${MKN} 회사 ${P.pool}곳의 중간값</b>과 비교했어요. 업종이 다른 회사들과의 비교라 '시장 전체에서 어느 정도인지'만 보세요. ` : `네이버 증권이 <b>${ind}</b> 업종으로 묶은 회사 ${P.members}곳 가운데 시가총액이 큰 회사와 네이버가 고른 비교 회사를 보여줘요. `) +
     (me.noData ? '이 종목은 아직 재무 자료가 부족해서 비교 지표를 계산하지 못했어요(상장한 지 얼마 안 된 회사 등). ' : '') +
     (/\d?우[A-Z]?$/.test(D.name) ? '<b>우선주</b>라서 PER·PBR·적정가는 회사 전체 실적을 우선주 가격에 맞춰 계산한 값이에요. 우선주는 대개 보통주보다 싸게 거래돼서 더 싸 보일 수 있으니 참고용으로만 보세요. ' : '') +
     (good.length || bad.length ? `한 줄 요약: ${good.length ? `<b class="good">${good.join('·')}</b> 쪽은 업종보다 유리하고` : '업종보다 유리한 지표는 없고'}${bad.length ? `, <b class="bad">${bad.join('·')}</b> 쪽은 불리해요.` : ', 불리한 지표는 없어요.'}` : '');
@@ -1105,10 +1121,12 @@ if (D.peerCmp && D.peerCmp.rows && D.peerCmp.rows.length > 1) {
   $('pcnote').innerHTML = `읽는 법: <b>PER</b>(주가 ÷ 1주당 이익)과 <b>PBR</b>(주가 ÷ 1주당 순자산)은 낮을수록 싸요. 회사끼리 같은 기준으로 비교하려고 PER과 배당은 <b>${yrA ? yrA + '년 ' : ''}확정 연간 실적</b> 기준이에요. 그래서 아래 '가치 지표'(최근 4분기 기준)나 '배당'(최근 12개월 기준) 숫자와 다를 수 있어요. <b>ROE</b>는 자기 돈으로 1년에 몇 % 버는지로, 최근 3년 평균이에요. <b>적정가 차이</b>는 위 '보수적' 적정주가(S-RIM)가 지금 주가보다 몇 % 높은지예요(+면 싸요). ` +
     `이 종목 줄의 <span class="good">초록 숫자</span>는 업종 중간값보다 유리, <span class="bad">주황 숫자</span>는 불리하다는 뜻이에요. 중간값은 업종 회사 ${P.pool}곳으로 계산했어요(우선주·스팩·시가총액 300억 원 미만 회사 제외). 머리글을 누르면 정렬돼요. ` +
     `같은 업종이라도 사업 구성이 달라서 숫자는 참고용으로만 보세요.`;
+  if (MK) { $('pcsub').innerHTML = U($('pcsub').innerHTML); $('pcnote').innerHTML = U($('pcnote').innerHTML).replace('업종 회사 ', `${MKN} 회사 `); }
 } else {
   const meRow = {name: D.name + ' (이 종목)', per: I.per, cnsPer: I.cnsPer, pbr: I.pbr, div: I.dividendYieldRatio};
   $('peers').innerHTML = `<thead><tr><th>회사</th><th>PER</th><th>추정 PER</th><th>PBR</th><th>배당수익률</th></tr></thead><tbody>` +
     [meRow, ...(D.peers || [])].map((r, i) => `<tr${i===0?' style="font-weight:700"':''}><td>${esc(r.name)}</td><td>${esc(r.per)}</td><td>${esc(r.cnsPer)}</td><td>${esc(r.pbr)}</td><td>${esc(r.div)}</td></tr>`).join('') + '</tbody>';
+  if (!(D.peers || []).length) $('pcsub').textContent = '네이버 증권에 이 종목과 함께 묶인 비교 회사가 없어서, 이 종목 숫자만 보여줘요.';
 }
 
 // dividends
