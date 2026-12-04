@@ -60,14 +60,19 @@ ul.list small{display:block;color:var(--mute);font-size:13px;margin-top:2px}
 .note{font-size:14px;color:var(--mute);border-top:2px solid var(--ink);margin-top:32px;padding-top:12px}
 @media(max-width:760px){.grid2{grid-template-columns:minmax(0,1fr)}.top{grid-template-columns:minmax(0,1fr)}.px{text-align:left}}
 .vsec{border-bottom:1px solid var(--rule);padding-bottom:28px}
-.vrow{display:grid;grid-template-columns:11em minmax(0,1fr);gap:14px;align-items:center;padding:10px 0;border-bottom:1px solid var(--rule)}
+.vrow{display:grid;grid-template-columns:11em minmax(0,1fr) 8.5em;grid-template-areas:"info track badge";gap:14px;align-items:center;padding:10px 0;border-bottom:1px solid var(--rule)}
+.vrow>.vinfo{grid-area:info}.vrow>.track{grid-area:track}.vrow>.vbadge{grid-area:badge}
+.vbadge{justify-self:end;text-align:center;min-width:7.5em;padding:8px 10px;border-radius:8px;border:1.5px solid currentColor;background:color-mix(in srgb,currentColor 10%,transparent);line-height:1.15}
+.vbadge b{display:block;font-size:15px}.vbadge span{display:block;font-size:24px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin-top:2px}
+.vbadge small{display:block;font-size:12px;color:var(--mute);margin-top:2px}.vbadge.even{color:var(--mute)}.vbadge.even span{color:var(--ink)}
+#vsum{margin:4px 0 10px}
 .vrow small{display:block;color:var(--mute);font-size:13px}
 .track{position:relative;height:34px}
 .rng{position:absolute;top:12px;height:10px;background:color-mix(in srgb,var(--line) 35%,transparent);border-radius:5px}
 .dot{position:absolute;top:9px;width:16px;height:16px;margin-left:-8px;border-radius:50%;background:var(--line);border:2px solid var(--bg)}
 .rl{position:absolute;top:-3px;font-size:13px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .pline{position:absolute;top:-6px;bottom:-6px;width:0;border-left:2px dashed var(--ink)}
-.axis{position:relative;height:22px;margin-left:calc(11em + 14px);font-size:13px;color:var(--mute)}
+.axis{position:relative;height:22px;margin-left:calc(11em + 14px);margin-right:calc(8.5em + 14px);font-size:13px;color:var(--mute)}
 .axis span{position:absolute;transform:translateX(-50%);white-space:nowrap}
 .axis span:first-child{transform:none}
 .calc{align-items:start;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,48px);margin-top:22px}
@@ -82,7 +87,7 @@ ul.list small{display:block;color:var(--mute);font-size:13px;margin-top:2px}
 .big{font-size:clamp(30px,4vw,40px);font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.1}
 .explain{font-size:15px}
 .explain p{margin:0 0 10px}
-@media(max-width:760px){.calc{grid-template-columns:minmax(0,1fr)}.vrow{grid-template-columns:minmax(0,1fr)}.axis{margin-left:0}}
+@media(max-width:760px){.calc{grid-template-columns:minmax(0,1fr)}.vrow{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"info badge" "track track"}.vbadge{min-width:6.5em;padding:6px 8px}.vbadge span{font-size:20px}.axis{margin-left:0;margin-right:0}}
 .dgrid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(20px,4vw,48px);margin-top:12px}
 .dbars{display:flex;align-items:flex-end;gap:10px;height:200px;border-bottom:1px solid var(--ink);padding-top:22px}
 .dbars div{flex:1;position:relative;background:var(--line);border-radius:2px 2px 0 0}
@@ -267,6 +272,7 @@ dialog.addd .row .ghost{background:transparent;color:var(--ink);border-color:var
       <li><b style="color:var(--ink)">점</b>은 그 경우의 적정주가, <b style="color:var(--ink)">세로 점선</b>은 지금 가격이에요. 점이 점선보다 <b style="color:var(--good)">오른쪽이면 싸고</b>, <b style="color:var(--bad)">왼쪽이면 비싸요</b>.</li>
       <li>가로 막대는 "평균보다 더 버는 힘"이 오래 가면 오른쪽 끝, 빨리 사라지면 왼쪽 끝이라는 범위예요.</li>
     </ul>
+    <p class="callout" id="vsum" hidden></p>
     <div id="vrows"></div>
     <div class="axis" id="vaxis"></div>
     <div class="calc">
@@ -711,9 +717,23 @@ const presets = [
 const srim = (roe, r, w) => B + B * (roe/100 - r/100) * w / (1 + r/100 - w);
 const R0 = 8, vals = presets.map(p => [srim(p[2], R0, .8), srim(p[2], R0, 1)]);
 const vmax = Math.max(P, ...vals.flat()) * 1.08, X2 = v => Math.max(0, v) / vmax * 100;
-const gapTxt = v => { const g = (v / P - 1) * 100; return `<span class="${judge(g)}">현재가보다 ${Math.abs(g).toFixed(0)}% ${g >= 0 ? '높음' : '낮음'}</span>`; };
+// 괴리율 = (적정주가 - 현재가) ÷ 현재가. +면 저평가(green), -면 고평가(orange), ±5% 안은 적정 수준
+const gapOf = v => (v / P - 1) * 100, EVEN = 5;
+const verdictOf = g => Math.abs(g) < EVEN ? '적정 수준' : g > 0 ? '저평가' : '고평가';
+const badge = g => `<div class="vbadge ${Math.abs(g) < EVEN ? 'even' : judge(g)}" title="괴리율 = (적정주가 − 현재가) ÷ 현재가"><b>${verdictOf(g)}</b><span>${g > 0 ? '+' : g < 0 ? '−' : ''}${Math.abs(g).toFixed(0)}%</span><small>괴리율</small></div>`;
+const vg = presets.map(p => gapOf(srim(p[2], R0, .9)));
 $('vrows').innerHTML = presets.map((p, i) => { const [lo, hi] = vals[i], mid = srim(p[2], R0, .9);
-  return `<div class="vrow"><div><b>${p[0]}</b><small>${esc(p[1])}</small><small style="color:var(--ink)">적정 ${fmt(mid)}원</small><small>${gapTxt(mid)}</small></div><div class="track"><div class="rng" style="left:${X2(Math.min(lo, hi))}%;width:${Math.max(.6, Math.abs(X2(hi) - X2(lo)))}%"></div><div class="pline" style="left:${X2(P)}%"></div><div class="dot" style="left:${X2(mid)}%"></div></div></div>`; }).join('');
+  return `<div class="vrow"><div class="vinfo"><b>${p[0]}</b><small>${esc(p[1])}</small><small style="color:var(--ink)">적정 ${fmt(mid)}원</small></div><div class="track"><div class="rng" style="left:${X2(Math.min(lo, hi))}%;width:${Math.max(.6, Math.abs(X2(hi) - X2(lo)))}%"></div><div class="pline" style="left:${X2(P)}%"></div><div class="dot" style="left:${X2(mid)}%"></div></div>${badge(vg[i])}</div>`; }).join('');
+if (vg.length) {
+  const n = vg.length, cU = vg.filter(g => g >= EVEN).length, cO = vg.filter(g => g <= -EVEN).length;
+  $('vhead').textContent = cU === n ? `적정주가: ${n}가지 경우 모두 저평가예요` : cO === n ? `적정주가: ${n}가지 경우 모두 고평가예요`
+    : cU > cO ? `적정주가: ${n}가지 중 ${cU}가지 경우 저평가예요` : cO > cU ? `적정주가: ${n}가지 중 ${cO}가지 경우 고평가예요` : `적정주가: 경우에 따라 저평가·고평가가 갈려요`;
+  const how = {'보수적': '보수적으로 보면', '최근 실적': '최근 실적이 이어지면', '증권사 전망': '증권사 전망대로면'};
+  const part = (i) => `${how[presets[i][0]] || presets[i][0]} <b class="${Math.abs(vg[i]) < EVEN ? '' : judge(vg[i])}">${verdictOf(vg[i])}${Math.abs(vg[i]) < EVEN ? '' : ` ${Math.abs(vg[i]).toFixed(0)}%`}</b>`;
+  $('vsum').innerHTML = `<b>한눈에:</b> ${presets.map((_, i) => part(i)).join(', ')}예요. ` +
+    `<span class="meta">괴리율은 (적정주가 − 현재가) ÷ 현재가예요. <span class="good">+면 저평가</span>(적정가가 더 높아 싼 편), <span class="bad">−면 고평가</span>(비싼 편), ±${EVEN}% 안이면 적정 수준으로 봤어요.</span>`;
+  $('vsum').hidden = false;
+}
 const tstep = [1e3, 2e3, 5e3, 1e4, 2e4, 5e4, 1e5, 2e5, 5e5, 1e6].find(t => vmax / t <= 6);
 let ax = ''; for (let v = 0; v <= vmax; v += tstep) ax += `<span style="left:${X2(v)}%">${v >= 10000 ? v / 10000 + '만' : fmt(v)}</span>`;
 $('vaxis').innerHTML = ax;
