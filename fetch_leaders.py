@@ -1,10 +1,10 @@
 """주도주와 비교: 관심종목을 업종별로 묶고, 업종마다 주도주를 정해 1대1 비교 자료를 만듭니다.
 사용법: python fetch_leaders.py site/data
 - 업종은 네이버 증권 업종 분류를 써요. 관심종목끼리 같은 업종이면 한 업종으로 묶어요.
-- 주도주는 '관심종목 안에서' 시가총액이 가장 큰 회사예요(우선주는 보통주 시가총액으로 따져요).
+- 주도주는 그 업종 전체(코스피·코스닥 상장사)에서 시가총액 1위 회사예요. 관심종목에 없어도 돼요.
+  이 종목이 업종 1위면 2위 회사와 비교해요. 우선주는 보통주(회사) 기준으로 따져요.
 - 관심종목에 새 종목이 들어오면 매일 빌드 때 다시 묶어요. 기존 업종에 맞으면 그 업종에 들어가고,
   없던 업종이면 새 업종이 생겨요.
-- 업종에 관심종목이 하나뿐이면, 업종 전체에서 시가총액 1위 회사와 비교해요(이 종목이 1위면 2위와 비교).
 결과: 각 종목 JSON 에 "leader" 를 넣고, 업종 묶음 전체는 sectors.json 으로 저장해요.
 """
 import sys, json, math, pathlib, subprocess, tempfile, datetime as dt
@@ -148,40 +148,32 @@ for code in DATA:
 sectors = []
 for ind, codes in groups.items():
     info = industries[ind]
-    # 주도주는 보통주 가운데 시가총액이 가장 큰 회사예요. 우선주는 가격·거래량이 회사 전체를 대표하지 못해서
-    # 업종에 보통주가 하나도 없을 때만 주도주가 돼요(그때는 회사 시가총액으로 따져요).
+    top = info["members"]  # 업종 전체 상장사(보통주), 시가총액 큰 순
+    # 주도주 = 업종 전체에서 시가총액 1위 회사. 관심종목에 없어도 돼요.
+    lead_m = top[0] if top else None
     codes.sort(key=lambda c: (is_pref(DATA[c]["name"]), -company_cap(c)))
-    leader = codes[0]
-    companies = list(dict.fromkeys(common(c) for c in codes))
-    top = [m for m in info["members"]]
-    sectors.append({"industry": info["name"], "industryCode": ind, "leader": leader, "members": [
-        {"code": c, "name": DATA[c]["name"], "cap": company_cap(c)} for c in codes],
+    sectors.append({"industry": info["name"], "industryCode": ind,
+        "leader": lead_m and lead_m["code"], "leaderName": lead_m and lead_m["name"], "leaderCap": lead_m and lead_m["cap"],
+        "members": [{"code": c, "name": DATA[c]["name"], "cap": company_cap(c)} for c in codes],
         "industryTop": [{"code": m["code"], "name": m["name"], "cap": m["cap"]} for m in top[:3]], "industryCount": len(top)})
     for code in codes:
         me_co = common(code)
-        other, kind = None, None
-        if code != leader and common(leader) != me_co:
-            other, kind = leader, "watch"            # 관심종목 안의 주도주와 비교
-        elif code != leader:
-            other, kind = leader, "common"           # 우선주 → 같은 회사 보통주(관심종목 안 주도주)
-        else:
-            nxt = next((c for c in codes[1:] if common(c) != me_co), None)
-            if nxt: other, kind = nxt, "watch2"      # 이 종목이 주도주 → 관심종목 안 2등과 비교
+        # 이 종목(회사)이 업종 1위면 2위와, 아니면 1위(주도주)와 비교해요
+        kind = "market2" if lead_m and lead_m["code"] == me_co else "market1"
+        cands = [m for m in top if common(m["code"]) != me_co]
         card_other = None
-        if other:
-            card_other = card(DATA[other], own_val(other), DATA[other].get("flow"))
-        else:  # 관심종목에 같은 업종 회사가 없어요 → 업종 전체에서 찾기
-            outside = [m for m in top if common(m["code"]) != me_co]
-            if outside:
-                m = outside[0]
-                kind = "market1" if m["cap"] > company_cap(code) else "market2"
-                card_other = ext_card(m)
-                if card_other is None and len(outside) > 1:
-                    m = outside[1]; card_other = ext_card(m)
+        for m in cands[:2]:  # 자료를 못 모으면 다음 회사로
+            if m["code"] in DATA: card_other = card(DATA[m["code"]], own_val(m["code"]), DATA[m["code"]].get("flow"))
+            else: card_other = ext_card(m)
+            if card_other:
+                card_other["inWatch"] = m["code"] in DATA
+                if m is not cands[0]: kind = "fallback"
+                break
         me = card(DATA[code], own_val(code), DATA[code].get("flow"))
         DATA[code]["leader"] = {
             "industry": info["name"], "industryCode": ind, "kind": kind if card_other else None,
-            "leader": leader, "members": [{"code": c, "name": DATA[c]["name"]} for c in codes],
+            "leader": lead_m and lead_m["code"], "leaderName": lead_m and lead_m["name"],
+            "members": [{"code": c, "name": DATA[c]["name"]} for c in codes],
             "industryTop": sectors[-1]["industryTop"], "industryCount": len(top),
             "me": me, "other": card_other}
         print(f"{DATA[code]['name']}: {info['name']} · {kind} → {card_other['name'] if card_other else '비교 대상 없음'}")
@@ -190,7 +182,12 @@ for code in DATA:
     if "leader" not in DATA[code]:
         DATA[code]["leader"] = None
     json.dump(DATA[code], open(data_dir / f"{code}.json", "w"), ensure_ascii=False)
-sectors.sort(key=lambda s: (-len(s["members"]), -s["members"][0]["cap"]))
+# 이 종목(회사)이 업종 1위(주도주)면 목록에 표시해요. 리포트 종목 목록·가격 비교 페이지에서 '주도주' 배지로 보여줘요.
+for x in LIST:
+    ld = DATA.get(x["code"], {}).get("leader") or {}
+    x["lead"] = bool(ld.get("leader") and ld["leader"] == common(x["code"]))
+json.dump(LIST, open(data_dir / "list.json", "w"), ensure_ascii=False)
+sectors.sort(key=lambda s: (-len(s["members"]), -(s["leaderCap"] or 0)))
 kst = dt.datetime.now(dt.timezone(dt.timedelta(hours=9))).strftime("%Y-%m-%d %H:%M KST")
 json.dump({"asOf": kst, "sectors": sectors}, open(data_dir / "sectors.json", "w"), ensure_ascii=False, indent=1)
 print("업종", len(sectors), "개:", ", ".join(f"{s['industry']}({len(s['members'])})" for s in sectors))

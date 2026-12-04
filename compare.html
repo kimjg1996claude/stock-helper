@@ -49,6 +49,7 @@ thead th[aria-sort=ascending] button::after{content:" ▲";font-size:10px}
 thead th.grp{border-left:2px solid var(--rule)}
 td.grp{border-left:2px solid var(--rule)}
 td.nm a{color:var(--ink);font-weight:700;text-decoration:none}
+td.nm .ldb{display:inline-block;font-size:11px;font-weight:700;line-height:1;padding:3px 6px;border-radius:9px;background:#c08a2b;color:#fff;vertical-align:1px;white-space:nowrap}
 td.nm a:hover{text-decoration:underline}
 td.nm small{display:block;color:var(--mute);font-size:12px;font-weight:400}
 td.px{font-weight:700}
@@ -184,7 +185,7 @@ function rowOf(x, per = window.__per) {
   // 실시간 가격은 '하루 리포트(거래소 종가)에 아직 없는 날'일 때만 써요. 같은 날의 종가가 생기면 늘 그 종가를 써서 리포트와 숫자가 같아요.
   // 거래정지 종목은 가격이 멈춰 있으니 실시간 가격도, 오늘 등락도 쓰지 않아요.
   const live = !halt && !!(L && L.price && lday > lastD);
-  const r = {code: x.code, name: x.name, live, halt, final: live && !!L.final,
+  const r = {code: x.code, name: x.name, lead: !!x.lead, live, halt, final: live && !!L.final,
     intraday: !halt && L && lday >= lastD && L.intraday && L.intraday.length > 1 ? L.intraday : null};
   // 전일 대비는 리포트와 같게 '전 거래일 정규장 종가'와 비교해요
   if (live) { r.price = L.price; r.day = lday;
@@ -237,7 +238,7 @@ function render() {
   $('rows').innerHTML = R.length ? R.map(r => {
     const iv = r.intraday ? r.intraday.map(p => p[1]) : null, prev = r.chg != null ? r.price - r.chg : null;
     const daySub = r.halt ? `<small class="sub halt">거래정지</small><small class="sub">${esc(r.day.slice(5).replace('-', '/'))} 종가</small>` : r.live ? (r.final || kstNow().inSession ? '' : '<small class="sub">잠정</small>') : `<small class="sub">${esc(r.day.slice(5).replace('-', '/'))} 종가</small>`;
-    return `<tr><td class="nm" data-c="name"><a href="./#${esc(r.code)}">${esc(r.name)}</a><small>${esc(r.code)}</small></td>` +
+    return `<tr><td class="nm" data-c="name"><a href="./#${esc(r.code)}">${esc(r.name)}</a>${r.lead ? ' <span class="ldb" title="업종 시가총액 1위">주도주</span>' : ''}<small>${esc(r.code)}</small></td>` +
       `<td class="px" data-c="price">${fmt(r.price)}${P && !r.halt ? `<small class="sub show-m ${cls(r.pct)}">오늘 ${pct(r.pct)}</small>` : ''}${daySub}</td><td data-c="chg" class="hide-m ${cls(r.chg)}">${won(r.chg)}</td><td data-c="pct" class="${P ? 'hide-m ' : ''}${cls(r.pct)}"><b>${pct(r.pct)}</b></td>` +
       `<td data-c="dsp" class="sp${P ? ' hide-m' : ''}">${iv ? spark(iv, prev, r.code, 'd') : `<small class="sub">${r.halt ? '거래정지' : '장중 기록 없음'}</small>`}</td>` +
       (P ? (r.base ? `<td data-c="ppct" class="grp ${cls(r.ppct)}"><b>${pct(r.ppct)}</b><small class="sub">${esc(r.base[0].slice(5).replace('-', '/'))} ${fmt(r.base[1])}부터</small></td>` +

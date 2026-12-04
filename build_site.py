@@ -45,13 +45,13 @@ const LIST = await (await fetch('data/list.json')).json();
 const want = (location.hash || '').slice(1), cur = LIST.find(x => x.code === want) || LIST[0];
 const sel = document.getElementById('pick');
 // 이름은 글자 그대로 넣어요 (HTML로 해석하지 않아서 KT&G 같은 특수문자도 그대로 보여요)
-const opt = x => new Option(`${x.name} (${x.code})${x.halt ? ' · 거래정지' : ''}`, x.code);
+const opt = x => new Option(`${x.name} (${x.code})${x.lead ? ' · 주도주' : ''}${x.halt ? ' · 거래정지' : ''}`, x.code);
 // 주도주 비교에서 묶은 업종별로 나눠 보여줘요 (sectors.json 이 없으면 예전처럼 한 줄로)
 const SEC = await fetch('data/sectors.json').then(r => r.ok ? r.json() : null).catch(() => null);
 if (SEC && SEC.sectors && SEC.sectors.length) {
   const by = new Map(LIST.map(x => [x.code, x])), used = new Set();
   const gs = SEC.sectors.map(s => { const g = document.createElement('optgroup'); g.label = `${s.industry} (${s.members.length})`;
-    s.members.forEach(m => { const x = by.get(m.code); if (x && !used.has(x.code)) { used.add(x.code); const o = opt(x); if (m.code === s.leader && s.members.length > 1) o.text += ' · 주도주'; g.append(o); } }); return g; }).filter(g => g.children.length);
+    s.members.forEach(m => { const x = by.get(m.code); if (x && !used.has(x.code)) { used.add(x.code); g.append(opt(x)); } }); return g; }).filter(g => g.children.length);
   const rest = LIST.filter(x => !used.has(x.code));
   if (rest.length) { const g = document.createElement('optgroup'); g.label = '업종 정보 없음'; g.append(...rest.map(opt)); gs.push(g); }
   sel.replaceChildren(...gs);
