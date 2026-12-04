@@ -114,6 +114,7 @@ ul.list small{display:block;color:var(--mute);font-size:13px;margin-top:2px}
 .bt{font-size:13px;line-height:1.45;margin-top:3px;grid-column:1/-1}
 .eff{font-weight:700}
 #pcstats[hidden]{display:none}
+.ldbadge{display:inline-block;font-size:12px;font-weight:700;line-height:1;padding:4px 8px;border-radius:10px;background:var(--ma1);color:var(--bg);vertical-align:2px;margin-left:2px}
 .ldmem{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 14px}
 .ldmem a{font-size:14px;padding:5px 12px;border-radius:16px;border:1px solid var(--rule);background:var(--panel);color:var(--ink);text-decoration:none}
 .ldmem a.lead{border-color:var(--ma1);font-weight:700}
@@ -650,6 +651,11 @@ const fromPeak = (close / peak.c - 1) * 100;
 const q = D.quarter, qOP = q.rows['영업이익'].map(num), lastActual = q.periods.map(p => !p.est).lastIndexOf(true);
 
 $('who').textContent = `${D.name} · ${D.code}`;
+// 이 종목(회사)이 업종 시가총액 1위면 이름 옆에 '주도주' 표시
+if (D.leader && D.leader.leader && D.leader.leader === D.code.slice(0, 5) + '0') {
+  const b = document.createElement('span'); b.className = 'ldbadge'; b.textContent = '주도주';
+  b.title = `${D.leader.industry} 업종 시가총액 1위`; $('who').append(' ', b);
+}
 if (/\d?우[A-Z]?$/.test(D.name)) { $('prefnote').hidden = false; $('prefnote').innerHTML = `<b>우선주예요.</b> 재무 숫자(순자산, ROE, 적정주가)는 보통주 1주 기준이라, 우선주 가격과 바로 비교하면 실제보다 싸 보여요. 우선주는 의결권이 없는 대신 배당을 조금 더 받는 주식이라 보통 보통주보다 싸게 거래돼요. <b>배당 섹션 위주로</b> 보시는 걸 추천해요.`; }
 $('headline').dataset.old = `주가는 ${peak.d.slice(5,7)*1}월 고점보다 ${Math.abs(fromPeak).toFixed(0)}% 내렸지만, 실적은 계속 커지고 있어요`;
 $('lede').textContent = `종가는 20일 이동평균 근처, 60일·120일 이동평균 아래에 있어요. 최근 분기(${q.periods[lastActual].title.replace(/\.$/,'')}) 영업이익은 ${fmt(qOP[lastActual]/10000)}조원으로 1년 전의 ${(qOP[lastActual]/qOP[lastActual-4]).toFixed(1)}배예요.`;
@@ -1155,7 +1161,7 @@ if (D.peerCmp && D.peerCmp.rows && (D.peerCmp.rows.length > 1 || D.peerCmp.scope
 // 주도주와 비교: 관심종목을 업종별로 묶어 정한 주도주(또는 업종 1·2위)와 1대1로 견줘요
 if (D.leader && D.leader.me && D.leader.other) {
   const LD = D.leader, ME = LD.me, OT = LD.other, K = LD.kind;
-  const lead = K === 'watch' || K === 'common' || K === 'market1';  // 상대가 주도주인지 (아니면 이 종목이 주도주)
+  const lead = K === 'market1';  // 상대가 업종 1위(주도주)인지, 이 종목이 1위라 2위와 비교하는지
   const OL = lead ? '주도주' : '비교 회사';
   // 받침에 따라 조사를 골라요: jp('삼성전자', '과', '와') → '와'
   const jp = (w, a, b) => { const c = String(w).trim().slice(-1), k = c.charCodeAt(0);
@@ -1164,18 +1170,15 @@ if (D.leader && D.leader.me && D.leader.other) {
   const ind = esc(LD.industry), on = esc(ME.name), onm = esc(OT.name), top1 = (LD.industryTop || [])[0];
   $('ldhead').textContent = `${lead ? '주도주와 비교' : '이 종목이 주도주예요'}: ${OT.name}${jp(OT.name, '과', '와')} 견줘 보기`;
   const nW = (LD.members || []).length, B = `<b>${onm}</b>`;
+  const capL = (LD.industryTop || [])[0], inW = OT.inWatch ? ' (관심종목에도 있어요)' : '';
   const why = {
-    watch: `관심종목 가운데 <b>${ind}</b> 업종 회사가 ${nW}개 있어요. 그중 시가총액이 가장 큰 ${B}${jp(OT.name, '을', '를')} 주도주로 정했어요.`,
-    common: `이 종목은 우선주라서, 같은 회사 보통주이자 관심종목 <b>${ind}</b> 업종의 주도주인 ${B}${jp(OT.name, '과', '와')} 비교해요. 실적은 같은 회사라 똑같아서 <b>주가 흐름과 수급</b>만 견줘요.`,
-    watch2: `관심종목 가운데 <b>${ind}</b> 업종 회사가 ${nW}개 있고, 시가총액이 가장 큰 이 종목이 <b>주도주</b>예요. 관심종목 안 2위인 ${B}${jp(OT.name, '과', '와')} 비교해요.`,
-    market1: `관심종목에 <b>${ind}</b> 업종 회사가 이 종목뿐이라, 업종 전체에서 시가총액 1위인 ${B}${jp(OT.name, '을', '를')} 주도주로 보고 비교해요. 관심종목에 같은 업종 회사를 추가하면 다음 업데이트 때 관심종목 안에서 주도주를 다시 정해요.`,
-    market2: `이 종목이 <b>${ind}</b> 업종 시가총액 1위(주도주)예요. 관심종목에 같은 업종 회사가 없어서 업종 2위인 ${B}${jp(OT.name, '과', '와')} 비교해요.`,
+    market1: `<b>${ind}</b> 업종(상장사 ${LD.industryCount}곳)에서 시가총액 1위${capL ? `(${capT(capL.cap)})` : ''}인 ${B}${jp(OT.name, '이', '가')} 주도주예요${inW}. 이 종목과 1대1로 비교해요.`,
+    market2: `이 종목이 <b>${ind}</b> 업종(상장사 ${LD.industryCount}곳)에서 시가총액 1위, 곧 <b>주도주</b>예요. 그래서 업종 2위인 ${B}${jp(OT.name, '과', '와')} 비교해요${inW}.`,
+    fallback: `<b>${ind}</b> 업종 1위 ${esc(LD.leaderName || '')}의 자료를 가져오지 못해서, 다음 순위인 ${B}${jp(OT.name, '과', '와')} 비교해요${inW}.`,
   }[K] || '';
   const co = c => c.slice(0, 5) + '0';
   $('ldsub').innerHTML = why +
-    (top1 && (K === 'watch' || K === 'watch2') && ![OT.code, ME.code].map(co).includes(top1.code)
-      ? ` 참고로 업종 전체 1위는 ${esc(top1.name)}(시가총액 ${capT(top1.cap)})예요.` : '') +
-    ((OT.pref || ME.pref) && K !== 'common' ? ' <b>우선주</b>가 끼어 있으면 PER·PBR은 회사 전체 실적을 우선주 가격에 맞춘 값이라 싸 보일 수 있어요.' : '');
+    ((OT.pref || ME.pref) ? ' <b>우선주</b>가 끼어 있으면 PER·PBR은 회사 전체 실적을 우선주 가격에 맞춘 값이라 싸 보일 수 있어요.' : '');
   // 같은 업종으로 묶인 관심종목 (누르면 그 종목 리포트로 가요)
   $('ldmem').innerHTML = nW > 1 ? `<span class="meta" style="align-self:center">관심종목 속 ${ind} 업종</span>` + LD.members.map(m => `<a href="#${esc(m.code)}"${m.code === LD.leader ? ' class="lead"' : ''}${m.code === ME.code ? ' aria-current="true"' : ''}>${esc(m.name)}</a>`).join('') : '';
 
@@ -1201,7 +1204,6 @@ if (D.leader && D.leader.me && D.leader.other) {
                     R('외국인+기관, 시총 대비', F.pct20, G.pct20, v => v == null ? '–' : `${v > 0 ? '+' : ''}${(+v).toFixed(2)}%`, 1, {hint: '최근 20일, 회사 크기 차이를 뺀 값'}),
                     R('외국인 지분율', F.hold, G.hold, v => v == null ? '–' : f1(v, 1) + '%', 0), R('외국인 지분율 변화', hchg(F), hchg(G), v => v == null ? '–' : `${v > 0 ? '+' : ''}${(+v).toFixed(2)}%p`, 1, {hint: '최근 약 3달'})]),
   ];
-  if (K === 'common') groups.splice(1, 2);  // 우선주 ↔ 보통주는 실적이 같아서 가치·수익성 비교가 의미 없어요
   const score = {me: 0, ot: 0}, wins = {};
   const verdict = r => {
     const {a, b, dir} = r; if (!dir || a == null || b == null) return '';
@@ -1261,8 +1263,8 @@ if (D.leader && D.leader.me && D.leader.other) {
   };
   $('ldper').onclick = e => { const b = e.target.closest('button'); if (!b) return; per = +b.dataset.n; $('ldper').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); drawL(); };
   new ResizeObserver(drawL).observe(box5);
-  $('ldnote').innerHTML = `주도주는 매일 업데이트 때 <b>관심종목 안에서</b> 네이버 증권 업종이 같은 회사끼리 묶고, 그중 시가총액이 가장 큰 회사로 정해요(우선주는 보통주 시가총액으로 따져요). ` +
-    `관심종목에 새 종목을 넣으면 같은 업종이 있으면 그 묶음에 들어가고, 없으면 새 업종 묶음이 생겨요. 관심종목에 같은 업종 회사가 없으면 업종 전체 1위(이 종목이 1위면 2위)와 비교해요. ` +
+  $('ldnote').innerHTML = `주도주는 네이버 증권 업종 분류에서 <b>업종 전체 시가총액 1위</b> 회사예요(우선주·스팩·리츠 제외). 관심종목에 없는 회사여도 매일 업데이트 때 자료를 같이 모아요. 이 종목이 1위면 2위와 비교해요. ` +
+    `관심종목은 업종별로 묶어 위 버튼과 종목 목록에 보여주고, 새 종목을 넣으면 같은 업종 묶음에 들어가거나 새 묶음이 생겨요. ` +
     `PER·배당은 확정 연간 실적, ROE(가치 줄)는 최근 3년 평균, 적정가 차이는 위 '보수적' 적정주가 기준이에요. 수급 금액은 그날 종가로 어림한 값이에요.` +
     (OT.asOf && OT.asOf !== ME.asOf ? ` ${OL} 자료는 ${esc(OT.asOf)} 기준이에요.` : '');
 } else if (D.leader) {  // 업종에 다른 상장사가 없어요 (예: 담배 업종의 KT&G)
