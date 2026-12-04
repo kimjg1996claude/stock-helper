@@ -24,7 +24,8 @@ for code in codes:
         run(here / "fetch_peers.py", code, pc, *([scr] if scr and os.path.exists(scr) else [])); data["peerCmp"] = json.load(open(pc))
     except Exception as e: print("skip peerCmp", code, "(업종 정보 없음 등)")
     json.dump(data, open(out / "data" / f"{code}.json", "w"), ensure_ascii=False)
-    lst.append({"code": code, "name": data["name"], "asOf": data["asOf"], "close": data["close"], "prevClose": data["prevClose"]})
+    lst.append({"code": code, "name": data["name"], "asOf": data["asOf"], "close": data["close"], "prevClose": data["prevClose"],
+                "halt": data.get("halt")})
     print("ok", code, data["name"])
 json.dump(lst, open(out / "data" / "list.json", "w"), ensure_ascii=False)
 # 가격 비교 페이지(compare.html)용: 종목마다 최근 약 4달 치 종가만 모은 작은 파일
@@ -39,13 +40,16 @@ boot = """(async () => {
 const LIST = await (await fetch('data/list.json')).json();
 const want = (location.hash || '').slice(1), cur = LIST.find(x => x.code === want) || LIST[0];
 const sel = document.getElementById('pick');
-sel.innerHTML = LIST.map(x => `<option value="${x.code}">${x.name.replace(/[&<>"']/g, '')} (${x.code})</option>`).join('');
+// 이름은 글자 그대로 넣어요 (HTML로 해석하지 않아서 KT&G 같은 특수문자도 그대로 보여요)
+sel.replaceChildren(...LIST.map(x => new Option(`${x.name} (${x.code})${x.halt ? ' · 거래정지' : ''}`, x.code)));
 sel.value = cur.code; document.getElementById('pickrow').hidden = false;
-document.getElementById('pickinfo').textContent = `관심종목 ${LIST.length}개 · ${cur.asOf} 종가 기준`;
+const LATEST = LIST.reduce((m, x) => x.asOf > m ? x.asOf : m, '');
+document.getElementById('pickinfo').textContent = `관심종목 ${LIST.length}개 · ${cur.asOf} 종가 기준` + (cur.halt ? ' (거래정지 중)' : cur.asOf < LATEST ? ` (다른 종목은 ${LATEST})` : '');
 sel.addEventListener('change', () => { location.hash = sel.value; });
 window.addEventListener('hashchange', () => location.reload());
 document.title = `${cur.name} 종목 리포트`;
-const D = await (await fetch(`data/${cur.code}.json`)).json();"""
+const D = await (await fetch(`data/${cur.code}.json`)).json();
+D.__latest = LATEST;"""
 assert "{\nconst D = __DATA__;" in tpl
 tpl = tpl.replace("{\nconst D = __DATA__;", boot, 1)
 i = tpl.rindex("}\n</script>"); tpl = tpl[:i] + "})();\n</script>" + tpl[i + len("}\n</script>"):]

@@ -74,7 +74,19 @@ def rank(key, reverse=False):  # 업종 안에서 몇 번째인지 (1 = PER·PBR
     v = [r[key] for r in pool if ok(r.get(key))]
     return {"rank": sum(1 for x in v if (x > me[key] if reverse else x < me[key])) + 1, "of": len(v) + 1}
 
+# 같은 업종으로 묶인 다른 회사가 거의 없으면(예: 담배 업종의 KT&G) 업종 비교가 의미 없어요.
+# 그럴 때는 같은 시장(코스피/코스닥) 전체 회사의 중간값과 비교해요. 표에는 이 종목만 나오고, 화면에 이유를 적어요.
+scope = "industry"
+if len(pool) < 2 and screen:
+    mk = (screen.get(code) or {}).get("mk") or next((r.get("mk") for r in screen.values() if r.get("mk")), "")
+    pool = [r for c, r in screen.items() if c != code and (not mk or r.get("mk") == mk)
+            and not PREF.search(r["name"]) and not SKIP.search(r["name"])]
+    pool = [{**r, "roe": r.get("roe3")} for r in pool]
+    scope = "market"; scope_name = {"KOSPI": "코스피", "KOSDAQ": "코스닥"}.get(mk, mk or "시장")
+    print(f"{code}: 같은 업종 회사가 {len(members) - 1}곳뿐이라 {scope_name} 전체({len(pool)}곳)와 비교해요")
+
 data = {"industry": group.get("name"), "industryCode": ind, "members": len(members), "r": R, "w": W,
+        "scope": scope, **({"scopeName": scope_name} if scope == "market" else {}),
         "rows": rows,
         "median": {"per": med("per", True), "pbr": med("pbr", True), "roe": med("roe"), "up": med("up"), "div": med("div")},
         "rank": {"per": rank("per"), "pbr": rank("pbr"), "roe": rank("roe", True), "up": rank("up", True)},

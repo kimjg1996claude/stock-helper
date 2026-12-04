@@ -53,6 +53,7 @@ td.nm a:hover{text-decoration:underline}
 td.nm small{display:block;color:var(--mute);font-size:12px;font-weight:400}
 td.px{font-weight:700}
 td small.sub{display:block;color:var(--mute);font-size:12px}
+td small.sub.halt{color:var(--ink);font-weight:700}
 th.sp,td.sp{width:130px}
 .spb{display:block;width:100%;padding:2px;margin:0;border:0;border-radius:4px;background:none;cursor:zoom-in;color:inherit}
 .spb:hover,.spb:focus-visible{background:var(--panel);outline:1px solid var(--rule)}
@@ -85,7 +86,7 @@ dialog.big .stats span{color:var(--mute)}dialog.big .stats b{margin-left:5px}
 .note{font-size:14px;color:var(--mute);border-top:2px solid var(--ink);margin-top:32px;padding-top:12px}
 .note p{margin:0 0 6px}
 .empty{padding:30px 0;text-align:center;color:var(--mute)}
-@media(max-width:600px){.lead{font-size:16px}.seg button{padding:0 11px;font-size:14px}th,td{padding:8px 6px}.hide-m{display:none}th.sp,td.sp{width:90px}.show-m{display:block}td.nm a{white-space:normal;word-break:keep-all;overflow-wrap:anywhere;font-size:14px}td.nm{max-width:7.5em}table{font-size:14px}}
+@media(max-width:600px){.lead{font-size:16px}.seg button{padding:0 11px;font-size:14px}th,td{padding:8px 6px}.hide-m{display:none}th.sp,td.sp{width:90px}.show-m{display:block}td.nm a{white-space:normal;word-break:keep-all;overflow-wrap:anywhere;font-size:14px}td.nm{min-width:4.4em;max-width:7.5em}table{font-size:14px}}
 </style>
 </head>
 <body>
@@ -172,17 +173,25 @@ const back = (d, p) => { const t = new Date(d + 'T00:00:00Z');
   if (p === '1w') t.setUTCDate(t.getUTCDate() - 7); else t.setUTCMonth(t.getUTCMonth() - (p === '1m' ? 1 : 3));
   return t.toISOString().slice(0, 10); };
 
+// 한국 시간과, 지금이 거래소 정규장(평일 09:00~15:30)인지
+function kstNow() { const kst = new Date(Date.now() + 9 * 3600e3), khm = kst.toISOString().slice(11, 16), kday = kst.toISOString().slice(0, 10);
+  return {khm, kday, inSession: kst.getUTCDay() >= 1 && kst.getUTCDay() <= 5 && khm >= '09:00' && khm < '15:30'}; }
 function rowOf(x, per = window.__per) {
   const S = PR[x.code] || [], last = S[S.length - 1];
   const L = LIVE && LIVE.stocks && LIVE.stocks[x.code];
-  const lday = L && L.tradedAt ? L.tradedAt.slice(0, 10) : '';
-  const live = !!(L && L.price && lday >= (last ? last[0] : x.asOf));
-  const r = {code: x.code, name: x.name, live, intraday: live && L.intraday && L.intraday.length > 1 ? L.intraday : null};
-  // 전일 대비는 리포트와 같게 '전 거래일 정규장 종가'와 비교해요 (네이버 앱은 시간외 거래 가격을 기준으로 쓸 때가 있어 조금 다를 수 있어요)
-  if (live) { const pc = last ? (lday > last[0] ? last[1] : (S[S.length - 2] || [])[1]) : null;
-    r.price = L.price; r.day = lday;
-    if (pc) { r.chg = L.price - pc; r.pct = (L.price / pc - 1) * 100; } else { r.chg = L.chg; r.pct = L.pct; } }
-  else { r.price = x.close; r.chg = x.close - x.prevClose; r.pct = x.prevClose ? (x.close / x.prevClose - 1) * 100 : null; r.day = x.asOf; }
+  const lday = L && L.tradedAt ? L.tradedAt.slice(0, 10) : '', lastD = last ? last[0] : x.asOf;
+  const halt = x.halt || (L && L.halted) || null;
+  // 실시간 가격은 '하루 리포트(거래소 종가)에 아직 없는 날'일 때만 써요. 같은 날의 종가가 생기면 늘 그 종가를 써서 리포트와 숫자가 같아요.
+  // 거래정지 종목은 가격이 멈춰 있으니 실시간 가격도, 오늘 등락도 쓰지 않아요.
+  const live = !halt && !!(L && L.price && lday > lastD);
+  const r = {code: x.code, name: x.name, live, halt, final: live && !!L.final,
+    intraday: !halt && L && lday >= lastD && L.intraday && L.intraday.length > 1 ? L.intraday : null};
+  // 전일 대비는 리포트와 같게 '전 거래일 정규장 종가'와 비교해요
+  if (live) { r.price = L.price; r.day = lday;
+    if (last) { r.chg = L.price - last[1]; r.pct = (L.price / last[1] - 1) * 100; } else { r.chg = r.pct = null; } }
+  else { r.price = x.close; r.day = x.asOf;
+    if (halt) { r.chg = r.pct = null; }
+    else { r.chg = x.close - x.prevClose; r.pct = x.prevClose ? (x.close / x.prevClose - 1) * 100 : null; } }
   if (per !== 'd' && S.length) {
     const pts = S.slice(); if (live && (!last || lday > last[0])) pts.push([lday, L.price]); else if (live) pts[pts.length - 1] = [lday, L.price];
     const tgt = back(r.day, per); let i = pts.findLastIndex(p => p[0] <= tgt); if (i < 0) i = 0;
@@ -227,10 +236,10 @@ function render() {
   if (sortK) { const k = sortK; R.sort((a, b) => k === 'name' ? sortD * a.name.localeCompare(b.name, 'ko') : (a[k] ?? -Infinity) > (b[k] ?? -Infinity) ? sortD : (a[k] ?? -Infinity) < (b[k] ?? -Infinity) ? -sortD : 0); }
   $('rows').innerHTML = R.length ? R.map(r => {
     const iv = r.intraday ? r.intraday.map(p => p[1]) : null, prev = r.chg != null ? r.price - r.chg : null;
-    const daySub = r.live ? '' : `<small class="sub">${esc(r.day.slice(5).replace('-', '/'))} 종가</small>`;
+    const daySub = r.halt ? `<small class="sub halt">거래정지</small><small class="sub">${esc(r.day.slice(5).replace('-', '/'))} 종가</small>` : r.live ? (r.final || kstNow().inSession ? '' : '<small class="sub">잠정</small>') : `<small class="sub">${esc(r.day.slice(5).replace('-', '/'))} 종가</small>`;
     return `<tr><td class="nm" data-c="name"><a href="./#${esc(r.code)}">${esc(r.name)}</a><small>${esc(r.code)}</small></td>` +
-      `<td class="px" data-c="price">${fmt(r.price)}${P ? `<small class="sub show-m ${cls(r.pct)}">오늘 ${pct(r.pct)}</small>` : ''}${daySub}</td><td data-c="chg" class="hide-m ${cls(r.chg)}">${won(r.chg)}</td><td data-c="pct" class="${P ? 'hide-m ' : ''}${cls(r.pct)}"><b>${pct(r.pct)}</b></td>` +
-      `<td data-c="dsp" class="sp${P ? ' hide-m' : ''}">${iv ? spark(iv, prev, r.code, 'd') : '<small class="sub">장중 기록 없음</small>'}</td>` +
+      `<td class="px" data-c="price">${fmt(r.price)}${P && !r.halt ? `<small class="sub show-m ${cls(r.pct)}">오늘 ${pct(r.pct)}</small>` : ''}${daySub}</td><td data-c="chg" class="hide-m ${cls(r.chg)}">${won(r.chg)}</td><td data-c="pct" class="${P ? 'hide-m ' : ''}${cls(r.pct)}"><b>${pct(r.pct)}</b></td>` +
+      `<td data-c="dsp" class="sp${P ? ' hide-m' : ''}">${iv ? spark(iv, prev, r.code, 'd') : `<small class="sub">${r.halt ? '거래정지' : '장중 기록 없음'}</small>`}</td>` +
       (P ? (r.base ? `<td data-c="ppct" class="grp ${cls(r.ppct)}"><b>${pct(r.ppct)}</b><small class="sub">${esc(r.base[0].slice(5).replace('-', '/'))} ${fmt(r.base[1])}부터</small></td>` +
         `<td data-c="pchg" class="hide-m ${cls(r.pchg)}">${won(r.pchg)}</td><td data-c="hi" class="hide-m">${fmt(r.hi)}<small class="sub">${fmt(r.lo)}</small></td><td data-c="psp" class="sp">${spark(r.seg.map(p => p[1]), null, r.code, per)}</td>`
         : '<td class="grp" colspan="4"><small class="sub">가격 기록이 없어요</small></td>') : '') + '</tr>';
@@ -241,11 +250,19 @@ function render() {
   if (R.length && P) s += ` · ${pl} 평균 <b class="${cls(avg(R.map(r => r.ppct)))}">${pct(avg(R.map(r => r.ppct)))}</b>`;
   $('sum').innerHTML = s;
   const asOf = LIST.reduce((m, x) => x.asOf > m ? x.asOf : m, '');
-  let meta = `종가 기준 ${esc(asOf)}`;
+  const md = d => d ? d.slice(5).replace('-', '/') : '';
+  let meta = `${esc(md(asOf))} 종가 기준`;
+  // '장중'은 실제 시계가 정규장 시간(평일 09:00~15:30)이고, 시세가 최근 20분 안에 들어왔을 때만 붙여요
+  const {khm, kday, inSession} = kstNow();
   if (LIVE && R.some(r => r.live)) {
-    const [d, t] = (LIVE.updatedAt || '').split(' '), open = Object.values(LIVE.stocks || {}).some(v => v.status === 'OPEN');
-    meta = `<span class="live">${open ? '장중' : '장 마감'} 시세 ${esc(d.slice(5).replace('-', '/'))} ${esc(t)} 기준</span> · ${open ? '약 5분마다 새로 가져와요' : '다음 장이 열리면 다시 5분마다 새로 가져와요'}`;
+    const [d, t] = (LIVE.updatedAt || '').split(' ');
+    const ageMin = d ? (Date.parse(kday + 'T' + khm + ':00Z') - Date.parse(d + 'T' + t + ':00Z')) / 60e3 : 1e9;
+    if (inSession && d === kday && ageMin <= 20) meta = `<span class="live">장중 시세 ${esc(md(d))} ${esc(t)} 기준</span> · 5분마다 새로 가져와요`;
+    else if (inSession && d === kday) meta = `<span class="live">장중 시세 ${esc(md(d))} ${esc(t)} 기준</span> · <b class="dn">시세 업데이트가 늦어지고 있어요</b> (GitHub 자동 실행 지연)`;
+    else meta = `${esc(md(d))} 장 마감 가격` + (R.some(r => r.live && !r.final) ? ' · <b>잠정</b> 표시 종목은 정식 종가가 오후 6시쯤 반영돼요' : ' (거래소 종가)');
   }
+  const nh = R.filter(r => r.halt).length;
+  if (nh) meta += ` · 거래정지 ${nh}종목은 등락 계산에서 뺐어요`;
   $('asof').innerHTML = meta;
 }
 
@@ -292,7 +309,7 @@ function drawBig() {
   if (bigPer === 'd') { pts = r.intraday || []; ref = r.chg != null ? r.price - r.chg : null; refLbl = '전일 종가'; }
   else { pts = (r.seg || []).map(p => [p[0].slice(5).replace('-', '/'), p[1]]); ref = r.base ? r.base[1] : null; refLbl = '시작'; }
   const vals = pts.map(p => p[1]), C = $('bigC');
-  if (vals.length < 2) { $('bigS').innerHTML = ''; C.innerHTML = `<p class="empty">${bigPer === 'd' ? '오늘 장중 기록이 아직 없어요. 장이 열리면 5분마다 쌓여요.' : '가격 기록이 없어요.'}</p>`; return; }
+  if (vals.length < 2) { $('bigS').innerHTML = ''; C.innerHTML = `<p class="empty">${bigPer === 'd' ? (r.halt ? '거래정지 중이라 오늘 거래가 없어요.' : '오늘 장중 기록이 아직 없어요. 장이 열리면 5분마다 쌓여요.') : '가격 기록이 없어요.'}</p>`; return; }
   const last = vals[vals.length - 1], hi = Math.max(...vals), lo = Math.min(...vals), d = ref != null ? last - ref : null;
   $('bigS').innerHTML = `<span>${refLbl}<b>${fmt(ref)}</b></span><span>${bigPer === 'd' ? '지금' : '마지막'}<b>${fmt(last)}</b></span><span>최고<b class="up">${fmt(hi)}</b></span><span>최저<b class="dn">${fmt(lo)}</b></span>` +
     (d != null ? `<span>변동<b class="${cls(d)}">${won(d)} (${pct(d / ref * 100)})</b></span>` : '');
