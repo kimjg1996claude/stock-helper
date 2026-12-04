@@ -28,6 +28,10 @@ for code in codes:
                 "halt": data.get("halt")})
     print("ok", code, data["name"])
 json.dump(lst, open(out / "data" / "list.json", "w"), ensure_ascii=False)
+# 주도주와 비교: 관심종목을 업종별로 묶고 업종마다 주도주를 정해요. 새 종목이 들어오면 여기서 자동으로 다시 묶여요.
+try:
+    if codes: run(here / "fetch_leaders.py", out / "data")  # --rebuild(화면만 다시 만들기) 때는 건너뛰어요
+except Exception as e: print("skip leaders (주도주 비교 실패, 리포트는 그대로 올라가요)", e)
 # 가격 비교 페이지(compare.html)용: 종목마다 최근 약 4달 치 종가만 모은 작은 파일
 prices = {}
 for x in lst:
@@ -41,7 +45,17 @@ const LIST = await (await fetch('data/list.json')).json();
 const want = (location.hash || '').slice(1), cur = LIST.find(x => x.code === want) || LIST[0];
 const sel = document.getElementById('pick');
 // 이름은 글자 그대로 넣어요 (HTML로 해석하지 않아서 KT&G 같은 특수문자도 그대로 보여요)
-sel.replaceChildren(...LIST.map(x => new Option(`${x.name} (${x.code})${x.halt ? ' · 거래정지' : ''}`, x.code)));
+const opt = x => new Option(`${x.name} (${x.code})${x.halt ? ' · 거래정지' : ''}`, x.code);
+// 주도주 비교에서 묶은 업종별로 나눠 보여줘요 (sectors.json 이 없으면 예전처럼 한 줄로)
+const SEC = await fetch('data/sectors.json').then(r => r.ok ? r.json() : null).catch(() => null);
+if (SEC && SEC.sectors && SEC.sectors.length) {
+  const by = new Map(LIST.map(x => [x.code, x])), used = new Set();
+  const gs = SEC.sectors.map(s => { const g = document.createElement('optgroup'); g.label = `${s.industry} (${s.members.length})`;
+    s.members.forEach(m => { const x = by.get(m.code); if (x && !used.has(x.code)) { used.add(x.code); const o = opt(x); if (m.code === s.leader && s.members.length > 1) o.text += ' · 주도주'; g.append(o); } }); return g; }).filter(g => g.children.length);
+  const rest = LIST.filter(x => !used.has(x.code));
+  if (rest.length) { const g = document.createElement('optgroup'); g.label = '업종 정보 없음'; g.append(...rest.map(opt)); gs.push(g); }
+  sel.replaceChildren(...gs);
+} else sel.replaceChildren(...LIST.map(opt));
 sel.value = cur.code; document.getElementById('pickrow').hidden = false;
 const LATEST = LIST.reduce((m, x) => x.asOf > m ? x.asOf : m, '');
 document.getElementById('pickinfo').textContent = `관심종목 ${LIST.length}개 · ${cur.asOf} 종가 기준` + (cur.halt ? ' (거래정지 중)' : cur.asOf < LATEST ? ` (다른 종목은 ${LATEST})` : '');

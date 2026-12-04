@@ -114,6 +114,17 @@ ul.list small{display:block;color:var(--mute);font-size:13px;margin-top:2px}
 .bt{font-size:13px;line-height:1.45;margin-top:3px;grid-column:1/-1}
 .eff{font-weight:700}
 #pcstats[hidden]{display:none}
+.ldmem{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 14px}
+.ldmem a{font-size:14px;padding:5px 12px;border-radius:16px;border:1px solid var(--rule);background:var(--panel);color:var(--ink);text-decoration:none}
+.ldmem a.lead{border-color:var(--ma1);font-weight:700}
+.ldmem a.lead::before{content:"주도주 ";color:var(--ma1);font-size:12px}
+.ldmem a[aria-current]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.ldmem a[aria-current].lead::before{color:var(--bg)}
+.ldh{font-size:17px;margin:22px 0 4px}
+.ldt th:nth-child(2),.ldt td:nth-child(2){font-weight:700}
+.ldt tr.grp td{font-weight:700;color:var(--ink);text-align:left;border-bottom:1px solid var(--ink);padding-top:16px;background:none}
+.ldt td.w{text-align:left;font-size:13px}
+.ldt td small{display:block;color:var(--mute);font-size:12px;font-weight:400}
 .pct tr.me td{font-weight:700;background:color-mix(in srgb,var(--line) 10%,transparent)}
 .pct tr.med td{color:var(--mute);border-top:1px solid var(--ink)}
 .pct th[data-k]{cursor:pointer}
@@ -302,6 +313,18 @@ dialog.addd .row .ghost{background:transparent;color:var(--ink);border-color:var
     <div class="stats" id="pcstats" hidden></div>
     <div class="scroll" style="margin-top:14px"><table id="peers" class="pct"></table></div>
     <p class="meta" id="pcnote" hidden></p>
+  </section>
+  <section class="vsec" id="leader">
+    <h2 id="ldhead">주도주와 비교</h2>
+    <p class="sub" id="ldsub"></p>
+    <div class="ldmem" id="ldmem"></div>
+    <p class="callout" id="ldsum"></p>
+    <h3 class="ldh">주가 흐름</h3>
+    <div class="chips" id="ldper"></div>
+    <div class="fig" id="ldchart" style="height:clamp(240px,32vw,320px)" role="img" aria-label="이 종목과 주도주의 주가 흐름 비교"></div>
+    <div class="key" id="ldkey"></div>
+    <div class="scroll" style="margin-top:16px"><table id="ldtab" class="ldt"></table></div>
+    <p class="meta" id="ldnote" style="margin-top:10px"></p>
   </section>
   <section class="vsec" id="buffett">
     <h2 id="bfhead">버핏식 체크리스트</h2>
@@ -1127,6 +1150,128 @@ if (D.peerCmp && D.peerCmp.rows && (D.peerCmp.rows.length > 1 || D.peerCmp.scope
   $('peers').innerHTML = `<thead><tr><th>회사</th><th>PER</th><th>추정 PER</th><th>PBR</th><th>배당수익률</th></tr></thead><tbody>` +
     [meRow, ...(D.peers || [])].map((r, i) => `<tr${i===0?' style="font-weight:700"':''}><td>${esc(r.name)}</td><td>${esc(r.per)}</td><td>${esc(r.cnsPer)}</td><td>${esc(r.pbr)}</td><td>${esc(r.div)}</td></tr>`).join('') + '</tbody>';
   if (!(D.peers || []).length) $('pcsub').textContent = '네이버 증권에 이 종목과 함께 묶인 비교 회사가 없어서, 이 종목 숫자만 보여줘요.';
+}
+
+// 주도주와 비교: 관심종목을 업종별로 묶어 정한 주도주(또는 업종 1·2위)와 1대1로 견줘요
+if (D.leader && D.leader.me && D.leader.other) {
+  const LD = D.leader, ME = LD.me, OT = LD.other, K = LD.kind;
+  const lead = K === 'watch' || K === 'common' || K === 'market1';  // 상대가 주도주인지 (아니면 이 종목이 주도주)
+  const OL = lead ? '주도주' : '비교 회사';
+  // 받침에 따라 조사를 골라요: jp('삼성전자', '과', '와') → '와'
+  const jp = (w, a, b) => { const c = String(w).trim().slice(-1), k = c.charCodeAt(0);
+    return (k >= 0xAC00 && k <= 0xD7A3 ? (k - 0xAC00) % 28 : /[013678LMNR]$/i.test(c)) ? a : b; };
+  const capT = c => c == null ? '–' : c >= 10000 ? `${(c / 10000).toFixed(c >= 100000 ? 0 : 1)}조` : `${fmt(c)}억`;
+  const ind = esc(LD.industry), on = esc(ME.name), onm = esc(OT.name), top1 = (LD.industryTop || [])[0];
+  $('ldhead').textContent = `${lead ? '주도주와 비교' : '이 종목이 주도주예요'}: ${OT.name}${jp(OT.name, '과', '와')} 견줘 보기`;
+  const nW = (LD.members || []).length, B = `<b>${onm}</b>`;
+  const why = {
+    watch: `관심종목 가운데 <b>${ind}</b> 업종 회사가 ${nW}개 있어요. 그중 시가총액이 가장 큰 ${B}${jp(OT.name, '을', '를')} 주도주로 정했어요.`,
+    common: `이 종목은 우선주라서, 같은 회사 보통주이자 관심종목 <b>${ind}</b> 업종의 주도주인 ${B}${jp(OT.name, '과', '와')} 비교해요. 실적은 같은 회사라 똑같아서 <b>주가 흐름과 수급</b>만 견줘요.`,
+    watch2: `관심종목 가운데 <b>${ind}</b> 업종 회사가 ${nW}개 있고, 시가총액이 가장 큰 이 종목이 <b>주도주</b>예요. 관심종목 안 2위인 ${B}${jp(OT.name, '과', '와')} 비교해요.`,
+    market1: `관심종목에 <b>${ind}</b> 업종 회사가 이 종목뿐이라, 업종 전체에서 시가총액 1위인 ${B}${jp(OT.name, '을', '를')} 주도주로 보고 비교해요. 관심종목에 같은 업종 회사를 추가하면 다음 업데이트 때 관심종목 안에서 주도주를 다시 정해요.`,
+    market2: `이 종목이 <b>${ind}</b> 업종 시가총액 1위(주도주)예요. 관심종목에 같은 업종 회사가 없어서 업종 2위인 ${B}${jp(OT.name, '과', '와')} 비교해요.`,
+  }[K] || '';
+  const co = c => c.slice(0, 5) + '0';
+  $('ldsub').innerHTML = why +
+    (top1 && (K === 'watch' || K === 'watch2') && ![OT.code, ME.code].map(co).includes(top1.code)
+      ? ` 참고로 업종 전체 1위는 ${esc(top1.name)}(시가총액 ${capT(top1.cap)})예요.` : '') +
+    ((OT.pref || ME.pref) && K !== 'common' ? ' <b>우선주</b>가 끼어 있으면 PER·PBR은 회사 전체 실적을 우선주 가격에 맞춘 값이라 싸 보일 수 있어요.' : '');
+  // 같은 업종으로 묶인 관심종목 (누르면 그 종목 리포트로 가요)
+  $('ldmem').innerHTML = nW > 1 ? `<span class="meta" style="align-self:center">관심종목 속 ${ind} 업종</span>` + LD.members.map(m => `<a href="#${esc(m.code)}"${m.code === LD.leader ? ' class="lead"' : ''}${m.code === ME.code ? ' aria-current="true"' : ''}>${esc(m.name)}</a>`).join('') : '';
+
+  // 비교 표: 항목, 이 종목, 상대, 판단
+  const f1 = (v, nd = 1) => v == null ? '–' : (+v).toFixed(nd);
+  const sp = v => v == null ? '–' : `${v > 0 ? '+' : ''}${(+v).toFixed(1)}%`;
+  const eok = v => v == null ? '–' : `${v > 0 ? '+' : ''}${fmt(v)}억`;
+  const F = ME.flow || {}, G = OT.flow || {};
+  const hchg = x => x && x.hold != null && x.hold60 != null ? x.hold - x.hold60 : null;
+  // dir: 1 = 클수록 좋음, -1 = 작을수록 좋음, 0 = 판단 안 함. pos: 0 이하면 판단 안 함(적자 PER 등)
+  const G1 = (t, rows) => ({t, rows});
+  const R = (t, a, b, show, dir, opt = {}) => ({t, a, b, show, dir, ...opt});
+  const groups = [
+    G1('주가 흐름', [R('1달 수익률', ME.returns['1M'], OT.returns['1M'], sp, 1), R('3달 수익률', ME.returns['3M'], OT.returns['3M'], sp, 1),
+                    R('6달 수익률', ME.returns['6M'], OT.returns['6M'], sp, 1), R('1년 수익률', ME.returns['1Y'], OT.returns['1Y'], sp, 1)]),
+    G1('가치 (싸고 비싼 정도)', [R('시가총액', ME.cap, OT.cap, capT, 0), R('PER(연간)', ME.per, OT.per, v => v == null ? '–' : f1(v) + '배', -1, {pos: true, na: [ME.loss, OT.loss]}),
+                    R('PBR', ME.pbr, OT.pbr, v => v == null ? '–' : f1(v, 2) + '배', -1, {pos: true}), R('적정가 차이', ME.up, OT.up, v => v == null ? '–' : `${v > 0 ? '+' : ''}${(+v).toFixed(0)}%`, 1, {hint: '+면 적정주가보다 싸요'}),
+                    R('배당(연간)', ME.div, OT.div, v => v == null ? '–' : f1(v) + '%', 1)]),
+    G1(`수익성 (${ME.year === OT.year ? (ME.year || '') + '년 ' : ''}연간 실적)`, [R('영업이익률', ME.opm, OT.opm, v => v == null ? '–' : f1(v) + '%', 1), R('ROE', ME.roeY, OT.roeY, v => v == null ? '–' : f1(v) + '%', 1, {hint: '자기 돈으로 1년에 버는 비율'}),
+                    R('영업이익 증가', ME.opG, OT.opG, sp, 1, {hint: '전년 대비'}), R('매출 증가', ME.salesG, OT.salesG, sp, 1, {hint: '전년 대비'}),
+                    R('부채비율', ME.debt, OT.debt, v => v == null ? '–' : f1(v, 0) + '%', -1, {hint: '금융회사는 원래 높아요'})]),
+    G1('수급 (누가 사나)', [R('외국인 순매수 20일', F.f20, G.f20, eok, 0), R('기관 순매수 20일', F.i20, G.i20, eok, 0),
+                    R('외국인+기관, 시총 대비', F.pct20, G.pct20, v => v == null ? '–' : `${v > 0 ? '+' : ''}${(+v).toFixed(2)}%`, 1, {hint: '최근 20일, 회사 크기 차이를 뺀 값'}),
+                    R('외국인 지분율', F.hold, G.hold, v => v == null ? '–' : f1(v, 1) + '%', 0), R('외국인 지분율 변화', hchg(F), hchg(G), v => v == null ? '–' : `${v > 0 ? '+' : ''}${(+v).toFixed(2)}%p`, 1, {hint: '최근 약 3달'})]),
+  ];
+  if (K === 'common') groups.splice(1, 2);  // 우선주 ↔ 보통주는 실적이 같아서 가치·수익성 비교가 의미 없어요
+  const score = {me: 0, ot: 0}, wins = {};
+  const verdict = r => {
+    const {a, b, dir} = r; if (!dir || a == null || b == null) return '';
+    if (r.pos && (a <= 0 || b <= 0)) return '';
+    const d = Math.abs(a - b), base = Math.max(Math.abs(a), Math.abs(b), 1e-9);
+    if (d / base < .05 || d < (r.show === sp ? 1 : 0.05)) return '<span class="meta">비슷해요</span>';
+    const meWin = dir > 0 ? a > b : a < b; return meWin ? 'me' : 'ot';
+  };
+  $('ldtab').innerHTML = `<thead><tr><th>항목</th><th>${on}<small style="display:block;font-weight:400">이 종목</small></th><th>${onm}<small style="display:block;font-weight:400">${OL}</small></th><th style="text-align:left">앞선 쪽</th></tr></thead><tbody>` +
+    groups.map(g => `<tr class="grp"><td colspan="4">${esc(g.t)}</td></tr>` + g.rows.map(r => {
+      const v = verdict(r);
+      if (v === 'me' || v === 'ot') { score[v]++; (wins[g.t] = wins[g.t] || {me: 0, ot: 0})[v]++; }
+      const cell = (x, loss) => x == null && loss ? '적자' : r.show(x);
+      return `<tr><td>${esc(r.t)}${r.hint ? `<small>${esc(r.hint)}</small>` : ''}</td><td class="${v === 'me' ? 'good' : ''}">${cell(r.a, r.na && r.na[0])}</td><td class="${v === 'ot' ? 'good' : ''}">${cell(r.b, r.na && r.na[1])}</td>` +
+        `<td class="w">${v === 'me' ? '<b class="good">이 종목</b>' : v === 'ot' ? `<b>${OL}</b>` : v}</td></tr>`;
+    }).join('')).join('') + '</tbody>';
+
+  // 한 줄 요약: 3달 상대 강도 + 항목별 우세
+  const r3 = ME.returns['3M'], o3 = OT.returns['3M'];
+  const rel = r3 != null && o3 != null ? r3 - o3 : null;
+  const gw = Object.entries(wins).map(([t, w]) => ({t: t.replace(/ \(.*/, ''), w}));
+  const meG = gw.filter(x => x.w.me > x.w.ot).map(x => x.t), otG = gw.filter(x => x.w.ot > x.w.me).map(x => x.t);
+  $('ldsum').innerHTML = (rel == null ? '' : Math.abs(rel) < 2
+      ? `최근 3달 주가는 ${OL}${jp(OL, '과', '와')} <b>비슷하게</b> 움직였어요 (이 종목 ${sp(r3)}, ${OL} ${sp(o3)}). `
+      : `최근 3달 이 종목은 ${sp(r3)}, ${OL}${jp(OL, '은', '는')} ${sp(o3)}로, 이 종목이 <b class="${rel > 0 ? 'good' : 'bad'}">${Math.abs(rel).toFixed(0)}%p ${rel > 0 ? '더 강했어요' : '약했어요'}</b>. `) +
+    (meG.length || otG.length ? `항목별로는 ${meG.length ? `<b class="good">${meG.join('·')}</b>에서 이 종목이` : ''}${meG.length && otG.length ? ', ' : ''}${otG.length ? `<b>${otG.join('·')}</b>에서 ${OL}${jp(OL, '이', '가')}` : ''} 앞서요 (초록 칸이 더 나은 쪽, 이 종목 ${score.me}개 · ${OL} ${score.ot}개).` : '');
+
+  // 주가 흐름 차트: 두 종목을 기간 첫날 = 100 으로 맞춰서 그려요
+  const om = new Map(OT.series), common = ME.series.filter(p => om.has(p[0]));
+  const PER = [['1달', 21], ['3달', 63], ['6달', 126], ['1년', 9999]];
+  let per = 63;
+  $('ldper').innerHTML = PER.map(([t, n]) => `<button type="button" data-n="${n}" aria-pressed="${n === per}">${t}</button>`).join('');
+  $('ldkey').innerHTML = `<span><i style="background:var(--line)"></i>${on} (이 종목)</span><span><i style="background:var(--ma1)"></i>${onm} (${OL})</span><span>기간 첫날 = 100</span>`;
+  const box5 = $('ldchart');
+  const drawL = () => {
+    const W = box5.clientWidth, Hh = box5.clientHeight; if (!W || common.length < 5) { if (common.length < 5) box5.innerHTML = '<p class="meta">함께 거래된 날이 너무 적어서 차트를 그릴 수 없어요.</p>'; return; }
+    const P = common.slice(-Math.min(per + 1, common.length));
+    const a0 = P[0][1], b0 = om.get(P[0][0]);
+    const A1 = P.map(p => p[1] / a0 * 100), B1 = P.map(p => om.get(p[0]) / b0 * 100);
+    const small = W < 520, m = {l: 8, r: small ? 64 : 92, t: 14, b: 26};
+    let lo = Math.min(...A1, ...B1), hi = Math.max(...A1, ...B1); const pad = (hi - lo) * .08 || 2; lo -= pad; hi += pad;
+    const X = i => m.l + (W - m.l - m.r) * i / (P.length - 1), Y = v => m.t + (Hh - m.t - m.b) * (1 - (v - lo) / (hi - lo));
+    const step = [5, 10, 20, 25, 50, 100].find(s => (hi - lo) / s <= 6) || 200;
+    let g = '';
+    for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) g += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--rule)"${v === 100 ? ' stroke-dasharray="4 3" style="stroke:var(--mute)"' : ''}/><text x="${W - m.r + 6}" y="${Y(v) + 4}">${v}</text>`;
+    let months = '', prev = '';
+    const daily = P.length <= 30;
+    P.forEach((p, i) => { const k = daily ? p[0].slice(8) : p[0].slice(5, 7); if (k !== prev) { prev = k; if (i > 2 && (!daily || i % 5 === 0)) months += `<text x="${X(i)}" y="${Hh - 6}" text-anchor="middle">${daily ? `${+p[0].slice(5, 7)}/${+p[0].slice(8)}` : p[0].slice(5, 7) === '01' ? p[0].slice(2, 4) + '.1' : +p[0].slice(5, 7) + '월'}</text>`; } });
+    const end = (arr, col, nm) => { const v = arr[arr.length - 1]; return {y: Y(v), v, col, nm}; };
+    const ea = end(A1, 'var(--line)'), eb = end(B1, 'var(--ma1)');
+    if (Math.abs(ea.y - eb.y) < 16) { const mid = (ea.y + eb.y) / 2, up = ea.y < eb.y ? ea : eb, dn = up === ea ? eb : ea; up.y = mid - 8; dn.y = mid + 8; }
+    const lab = e => `<text x="${W - m.r + 6}" y="${e.y + 4}" style="fill:${e.col};font-weight:700">${e.v >= 100 ? '+' : ''}${(e.v - 100).toFixed(1)}%</text>`;
+    box5.innerHTML = `<svg viewBox="0 0 ${W} ${Hh}">${g}<line x1="${m.l}" x2="${W - m.r}" y1="${Hh - m.b}" y2="${Hh - m.b}" stroke="var(--mute)"/>${months}
+      <path d="M${B1.map((v, i) => `${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(' L')}" fill="none" stroke="var(--ma1)" stroke-width="2"/>
+      <path d="M${A1.map((v, i) => `${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(' L')}" fill="none" stroke="var(--line)" stroke-width="2.4"/>
+      <rect x="${W - m.r + 2}" y="0" width="${m.r}" height="${Hh - m.b}" fill="var(--bg)"/>${g.replace(/<line[^>]*>/g, '')}${lab(ea)}${lab(eb)}</svg>`;
+  };
+  $('ldper').onclick = e => { const b = e.target.closest('button'); if (!b) return; per = +b.dataset.n; $('ldper').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); drawL(); };
+  new ResizeObserver(drawL).observe(box5);
+  $('ldnote').innerHTML = `주도주는 매일 업데이트 때 <b>관심종목 안에서</b> 네이버 증권 업종이 같은 회사끼리 묶고, 그중 시가총액이 가장 큰 회사로 정해요(우선주는 보통주 시가총액으로 따져요). ` +
+    `관심종목에 새 종목을 넣으면 같은 업종이 있으면 그 묶음에 들어가고, 없으면 새 업종 묶음이 생겨요. 관심종목에 같은 업종 회사가 없으면 업종 전체 1위(이 종목이 1위면 2위)와 비교해요. ` +
+    `PER·배당은 확정 연간 실적, ROE(가치 줄)는 최근 3년 평균, 적정가 차이는 위 '보수적' 적정주가 기준이에요. 수급 금액은 그날 종가로 어림한 값이에요.` +
+    (OT.asOf && OT.asOf !== ME.asOf ? ` ${OL} 자료는 ${esc(OT.asOf)} 기준이에요.` : '');
+} else if (D.leader) {  // 업종에 다른 상장사가 없어요 (예: 담배 업종의 KT&G)
+  $('ldhead').textContent = '주도주와 비교: 같은 업종 회사가 없어요';
+  $('ldsub').innerHTML = `네이버 증권이 <b>${esc(D.leader.industry)}</b> 업종으로 묶은 상장사가 이 종목뿐이라 비교할 주도주가 없어요. 위 '같은 업종과 비교'에서 시장 전체와 견준 숫자를 보세요.`;
+  ['ldmem', 'ldsum', 'ldchart', 'ldkey', 'ldtab', 'ldnote', 'ldper'].forEach(id => $(id).hidden = true);
+  document.querySelector('#leader .ldh').hidden = true;
+} else {
+  $('leader').hidden = true;
 }
 
 // dividends
