@@ -26,6 +26,13 @@ h2{font-size:20px;letter-spacing:-.01em;margin:0 0 4px}
 .fig{position:relative;height:clamp(300px,42vw,420px);margin-top:12px}
 .fig>svg{position:absolute;inset:0;width:100%;height:100%}
 svg text{font:13px "IBM Plex Sans KR",sans-serif;fill:var(--mute);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+#chart{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;cursor:crosshair}
+.cxtip{position:absolute;pointer-events:none;background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:8px 10px;font-size:13px;line-height:1.5;min-width:150px;box-shadow:0 4px 14px rgba(0,0,0,.25);font-variant-numeric:tabular-nums;z-index:2}
+.cxtip .hd{font-weight:700;color:var(--ink);margin-bottom:4px}
+.cxtip div.r{display:flex;justify-content:space-between;gap:14px;color:var(--mute)}
+.cxtip div.r b{color:var(--ink);font-weight:500}
+.cxtip div.r b.up{color:var(--up)}.cxtip div.r b.dn{color:var(--dn)}
+.cxtip hr{border:0;border-top:1px solid var(--rule);margin:4px 0}
 .key{display:flex;flex-wrap:wrap;gap:16px;font-size:14px;color:var(--mute);margin-top:6px}
 .key i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:6px}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr));gap:0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);margin-top:20px}
@@ -425,6 +432,7 @@ dialog.addd .row .ghost{background:transparent;color:var(--ink);border-color:var
   <h2>최근 1년 주가</h2>
   <div class="fig" id="chart" role="img" aria-label="최근 1년 종가와 이동평균, 거래량"></div>
   <div class="key"><span><i style="background:var(--line)"></i>종가</span><span><i style="background:var(--ma1)"></i>20일 이동평균</span><span><i style="background:var(--ma2)"></i>60일 이동평균</span><span><i style="background:var(--vol);height:8px"></i>거래량</span></div>
+  <p class="meta" id="cxhint" style="margin:4px 0 0">PC는 차트 위에 마우스를 올리면, 휴대폰은 차트를 길게 누른 채 옆으로 움직이면 그날의 주가와 거래량이 자세히 보여요.</p>
   <div class="stats" id="stats"></div>
   </section>
   <section class="vsec" id="flowsec">
@@ -734,10 +742,78 @@ const draw = () => {
     <circle cx="${px}" cy="${py}" r="4" fill="var(--line)"/>
     <text x="${px + dx}" y="${py + 4}" text-anchor="${anchor}" style="fill:var(--ink)">고점 ${fmt(peak.c)}원 (${peak.d.slice(5).replace('-','.')})</text>
     <circle cx="${X(li)}" cy="${Y(close)}" r="4.5" fill="var(--line)" stroke="var(--bg)" stroke-width="2"/>
-    <text x="${X(li) - 8}" y="${Y(close) + 20}" text-anchor="end" style="fill:var(--ink);font-weight:700">${fmt(close)}</text></svg>`;
+    <text x="${X(li) - 8}" y="${Y(close) + 20}" text-anchor="end" style="fill:var(--ink);font-weight:700">${fmt(close)}</text>
+    <g id="cx" visibility="hidden" style="pointer-events:none"><line id="cxv" y1="${m.t}" y2="${vb}" stroke="var(--ink)" stroke-opacity=".55" stroke-dasharray="3 3"/><line id="cxh" x1="${x0}" x2="${x1}" stroke="var(--ink)" stroke-opacity=".35" stroke-dasharray="3 3"/>
+      <rect id="cxvb" fill="var(--ink)" fill-opacity=".6"/><circle id="cxd" r="5" fill="var(--line)" stroke="var(--bg)" stroke-width="2"/>
+      <rect id="cxlb" height="20" rx="3" fill="var(--ink)"/><text id="cxlt" x="${x1 + 6}" style="fill:var(--bg);stroke:none;font-weight:700"></text></g></svg>
+    <div class="cxtip" id="cxtip" hidden></div>`;
   box.innerHTML = s;
+  geo = {W, H, X, Y, x0, x1, vb, volH, vMax, bw};
+  if (hov >= 0) paintCx();
 };
-let s; const ro = new ResizeObserver(draw); ro.observe(box);
+let s, geo, hov = -1;
+// 십자선: 날짜를 짚으면 그날 시가·고가·저가·종가, 전일 대비, 이동평균, 거래량을 보여줘요
+const cxTip = i => {
+  const p = S[i], q = S[i - 1], wd = '일월화수목금토'[new Date(p.d + 'T00:00:00').getDay()];
+  const dd = q ? p.c - q.c : null, dp = q ? dd / q.c * 100 : null;
+  const v20 = S.slice(Math.max(0, i - 19), i + 1).map(x => x.v), va = v20.reduce((a, b) => a + b, 0) / v20.length;
+  const r = (k, v, c = '') => `<div class="r"><span>${k}</span><b class="${c}">${v}</b></div>`;
+  const ma = (k, v) => v ? r(k, `${fmt(v)} <small style="color:var(--mute)">(${pct((p.c / v - 1) * 100)})</small>`) : '';
+  return `<div class="hd">${p.d.replace(/-/g, '.')} (${wd})</div>` +
+    r('종가', fmt(p.c) + '원') +
+    (q ? r('전일 대비', `${dd > 0 ? '▲' : dd < 0 ? '▼' : ''} ${fmt(Math.abs(dd))} (${pct(dp)})`, sign(dd)) : '') +
+    (p.o ? '<hr>' + r('시가', fmt(p.o)) + r('고가', fmt(p.h), 'up') + r('저가', fmt(p.l), 'dn') + (p.h > p.l ? r('하루 변동폭', ((p.h - p.l) / p.l * 100).toFixed(1) + '%') : '') : '') +
+    (p.m20 || p.m60 ? '<hr>' + ma('20일선', p.m20) + ma('60일선', p.m60) : '') +
+    '<hr>' + r('거래량', fmt(p.v) + '주') + (va > 0 ? r('20일 평균 대비', (p.v / va * 100).toFixed(0) + '%', p.v >= va * 2 ? 'up' : '') : '') +
+    (p.v && p.c ? r('거래대금(추정)', p.v * p.c >= 1e12 ? (p.v * p.c / 1e12).toFixed(2) + '조원' : fmt(p.v * p.c / 1e8) + '억원') : '');
+};
+const paintCx = () => {
+  const g = $('cx'), tip = $('cxtip');
+  if (!g || !geo) return;
+  if (hov < 0) { g.setAttribute('visibility', 'hidden'); tip.hidden = true; return; }
+  const {W, X, Y, x0, x1, vb, volH, vMax, bw} = geo, p = S[hov], x = X(hov), y = Y(p.c);
+  const at = (id, o) => { const el = $(id); for (const k in o) el.setAttribute(k, o[k]); };
+  at('cxv', {x1: x, x2: x}); at('cxh', {y1: y, y2: y}); at('cxd', {cx: x, cy: y});
+  const vh = volH * p.v / vMax, vw = Math.max(bw, 2); at('cxvb', {x: x - vw / 2, y: vb - vh, width: vw, height: vh});
+  const lt = $('cxlt'); lt.textContent = fmt(p.c); at('cxlt', {y: y + 4});
+  at('cxlb', {x: x1 + 2, y: y - 10, width: lt.getComputedTextLength() + 8});
+  g.setAttribute('visibility', 'visible');
+  tip.innerHTML = cxTip(hov); tip.hidden = false;
+  const bw2 = box.clientWidth, px = x * bw2 / W, tw = tip.offsetWidth;
+  const left = px > bw2 / 2 ? px - tw - 14 : px + 14;
+  tip.style.left = Math.max(0, Math.min(left, bw2 - tw)) + 'px'; tip.style.top = '4px';
+};
+const cxAt = clientX => {
+  if (!geo) return;
+  const bx = box.getBoundingClientRect(), xx = (clientX - bx.left) * geo.W / bx.width;
+  hov = Math.max(0, Math.min(S.length - 1, Math.round((xx - geo.x0) / (geo.x1 - geo.x0) * (S.length - 1)))); paintCx();
+};
+const cxOff = () => { hov = -1; paintCx(); };
+// PC: 마우스를 올리거나 누른 채 움직이면 보여요
+box.addEventListener('pointermove', e => { if (e.pointerType !== 'touch') cxAt(e.clientX); });
+box.addEventListener('pointerdown', e => { if (e.pointerType !== 'touch') cxAt(e.clientX); });
+box.addEventListener('pointerleave', e => { if (e.pointerType !== 'touch') cxOff(); });
+// 휴대폰: 길게 누르면 켜지고, 누른 채 움직이면 따라가요. 짧게 밀면 평소처럼 화면이 스크롤돼요.
+{
+  let timer = 0, on = false, moved = false, sx = 0, sy = 0;
+  box.addEventListener('touchstart', e => {
+    clearTimeout(timer);
+    if (e.touches.length > 1) return;
+    const t = e.touches[0]; sx = t.clientX; sy = t.clientY; moved = false;
+    timer = setTimeout(() => { on = true; cxAt(sx); if (navigator.vibrate) navigator.vibrate(8); }, 280);
+  }, {passive: true});
+  box.addEventListener('touchmove', e => {
+    const t = e.touches[0];
+    if (on) { if (e.cancelable) e.preventDefault(); cxAt(t.clientX); }
+    else if (Math.hypot(t.clientX - sx, t.clientY - sy) > 8) { moved = true; clearTimeout(timer); }
+  }, {passive: false});
+  box.addEventListener('touchend', () => { clearTimeout(timer); if (!on && !moved) cxOff(); on = false; });
+  box.addEventListener('touchcancel', () => { clearTimeout(timer); on = false; cxOff(); });
+  box.addEventListener('contextmenu', e => { if (on) e.preventDefault(); });
+  document.addEventListener('touchstart', e => { if (!box.contains(e.target)) cxOff(); }, {passive: true});
+}
+const ro = new ResizeObserver(draw); ro.observe(box);
+
 
 // stats
 const I = D.info, pos52 = (close - num(I.lowPriceOf52Weeks)) / (num(I.highPriceOf52Weeks) - num(I.lowPriceOf52Weeks)) * 100;
