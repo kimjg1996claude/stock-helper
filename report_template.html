@@ -225,6 +225,28 @@ dialog.addd input{font:inherit;font-size:17px;padding:8px 10px;border:1.5px soli
 dialog.addd .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 dialog.addd .row button,dialog.addd .row a{font:inherit;font-size:15px;font-weight:700;padding:0 16px;min-height:44px;border-radius:6px;border:1.5px solid var(--line);background:var(--line);color:var(--bg);cursor:pointer;display:inline-flex;align-items:center;text-decoration:none}
 dialog.addd .row .ghost{background:transparent;color:var(--ink);border-color:var(--rule);font-weight:500}
+/* 맨 위 요약: 신호등 카드 4장 + 작은 주가 차트, 아래는 세 묶음(가치 판단 · 매매 타이밍 · 회사 소식) */
+:root{--mid:light-dark(#9a6200,#f2b53a)}
+.glance{margin-top:22px;display:grid;gap:12px}
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.gcard{font:inherit;color:inherit;text-align:left;background:var(--panel);border:1px solid var(--rule);border-radius:14px;padding:16px 16px 14px;display:flex;flex-direction:column;gap:6px;cursor:pointer}
+.gcard:hover{border-color:var(--mute)}.gcard:focus-visible{outline:2px solid var(--line);outline-offset:2px}
+.gcard .q{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mute)}
+.gcard .q i{width:11px;height:11px;border-radius:50%;flex:none;background:var(--mute)}
+.gcard.good .q i{background:var(--good)}.gcard.mid .q i{background:var(--mid)}.gcard.bad .q i{background:var(--bad)}
+.gcard .q em{font-style:normal;font-weight:700;margin-left:auto;font-size:13px}
+.gcard.good .q em{color:var(--good)}.gcard.mid .q em{color:var(--mid)}.gcard.bad .q em{color:var(--bad)}
+.gcard b{font-size:22px;line-height:1.25;letter-spacing:-.01em}
+.gcard small{font-size:14px;color:var(--mute);line-height:1.45}
+.gchart{background:var(--panel);border:1px solid var(--rule);border-radius:14px;padding:14px 16px 10px}
+.ghead{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;align-items:baseline}
+.ghead b{font-size:16px}
+.gfig{position:relative;height:110px;margin-top:6px}.gfig>svg{position:absolute;inset:0;width:100%;height:100%}
+.gnote{margin:26px 0 0}
+.sgrp{margin-top:18px}.sgrp>section{scroll-margin-top:96px}
+.sgrp>h2.gh{font-size:15px;color:var(--mute);font-weight:700;margin:0;padding:10px 0 6px;border-bottom:2px solid var(--ink)}
+@media(max-width:900px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:420px){.gcard{padding:12px}.gcard b{font-size:19px}}
 </style>
 
 <div class="band"><div class="wrap">
@@ -240,43 +262,18 @@ dialog.addd .row .ghost{background:transparent;color:var(--ink);border-color:var
   </div>
   <p class="callout" id="prefnote" hidden style="margin-top:16px"></p>
   <p class="callout" id="haltnote" hidden style="margin-top:16px"></p>
+  <div class="glance" id="glance" hidden>
+    <div class="cards" id="gcards"></div>
+    <div class="gchart" id="gchart"><div class="ghead"><b id="gtitle"></b><span class="meta" id="gstats"></span></div><div class="gfig" id="gfig" role="img" aria-label="최근 1년 종가"></div></div>
+  </div>
+  <p class="meta gnote">자세히 보기 · 제목을 누르면 펼쳐져요</p>
+  <div class="sgrp" id="g-value">
+  <h2 class="gh">가치 판단</h2>
   <section class="vsec" id="score">
     <h2 id="schead">종합 점수</h2>
     <p class="sub">아래 섹션들의 결과를 다섯 가지 기준으로 0~5점씩 매겨 한눈에 모았어요. 점수가 높을수록 가치투자 관점에서 좋은 쪽이에요.</p>
     <div class="scgrid"><div class="schero" id="schero"></div><div id="scrows"></div></div>
     <p class="meta" id="scnote" style="margin-top:10px"></p>
-  </section>
-  <section class="vsec" id="mine">
-    <h2 id="mhead">내 보유 현황</h2>
-    <p class="sub">보유 주식수와 평균 매수가를 넣으면 손익을 계산해요. 입력한 내용은 <b style="color:var(--ink)">내 비밀번호로 암호화</b>해서 저장해요. GitHub에 올려 두면 휴대폰·다른 PC에서도 비밀번호만 넣으면 볼 수 있고, 비밀번호 없이는 아무도 내용을 못 봐요.</p>
-    <div id="mLock" hidden>
-      <p class="meta" id="mLockTxt" style="margin:0 0 10px"></p>
-      <div class="mform">
-        <label>비밀번호 <input id="mPw" type="password" autocomplete="current-password" placeholder="비밀번호"></label>
-        <label id="mPw2L" hidden>비밀번호 한 번 더 <input id="mPw2" type="password" autocomplete="new-password" placeholder="같은 비밀번호"></label>
-        <div class="mbtns"><button type="button" id="mOpen">열기</button><span class="meta" id="mLockMsg" role="status"></span></div>
-      </div>
-      <label class="meta mrem"><input type="checkbox" id="mRem"> 이 기기에서 비밀번호 기억하기 (내 휴대폰·내 PC에서만 켜세요)</label>
-    </div>
-    <div id="mBody" hidden>
-    <div class="mform">
-      <label>보유 주식수 <input id="mN" type="number" inputmode="numeric" min="0" step="1" placeholder="예: 100"></label>
-      <label>평균 매수가 (원) <input id="mAvg" type="number" inputmode="numeric" min="0" step="1" placeholder="예: 55000"></label>
-      <div class="mbtns"><button type="button" id="mSave">저장</button><button type="button" id="mClear">지우기</button><span class="meta" id="mMsg" role="status"></span></div>
-    </div>
-    <div class="val" id="mOut" hidden></div>
-    <p class="meta" id="mNote" style="margin-top:8px" hidden></p>
-    <div class="memo">
-      <h3 id="memHead">투자 메모</h3>
-      <p class="meta" style="margin:0">왜 샀는지(살 건지), 언제 팔지 적어 두세요. 보유 정보와 함께 내 비밀번호로 암호화돼요. 아직 안 산 종목에도 쓸 수 있어요.</p>
-      <label>산 이유 · 투자 아이디어 <textarea id="memWhy" rows="3" placeholder="예: 배당이 10년째 늘고 있고, 적정가보다 30% 싸서"></textarea></label>
-      <label>이럴 때 판다 <textarea id="memSell" rows="2" placeholder="예: 적정가 9만원 도달 / 배당 삭감 / 부채비율 100% 넘으면"></textarea></label>
-      <label>자유 메모 <textarea id="memNote" rows="3" placeholder="예: 3분기 실적 발표 때 영업이익률 다시 확인"></textarea></label>
-      <div class="mbtns"><button type="button" id="memSave">메모 저장</button><button type="button" id="memClear" class="mghost">메모 지우기</button><span class="meta" id="memMsg" role="status"></span></div>
-    </div>
-    <p class="callout" id="mSync" hidden style="margin-top:12px"></p>
-    <div class="mbtns" style="margin-top:10px"><button type="button" id="mUp" hidden>GitHub에 올리기 (다른 기기와 공유)</button><button type="button" id="mLockBtn" class="mghost">잠그기</button><button type="button" id="mAutoOff" class="mghost" hidden>자동 올리기 끄기</button></div>
-    </div>
   </section>
   <section class="vsec" id="value">
     <h2 id="vhead">기업가치로 본 적정주가와 현재가의 차이</h2>
@@ -342,30 +339,19 @@ dialog.addd .row .ghost{background:transparent;color:var(--ink);border-color:var
     </div>
     <p class="meta" id="bfnote" style="margin-top:10px"></p>
   </section>
-  <section class="vsec" id="div">
-    <h2 id="dhead">배당</h2>
-    <p class="sub" id="dsub"></p>
-    <div class="stats" id="dstats" style="margin-top:6px"></div>
-    <div class="dgrid">
-      <div>
-        <h2 style="font-size:17px">주당배당금 추이 (원)</h2>
-        <p class="sub">연간 기준이에요. 빗금은 증권사 추정치예요.</p>
-        <div class="dbars" id="dbars"></div><div class="dlab" id="dlab"></div>
-        <h2 style="font-size:17px;margin-top:22px">분기별 배당금 (원)</h2>
-        <div class="scroll"><table id="dq"></table></div>
+  <section class="vsec" id="metrics">
+      <h2>가치 지표와 증권가 전망</h2>
+      <p class="sub" id="valsub"></p>
+      <div class="val" id="val"></div>
+      <div id="flow5">
+      <h2 style="margin-top:28px">최근 5일 투자자별 순매수</h2>
+      <p class="sub">단위: 주. 빨강은 순매수, 파랑은 순매도예요.</p>
+      <div class="scroll"><table class="flow" id="flow"></table></div>
       </div>
-      <div>
-        <div class="panel">
-          <div class="ctl"><label>기준 배당금</label><div class="chips" id="dChips"></div></div>
-          <div class="ctl"><label for="ty">내가 원하는 배당수익률 <b id="tyV"></b></label><input type="range" id="ty" min="1" max="10" step="0.1" value="4"></div>
-        </div>
-        <small class="meta" style="display:block;margin-top:14px">이 배당수익률을 받으려면 살 수 있는 가격</small>
-        <div class="big" id="dfv"></div>
-        <p id="dgap" style="font-size:17px;margin:6px 0 10px"></p>
-        <p class="meta">배당주는 "받고 싶은 배당수익률"로 적정 매수가를 정하는 경우가 많아요. 예를 들어 4%를 원하면 배당금 ÷ 4%가 그 가격이에요. 배당성향(이익 중 배당으로 주는 비율)이 낮을수록 배당을 유지하거나 늘릴 여력이 커요.</p>
-      </div>
-    </div>
   </section>
+  </div>
+  <div class="sgrp" id="g-timing">
+  <h2 class="gh">매매 타이밍</h2>
   <section class="vsec" id="short">
     <h2 id="buyhead">매수 타이밍 점검</h2>
     <p class="sub">두 가지 방법으로 봤어요. <b style="color:var(--ink)">① 단기 신호</b>는 많이 떨어져 "눌린 자리"를 찾고, <b style="color:var(--ink)">② 추세 규칙</b>은 다시 오르기 시작한 걸 확인한 뒤 사요. 보는 관점이 반대라 결과가 엇갈릴 수 있어요. 둘 다 매수 추천이 아니라 지금 가격 위치를 보는 참고용이에요.</p>
@@ -441,25 +427,6 @@ dialog.addd .row .ghost{background:transparent;color:var(--ink);border-color:var
   <div class="key"><span><i style="background:var(--line)"></i>종가</span><span><i style="background:var(--ma1)"></i>20일 이동평균</span><span><i style="background:var(--ma2)"></i>60일 이동평균</span><span><i style="background:var(--vol);height:8px"></i>거래량</span></div>
   <div class="stats" id="stats"></div>
   </section>
-  <section class="vsec" id="shortsell">
-  <h2 id="shhead">공매도 잔고</h2>
-  <p class="sub" id="shsub"></p>
-  <div id="shbody">
-  <p class="callout" id="shsum"></p>
-  <div class="stats" id="shstats"></div>
-  <div class="fig" id="shchart" style="height:clamp(300px,40vw,400px);margin-top:18px" role="img" aria-label="최근 1년 종가와 공매도 잔고 비율"></div>
-  <div class="key"><span><i style="background:var(--line)"></i>종가 (위)</span><span><i style="background:var(--ma2);height:8px"></i>공매도 잔고 비율, 상장주식 대비 % (아래)</span></div>
-  <details style="margin-top:14px"><summary style="cursor:pointer;font-weight:500">용어 풀이</summary>
-    <ul class="list">
-      <li><b>공매도 잔고</b>: 주식을 빌려서 먼저 판 뒤 아직 되사서 갚지 않은 물량이에요. 주가가 내릴 거라고 베팅한 물량이라고 보면 돼요.<small>잔고는 언젠가 되사야 하는 물량이라, 갚을 때는 오히려 매수세가 돼요.</small></li>
-      <li><b>상환 소요일</b>: 지금 잔고를 평소 거래량(최근 20일 평균)으로 전부 되사려면 며칠이 걸리는지예요.<small>길수록 호재가 나왔을 때 되사려는 주문이 몰려 주가가 급하게 오를 수 있어요(숏 스퀴즈).</small></li>
-      <li><b>공매도 거래 비중</b>: 최근 20거래일 동안 거래된 주식 중 공매도로 판 비율이에요.<small>이 비율이 갑자기 커지면 새로 하락에 베팅하는 사람이 늘고 있다는 뜻이에요.</small></li>
-    </ul>
-  </details>
-  <p class="meta" id="shnote" style="margin-top:12px"></p>
-  </div>
-  </section>
-
   <section class="vsec" id="flowsec">
   <h2 id="fhead">수급: 누가 사고 누가 파나</h2>
   <p class="sub" id="fsub"></p>
@@ -480,28 +447,91 @@ dialog.addd .row .ghost{background:transparent;color:var(--ink);border-color:var
   <p class="meta" id="fnote" style="margin-top:12px"></p>
   </div>
   </section>
-  <div class="grid2">
-    <section>
+  <section class="vsec" id="shortsell">
+  <h2 id="shhead">공매도 잔고</h2>
+  <p class="sub" id="shsub"></p>
+  <div id="shbody">
+  <p class="callout" id="shsum"></p>
+  <div class="stats" id="shstats"></div>
+  <div class="fig" id="shchart" style="height:clamp(300px,40vw,400px);margin-top:18px" role="img" aria-label="최근 1년 종가와 공매도 잔고 비율"></div>
+  <div class="key"><span><i style="background:var(--line)"></i>종가 (위)</span><span><i style="background:var(--ma2);height:8px"></i>공매도 잔고 비율, 상장주식 대비 % (아래)</span></div>
+  <details style="margin-top:14px"><summary style="cursor:pointer;font-weight:500">용어 풀이</summary>
+    <ul class="list">
+      <li><b>공매도 잔고</b>: 주식을 빌려서 먼저 판 뒤 아직 되사서 갚지 않은 물량이에요. 주가가 내릴 거라고 베팅한 물량이라고 보면 돼요.<small>잔고는 언젠가 되사야 하는 물량이라, 갚을 때는 오히려 매수세가 돼요.</small></li>
+      <li><b>상환 소요일</b>: 지금 잔고를 평소 거래량(최근 20일 평균)으로 전부 되사려면 며칠이 걸리는지예요.<small>길수록 호재가 나왔을 때 되사려는 주문이 몰려 주가가 급하게 오를 수 있어요(숏 스퀴즈).</small></li>
+      <li><b>공매도 거래 비중</b>: 최근 20거래일 동안 거래된 주식 중 공매도로 판 비율이에요.<small>이 비율이 갑자기 커지면 새로 하락에 베팅하는 사람이 늘고 있다는 뜻이에요.</small></li>
+    </ul>
+  </details>
+  <p class="meta" id="shnote" style="margin-top:12px"></p>
+  </div>
+  </section>
+  <section class="vsec" id="mine">
+    <h2 id="mhead">내 보유 현황</h2>
+    <p class="sub">보유 주식수와 평균 매수가를 넣으면 손익을 계산해요. 입력한 내용은 <b style="color:var(--ink)">내 비밀번호로 암호화</b>해서 저장해요. GitHub에 올려 두면 휴대폰·다른 PC에서도 비밀번호만 넣으면 볼 수 있고, 비밀번호 없이는 아무도 내용을 못 봐요.</p>
+    <div id="mLock" hidden>
+      <p class="meta" id="mLockTxt" style="margin:0 0 10px"></p>
+      <div class="mform">
+        <label>비밀번호 <input id="mPw" type="password" autocomplete="current-password" placeholder="비밀번호"></label>
+        <label id="mPw2L" hidden>비밀번호 한 번 더 <input id="mPw2" type="password" autocomplete="new-password" placeholder="같은 비밀번호"></label>
+        <div class="mbtns"><button type="button" id="mOpen">열기</button><span class="meta" id="mLockMsg" role="status"></span></div>
+      </div>
+      <label class="meta mrem"><input type="checkbox" id="mRem"> 이 기기에서 비밀번호 기억하기 (내 휴대폰·내 PC에서만 켜세요)</label>
+    </div>
+    <div id="mBody" hidden>
+    <div class="mform">
+      <label>보유 주식수 <input id="mN" type="number" inputmode="numeric" min="0" step="1" placeholder="예: 100"></label>
+      <label>평균 매수가 (원) <input id="mAvg" type="number" inputmode="numeric" min="0" step="1" placeholder="예: 55000"></label>
+      <div class="mbtns"><button type="button" id="mSave">저장</button><button type="button" id="mClear">지우기</button><span class="meta" id="mMsg" role="status"></span></div>
+    </div>
+    <div class="val" id="mOut" hidden></div>
+    <p class="meta" id="mNote" style="margin-top:8px" hidden></p>
+    <div class="memo">
+      <h3 id="memHead">투자 메모</h3>
+      <p class="meta" style="margin:0">왜 샀는지(살 건지), 언제 팔지 적어 두세요. 보유 정보와 함께 내 비밀번호로 암호화돼요. 아직 안 산 종목에도 쓸 수 있어요.</p>
+      <label>산 이유 · 투자 아이디어 <textarea id="memWhy" rows="3" placeholder="예: 배당이 10년째 늘고 있고, 적정가보다 30% 싸서"></textarea></label>
+      <label>이럴 때 판다 <textarea id="memSell" rows="2" placeholder="예: 적정가 9만원 도달 / 배당 삭감 / 부채비율 100% 넘으면"></textarea></label>
+      <label>자유 메모 <textarea id="memNote" rows="3" placeholder="예: 3분기 실적 발표 때 영업이익률 다시 확인"></textarea></label>
+      <div class="mbtns"><button type="button" id="memSave">메모 저장</button><button type="button" id="memClear" class="mghost">메모 지우기</button><span class="meta" id="memMsg" role="status"></span></div>
+    </div>
+    <p class="callout" id="mSync" hidden style="margin-top:12px"></p>
+    <div class="mbtns" style="margin-top:10px"><button type="button" id="mUp" hidden>GitHub에 올리기 (다른 기기와 공유)</button><button type="button" id="mLockBtn" class="mghost">잠그기</button><button type="button" id="mAutoOff" class="mghost" hidden>자동 올리기 끄기</button></div>
+    </div>
+  </section>
+  </div>
+  <div class="sgrp" id="g-news">
+  <h2 class="gh">회사 소식</h2>
+  <section class="vsec" id="earn">
       <h2 id="qhead">분기 영업이익 추이</h2>
       <p class="sub">분기 영업이익(억원). 빗금은 증권사 추정치예요.</p>
       <div class="bars" id="qbars"></div>
       <div class="scroll" style="margin-top:18px"><table id="annual"></table></div>
-    </section>
-    <section>
-      <h2>가치 지표와 증권가 전망</h2>
-      <p class="sub" id="valsub"></p>
-      <div class="val" id="val"></div>
-      <div id="flow5">
-      <h2 style="margin-top:28px">최근 5일 투자자별 순매수</h2>
-      <p class="sub">단위: 주. 빨강은 순매수, 파랑은 순매도예요.</p>
-      <div class="scroll"><table class="flow" id="flow"></table></div>
+  </section>
+  <section class="vsec" id="div">
+    <h2 id="dhead">배당</h2>
+    <p class="sub" id="dsub"></p>
+    <div class="stats" id="dstats" style="margin-top:6px"></div>
+    <div class="dgrid">
+      <div>
+        <h2 style="font-size:17px">주당배당금 추이 (원)</h2>
+        <p class="sub">연간 기준이에요. 빗금은 증권사 추정치예요.</p>
+        <div class="dbars" id="dbars"></div><div class="dlab" id="dlab"></div>
+        <h2 style="font-size:17px;margin-top:22px">분기별 배당금 (원)</h2>
+        <div class="scroll"><table id="dq"></table></div>
       </div>
-    </section>
-  </div>
-
-  <div class="grid2">
-    <section><h2>최근 뉴스</h2><ul class="list" id="news"></ul></section>
-    <section><h2>최근 공시와 리포트</h2><ul class="list" id="disc"></ul></section>
+      <div>
+        <div class="panel">
+          <div class="ctl"><label>기준 배당금</label><div class="chips" id="dChips"></div></div>
+          <div class="ctl"><label for="ty">내가 원하는 배당수익률 <b id="tyV"></b></label><input type="range" id="ty" min="1" max="10" step="0.1" value="4"></div>
+        </div>
+        <small class="meta" style="display:block;margin-top:14px">이 배당수익률을 받으려면 살 수 있는 가격</small>
+        <div class="big" id="dfv"></div>
+        <p id="dgap" style="font-size:17px;margin:6px 0 10px"></p>
+        <p class="meta">배당주는 "받고 싶은 배당수익률"로 적정 매수가를 정하는 경우가 많아요. 예를 들어 4%를 원하면 배당금 ÷ 4%가 그 가격이에요. 배당성향(이익 중 배당으로 주는 비율)이 낮을수록 배당을 유지하거나 늘릴 여력이 커요.</p>
+      </div>
+    </div>
+  </section>
+  <section class="vsec" id="newssec"><h2>최근 뉴스</h2><ul class="list" id="news"></ul></section>
+  <section class="vsec" id="discsec"><h2>최근 공시와 리포트</h2><ul class="list" id="disc"></ul></section>
   </div>
 
   <p class="note" id="foot"></p>
@@ -509,7 +539,7 @@ dialog.addd .row .ghost{background:transparent;color:var(--ink);border-color:var
 
 <script>
 (() => {
-  const secs = [...document.querySelectorAll('.wrap > section, .wrap > .grid2 > section')].filter(s => s.firstElementChild && s.firstElementChild.tagName === 'H2');
+  const secs = [...document.querySelectorAll('.wrap > section, .wrap > .grid2 > section, .wrap > .sgrp > section')].filter(s => s.firstElementChild && s.firstElementChild.tagName === 'H2');
   let saved = {}; try { saved = JSON.parse(localStorage.getItem('foldOpen') || '{}'); } catch (e) {}
   const save = () => { try { localStorage.setItem('foldOpen', JSON.stringify(Object.fromEntries(secs.map((s, i) => [s.id || 'sec' + i, s.classList.contains('open')])))); } catch (e) {} };
   const set = (s, on) => { s.classList.toggle('open', on); s.firstElementChild.setAttribute('aria-expanded', on); };
@@ -519,7 +549,7 @@ dialog.addd .row .ghost{background:transparent;color:var(--ink);border-color:var
     while (h.nextSibling) body.appendChild(h.nextSibling);
     s.appendChild(body); s.classList.add('fold');
     h.tabIndex = 0; h.setAttribute('role', 'button');
-    const k = s.id || 'sec' + i; set(s, k in saved ? !!saved[k] : k === 'mine' || k === 'score');
+    const k = s.id || 'sec' + i; set(s, k in saved ? !!saved[k] : k === 'mine');
     const tog = () => { set(s, !s.classList.contains('open')); save(); };
     h.addEventListener('click', tog);
     h.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tog(); } });
@@ -636,6 +666,7 @@ dialog.addd .row .ghost{background:transparent;color:var(--ink);border-color:var
 <script>
 {
 const D = __DATA__;
+const GL = {};  // 맨 위 요약 카드에 쓸 값을 각 섹션에서 모아요
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num = s => Number(String(s).replace(/[^0-9.\-]/g, ''));
@@ -1618,6 +1649,7 @@ if ($('spart').hidden && $('tsec').hidden) $('short').hidden = true;
     else { const top = ['f', 'i', 'p'].sort((a, b) => Math.abs(S20[b]) - Math.abs(S20[a]))[0];
       head = strong(top) ? `최근 한 달은 ${name[top]}이 주로 ${S20[top] > 0 ? '사고' : '팔고'} 있어요` : '최근 한 달은 뚜렷하게 사거나 파는 쪽이 없어요'; }
     $('fhead').textContent = `수급: ${head}`;
+    GL.flow = {head, tone: /함께 사고/.test(head) ? 'good' : /함께 팔고/.test(head) ? 'bad' : 'mid', f20: S20.f, i20: S20.i, eok};
     $('fsub').textContent = `${L.d.slice(5).replace('-', '/')}까지 최근 ${FR.length}거래일. 외국인·기관·개인 중 누가 이 주식을 사 모으고, 누가 팔고 있는지 봐요.`;
     const msg = [];
     if (strong('f') && strong('i') && fBuy && iBuy) msg.push(`최근 20거래일 동안 외국인(${eok(S20.f)}원)과 기관(${eok(S20.i)}원)이 함께 순매수했어요(쌍끌이 매수). 큰손들이 같이 사는 건 보통 좋은 신호로 봐요.`);
@@ -1747,7 +1779,55 @@ $('foot').textContent = `데이터: 네이버 증권, FinanceDataReader (${D.fet
   $('scrows').innerHTML = out.map(x => `<div class="scrow"><b>${esc(x.name)}</b>${x.score == null ? '<span class="tag n">판단 제외</span><span></span>'
     : `<span class="pips" role="img" aria-label="5점 중 ${x.score}점">${[0, 1, 2, 3, 4].map(i => `<i class="${i < x.score ? 'on' : ''}"></i>`).join('')}</span><span class="sv">${x.score}점</span>`}<small>${esc(x.why)}</small></div>`).join('');
   $('schead').textContent = sc.length ? `종합 점수 ${tot}/${mx}점: ${verdict}` : '종합 점수';
+  GL.score = {tot, mx, r, n: sc.length, verdict, good, bad};
   $('scnote').textContent = `확정된 연간 실적(${yrs.length ? yrs[0] + '~' + yrs[yrs.length - 1] + '년' : '없음'})과 ${D.asOf} 종가로 계산했어요. ${out.some(x => x.score == null) ? '판단 제외 항목은 만점에서도 뺐어요. ' : ''}점수는 숫자로 볼 수 있는 것만 본 거라, 사업 전망이나 경영진은 따로 봐야 해요. 사거나 팔라는 뜻이 아니에요.`;
+}
+// 맨 위 요약 카드 4장: 아래 섹션에서 계산한 값을 신호등 색으로 모아 보여줘요. 카드를 누르면 그 섹션이 열려요.
+{
+  const card = (to, q, tone, word, big, small) => ({to, q, tone, word, big, small});
+  const C4 = [], toneWord = {good: '좋음', mid: '보통', bad: '주의', '': ''};
+  // 1) 가격: 세 가지 적정주가(가운데 값)와 현재가 비교
+  const isPref = /\d?우[A-Z]?$/.test(D.name);
+  if (!isPref && presets.length && B > 0) {
+    const mids = presets.map(p => srim(p[2], 8, .9)), lo = Math.min(...mids), hi = Math.max(...mids);
+    const n = vg.length, cU = vg.filter(g => g >= EVEN).length, cO = vg.filter(g => g <= -EVEN).length;
+    const [tone, big] = cU > cO ? ['good', cU === n ? '저평가' : '저평가 쪽'] : cO > cU ? ['bad', cO === n ? '고평가' : '고평가 쪽'] : ['mid', '적정가 근처'];
+    const g = (v) => (v / close - 1) * 100, rng = lo <= 0 ? '' : `적정주가 ${fmt(lo)}${hi - lo >= 1 ? '~' + fmt(hi) : ''}원. `;
+    const where = lo > close ? `지금이 ${Math.abs(g(lo)).toFixed(0)}% 이상 싸요` : hi < close ? `지금이 ${Math.abs(g(hi)).toFixed(0)}% 이상 비싸요` : '지금 가격이 이 범위 안이에요';
+    C4.push(card('value', '가격은?', tone, toneWord[tone], big, rng + where));
+  } else C4.push(card('value', '가격은?', '', '', isPref ? '배당으로 판단' : '계산 불가', isPref ? '우선주는 적정주가 대신 배당 섹션을 보세요' : '재무 기록이 부족해요'));
+  // 2) 회사 체력: 종합 점수
+  const SC = GL.score;
+  if (SC && SC.n >= 3) { const tone = SC.r >= .6 ? 'good' : SC.r >= .4 ? 'mid' : 'bad';
+    C4.push(card('score', '회사 체력은?', tone, toneWord[tone], `${SC.tot} / ${SC.mx}점`, [SC.good.length && `강점 ${SC.good.join(', ')}`, SC.bad.length && `약점 ${SC.bad.join(', ')}`].filter(Boolean).join(' · ') || SC.verdict)); }
+  else C4.push(card('score', '회사 체력은?', '', '', '판단 보류', '실적 기록이 부족해요'));
+  // 3) 지금 살 때? 단기 신호 + 추세 규칙
+  { const a = $('shead').dataset.v || '', TM = D.timing, buy = TM && TM.buyToday, up = D.bt ? D.bt.trendNow.up : close > D.ma['120'];
+    const trig = TM && TM.trigger ? `종가가 ${fmt(TM.trigger)}원을 넘으면 매수 신호예요` : '';
+    if (buy) C4.push(card('short', '지금 살 때?', 'good', '신호', '매수 신호', '추세 규칙에서 오늘 매수 신호가 나왔어요'));
+    else if (a === '눌린 자리') C4.push(card('short', '지금 살 때?', 'good', '신호', '눌린 자리', '단기 신호 기준으로 싸게 살 만한 자리예요'));
+    else if (a === '많이 오른 자리') C4.push(card('short', '지금 살 때?', 'bad', '주의', '많이 오른 자리', '단기적으로 과열이에요. 기다리는 게 나아요'));
+    else if (!$('short').hidden) C4.push(card('short', '지금 살 때?', up ? 'mid' : 'bad', up ? '보통' : '주의', '신호 없음', `${up ? '상승' : '하락'} 추세예요. ${trig}`.trim()));
+    else C4.push(card('short', '지금 살 때?', '', '', '판단 보류', '가격 기록이 부족해요')); }
+  // 4) 큰손: 외국인·기관 수급
+  const F = GL.flow;
+  if (F) C4.push(card('flowsec', '큰손은?', F.tone, toneWord[F.tone], F.tone === 'good' ? '사는 중' : F.tone === 'bad' ? '파는 중' : '뚜렷하지 않음',
+    `최근 20일 외국인 ${F.eok(F.f20)}원 · 기관 ${F.eok(F.i20)}원`));
+  else C4.push(card('flowsec', '큰손은?', '', '', '자료 없음', '투자자별 매매 자료가 아직 없어요'));
+  $('gcards').innerHTML = C4.map(c => `<button type="button" class="gcard ${c.tone}" data-to="${c.to}"><span class="q"><i></i>${esc(c.q)}${c.word ? `<em>${esc(c.word)}</em>` : ''}</span><b>${esc(c.big)}</b><small>${esc(c.small)}</small></button>`).join('');
+  $('gcards').addEventListener('click', e => { const b = e.target.closest('.gcard'); if (!b) return; const sec = $(b.dataset.to); if (!sec) return;
+    const h = sec.firstElementChild; if (sec.classList.contains('fold') && !sec.classList.contains('open')) h.click();
+    sec.scrollIntoView({behavior: 'smooth', block: 'start'}); });
+  // 작은 주가 차트: 1년 종가 한 줄 + 고점 대비, 1개월·6개월 수익률, 증권사 목표가
+  const R = D.returns || {}, ret = (k, t) => R[k] == null ? '' : `${t} <b class="${sign(R[k])}">${pct(R[k])}</b>`;
+  $('gtitle').textContent = fromPeak > -3 ? `최근 1년 주가 · 고점 근처예요` : `최근 1년 주가 · 고점 ${fmt(peak.c)}원보다 ${Math.abs(fromPeak).toFixed(0)}% 내림`;
+  $('gstats').innerHTML = [ret('1M', '1개월'), ret('6M', '6개월'), tgt > 0 ? `목표가 ${fmt(tgt)}원 <b class="${sign(up)}">${pct(up)}</b>` : ''].filter(Boolean).join(' &nbsp;·&nbsp; ');
+  const box = $('gfig'), drawG = () => { const W = box.clientWidth, H = box.clientHeight; if (!W || !S.length) return;
+    const lo = Math.min(...S.map(x => x.c)), hi = Math.max(...S.map(x => x.c)), pad = 6, x = i => i / Math.max(1, S.length - 1) * (W - 2) + 1, y = v => pad + (hi - v) / (hi - lo || 1) * (H - pad * 2);
+    const pts = S.map((p, i) => `${x(i).toFixed(1)},${y(p.c).toFixed(1)}`).join(' '), pi = S.indexOf(peak);
+    box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="var(--line)" stroke-width="2" stroke-linejoin="round"></polyline><circle cx="${x(pi)}" cy="${y(peak.c)}" r="3.5" fill="var(--line)"></circle><circle cx="${x(S.length - 1)}" cy="${y(close)}" r="4" fill="var(--ink)"></circle></svg>`; };
+  new ResizeObserver(drawG).observe(box);
+  $('glance').hidden = false;
 }
 }
 </script>
