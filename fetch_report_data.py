@@ -46,7 +46,7 @@ data = {
     "returns": {"1M": ret(30), "3M": ret(91), "6M": ret(182), "1Y": ret(365)},
     "ma": {str(n): nz(s.iloc[-1]) for n, s in ma.items()},
     "rsi": nz(rsi.iloc[-1], 1),
-    "series": [{"d": i.strftime("%Y-%m-%d"), "c": int(r.Close), "v": int(r.Volume),
+    "series": [{"d": i.strftime("%Y-%m-%d"), "o": int(r.Open), "h": int(r.High), "l": int(r.Low), "c": int(r.Close), "v": int(r.Volume),
                 "m20": None if ma[20][i] != ma[20][i] else round(float(ma[20][i])),
                 "m60": None if ma[60][i] != ma[60][i] else round(float(ma[60][i]))} for i, r in yr.iterrows()],
     "flows": [{"d": f["bizdate"], "frgn": f["foreignerPureBuyQuant"], "inst": f["organPureBuyQuant"],
