@@ -59,6 +59,12 @@ for code in codes:
     if pts or s["tradedAt"][:10] == today and s["final"]: traded_today += 1
     s["intraday"] = sorted(pts.items())
     res["stocks"][code] = s
+# 환율(환율 탭용): 장중에도 5분마다 지금 환율을 같이 넣어요. 실패해도 주식 시세는 그대로 올려요.
+try:
+    from fetch_fx import now_rate
+    res["fx"] = {c: now_rate(c) for c in ("USD", "JPY", "EUR")}
+except Exception as e:
+    print("no fx", e)
 json.dump(res, open(out, "w"), ensure_ascii=False, separators=(",", ":"))
 print("live:", len(res["stocks"]), "종목", res["updatedAt"], res["session"], f"오늘 거래된 종목 {traded_today}")
 # 휴장일 감지: 09:20이 지났는데 오늘 거래된 종목이 하나도 없으면 3으로 끝나요 (반복 실행을 멈추는 데 써요)
