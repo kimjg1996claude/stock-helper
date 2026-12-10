@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>금리 · 주식도우미</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* Same paper, ink and colours as the other pages so the site reads as one. */
+:root{color-scheme:light dark;--bg:light-dark(#fff1ec,#1c1512);--panel:light-dark(#fff8f5,#251c18);--ink:light-dark(#1a1817,#f3ebe6);--mute:light-dark(#6b5f59,#b3a69f);--rule:light-dark(#e6cfc6,#3d302a);--line:light-dark(#0d7680,#4fc3c9);--ma1:light-dark(#c08a2b,#e0b25a);--ma2:light-dark(#8a6fb0,#b49ad6);--c4:light-dark(#4f8a3a,#8cc56a);--up:light-dark(#d6202b,#ff5a5f);--dn:light-dark(#1a5fd0,#5c9bff)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans KR",system-ui,sans-serif;overflow-x:clip;padding-top:env(safe-area-inset-top)}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+nav.tabs{display:flex;gap:6px;margin-bottom:18px;flex-wrap:wrap}
+nav.tabs a{font-size:14px;padding:6px 14px;border-radius:18px;border:1px solid var(--rule);color:var(--ink);text-decoration:none;background:var(--panel)}
+nav.tabs a[aria-current]{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
+h1{font-size:clamp(28px,4.2vw,44px);line-height:1.12;letter-spacing:-.02em;margin:0 0 8px;font-weight:700}
+h2{font-size:21px;margin:0 0 10px;letter-spacing:-.01em}
+h2 small{font-size:13px;color:var(--mute);font-weight:400;margin-left:6px}
+.lead{font-size:17px;margin:0 0 6px;max-width:44em}
+.meta{color:var(--mute);font-size:14px;margin:0}
+.meta .live{color:var(--line);font-weight:700}
+.meta .live::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:currentColor;margin-right:6px;vertical-align:1px}
+.top{border-bottom:2px solid var(--ink);padding-bottom:16px}
+section{margin-top:30px}
+.kick{font-size:13px;color:var(--mute);margin:22px 0 8px;font-weight:500}
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.card{border:1.5px solid var(--rule);border-radius:10px;background:var(--panel);padding:14px 16px 12px}
+.card .nm{font-size:14px;color:var(--mute);display:flex;justify-content:space-between;gap:8px}
+.card .nm b{color:var(--ink);font-size:15px}
+.card .px{display:block;font-size:clamp(28px,3.4vw,38px);font-weight:700;letter-spacing:-.02em;line-height:1.15;margin-top:4px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.card .px small{font-size:17px;font-weight:500;margin-left:2px}
+.card .ch{font-size:15px;font-variant-numeric:tabular-nums}
+.card .sub{display:block;font-size:12px;color:var(--mute);margin-top:2px}
+.gaps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.gap{border:1.5px solid var(--rule);border-radius:10px;background:var(--panel);padding:14px 16px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 14px;align-items:baseline}
+.gap .nm{font-size:15px;font-weight:700}
+.gap .px{font-size:clamp(24px,2.8vw,32px);font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap;grid-row:1/3;grid-column:2;align-self:center}
+.gap .px small{font-size:15px;font-weight:500;margin-left:2px}
+.gap .ex{font-size:14px;color:var(--mute)}
+.ctrl{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;margin-bottom:10px}
+.seg{display:inline-flex;border:1.5px solid var(--rule);border-radius:22px;background:var(--panel);padding:3px;flex-wrap:wrap}
+.seg button{font:inherit;font-size:15px;border:0;background:none;color:var(--ink);padding:0 16px;min-height:38px;border-radius:19px;cursor:pointer;white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:700}
+.ctrl .lbl{font-size:13px;color:var(--mute);margin-right:4px}
+.stats{display:flex;flex-wrap:wrap;gap:4px 22px;font-size:14px;margin:4px 0 6px;font-variant-numeric:tabular-nums}
+.stats span{color:var(--mute)}.stats b{margin-left:5px;color:var(--ink)}
+.stats .up{color:var(--up)}.stats .dn{color:var(--dn)}
+.legend i{display:inline-block;width:16px;height:3px;border-radius:2px;vertical-align:4px;margin-right:6px}
+.chart{position:relative;touch-action:pan-y}
+.chart svg{display:block;width:100%;height:auto;font-family:inherit}
+.chart .tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;padding:5px 9px;border-radius:6px;white-space:nowrap;transform:translate(-50%,-100%);font-variant-numeric:tabular-nums;line-height:1.45}
+.read{font-size:15px;margin:8px 0 0;max-width:52em}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}
+th,td{padding:9px 8px;border-bottom:1px solid var(--rule);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+thead th{font-weight:500;color:var(--mute);border-bottom:1px solid var(--ink);font-size:14px}
+td small{display:block;color:var(--mute);font-size:12px}
+.up{color:var(--up)}.dn{color:var(--dn)}
+.note{font-size:14px;color:var(--mute);border-top:2px solid var(--ink);margin-top:36px;padding-top:12px}
+.note p{margin:0 0 6px}
+.empty{padding:40px 0;text-align:center;color:var(--mute)}
+@media(max-width:900px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.lead{font-size:16px}.cards{gap:8px}.card{padding:10px 12px}.card .px{font-size:26px}
+  .gaps{grid-template-columns:minmax(0,1fr);gap:8px}.gap{padding:10px 14px;grid-template-columns:minmax(0,1fr)}.gap .px{grid-row:auto;grid-column:auto;font-size:26px}.gap .ex{grid-row:3}
+  .seg button{padding:0 11px;font-size:14px}th,td{padding:8px 6px}table{font-size:14px}}
+</style>
+</head>
+<body>
+<div class="band"><div class="wrap">
+  <nav class="tabs"><a href="./">관심종목 리포트</a><a href="screen.html">저평가 종목 찾기</a><a href="compare.html">가격 비교</a><a href="fx.html">환율</a><a href="rates.html" aria-current="page">금리</a></nav>
+  <div class="top">
+    <h1>금리</h1>
+    <p class="lead">한국·미국 기준금리와 국채 금리가 지금 얼마인지, 최근 어떻게 움직였는지 보여줘요.</p>
+    <p class="meta" id="asof">불러오는 중…</p>
+  </div>
+
+  <p class="kick">기준금리 (중앙은행이 정하는 금리)</p>
+  <div class="cards" id="policy"></div>
+  <p class="kick">주식에 영향이 큰 금리 차이</p>
+  <div class="gaps" id="gaps"></div>
+
+  <section>
+    <h2 id="chT">시장 금리 흐름</h2>
+    <div class="ctrl">
+      <span><span class="lbl">금리</span>
+        <span class="seg" id="ser" role="group" aria-label="그래프 금리"><button type="button" data-k="KR3Y">국고채 3년</button><button type="button" data-k="KR10Y">국고채 10년</button><button type="button" data-k="US10Y">미국 국채 10년</button><button type="button" data-k="CALL">콜금리</button><button type="button" data-k="ALL">모두 비교</button></span>
+      </span>
+      <span><span class="lbl">기간</span>
+        <span class="seg" id="per" role="group" aria-label="그래프 기간"><button type="button" data-p="1">1달</button><button type="button" data-p="3">3개월</button><button type="button" data-p="6">6개월</button><button type="button" data-p="12">1년</button></span>
+      </span>
+    </div>
+    <div class="stats" id="stats"></div>
+    <div class="chart" id="chart"></div>
+    <p class="hint meta" id="serHint"></p>
+  </section>
+
+  <section>
+    <h2 id="spT">금리차 흐름</h2>
+    <div class="ctrl">
+      <span class="seg" id="spk" role="group" aria-label="금리차 종류"><button type="button" data-k="TERM">장단기 (10년 − 3년)</button><button type="button" data-k="KRUS">한미 (10년물)</button></span>
+    </div>
+    <div class="stats" id="spStats"></div>
+    <div class="chart" id="spChart"></div>
+    <p class="read" id="spRead"></p>
+  </section>
+
+  <section>
+    <h2>금리 한눈에<small>기간별 변화는 %p(퍼센트포인트)</small></h2>
+    <div class="scroll"><table id="tbl"></table></div>
+  </section>
+
+  <div class="note">
+    <p>자료는 네이버 증권 시장지표예요. 기준금리는 마지막 통화정책 결정의 값과 변동폭이에요. 네이버가 기준금리의 과거 기록은 주지 않아서, 한국은 기준금리를 거의 그대로 따라가는 콜금리(금융기관끼리 하루 빌리는 금리)로 흐름을 보여줘요.</p>
+    <p>매일 오후 6시 리포트 업데이트 때 1년 치를 새로 가져오고, 평일 장 시간(오전 9시 ~ 오후 3시 40분)에는 약 5분마다 국채 금리를 다시 가져와요. 미국 국채는 미국 시장 시간 기준이라 한국 밤 시간에 주로 움직여요.</p>
+    <p>금리가 오르면(빨간색) 보통 주식, 특히 성장주에는 부담이에요. 한국 금리가 미국보다 많이 낮으면 외국인 자금이 빠져나가고 원화가 약해지기 쉬워요. 투자 추천이 아니에요.</p>
+  </div>
+</div></div>
+
+<script>
+(async () => {
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const f2 = n => n == null ? '–' : n.toFixed(2), f3 = n => n == null ? '–' : n.toFixed(3);
+const sgn = n => n > 0 ? '+' : n < 0 ? '−' : '';
+const pp = (n, d = 2) => n == null || !isFinite(n) ? '–' : sgn(+n.toFixed(d)) + Math.abs(n).toFixed(d) + '%p';
+const arr = (n, d = 3) => n == null ? '–' : (+n.toFixed(d) > 0 ? '▲' : +n.toFixed(d) < 0 ? '▼' : '') + Math.abs(n).toFixed(d) + '%p';
+const cls = n => n == null ? '' : +n.toFixed(4) > 0 ? 'up' : +n.toFixed(4) < 0 ? 'dn' : '';
+const md = d => d ? d.slice(5).replace('-', '/') : '';
+const ymd = d => d ? d.slice(2).replaceAll('-', '.') : '';
+const store = {get: (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }};
+const gh = /\.github\.io$/.test(location.hostname) ? {owner: location.hostname.split('.')[0], repo: location.pathname.split('/')[1]} : null;
+const KEYS = ['KR3Y', 'KR10Y', 'US10Y', 'CALL'];
+const LB = {KR3Y: '국고채 3년', KR10Y: '국고채 10년', US10Y: '미국 국채 10년', CALL: '콜금리 (1일)'};
+const COL = {KR3Y: 'var(--line)', KR10Y: 'var(--ma1)', US10Y: 'var(--ma2)', CALL: 'var(--c4)'};
+const PN = {KR: '한국은행', US: '미국 연준', JP: '일본은행', EU: '유럽중앙은행'}, PS = {KR: '한국', US: '미국', JP: '일본', EU: '유로존'};
+
+let R, LIVE = null;
+try { R = await (await fetch('data/rates.json', {cache: 'no-cache'})).json(); }
+catch (e) { $('asof').textContent = '아직 금리 자료가 없어요. 매일 오후 6시 업데이트 때 만들어져요.'; return; }
+const BOND = {...R.bonds, ...(R.call ? {CALL: R.call} : {})};
+const keys = KEYS.filter(k => BOND[k] && BOND[k].series && BOND[k].series.length);
+
+async function loadLive() {
+  const u = gh ? `https://raw.githubusercontent.com/${gh.owner}/${gh.repo}/live/live.json?t=${Date.now()}` : 'live.json';
+  try { const r = await fetch(u, {cache: 'no-store'}); if (r.ok) LIVE = await r.json(); } catch (e) {}
+}
+await loadLive();
+
+// 지금 금리: 장중 시세(live.json)가 하루 자료보다 새것이면 그걸 써요. 그래프 마지막 점도 같이 바꿔요.
+function now(k) {
+  const b = BOND[k], L = LIVE && LIVE.rates && LIVE.rates[k];
+  const x = L && L.rate && (L.at || '') > (b.at || '') ? {...L, live: true} : {rate: b.rate, chg: b.chg, d: b.d, at: b.at, live: false};
+  const S = b.series.slice(), d = x.d || (x.at || '').slice(0, 10);
+  if (d && S.length && S[S.length - 1][0] === d) S[S.length - 1] = [d, x.rate]; else if (d && (!S.length || d > S[S.length - 1][0])) S.push([d, x.rate]);
+  return {...x, series: S};
+}
+let N = {};
+
+let ser = store.get('rtSer', 'ALL'), per = store.get('rtPer', 6), spk = store.get('rtSpk', 'TERM');
+if (ser !== 'ALL' && !keys.includes(ser)) ser = 'ALL';
+const cut = (last, m) => { const t = new Date(last + 'T00:00:00Z'); t.setUTCMonth(t.getUTCMonth() - m); return t.toISOString().slice(0, 10); };
+const since = (S, m) => { const k = cut(S[S.length - 1][0], m); const i = S.findLastIndex(p => p[0] <= k); return S.slice(Math.max(0, i)); };
+const ago = (S, m) => { const k = cut(S[S.length - 1][0], m), p = S.findLast(p => p[0] <= k); return p ? p[1] : null; };
+// 두 금리의 차이 시계열: 두 쪽 다 값이 있는 날만, 없는 날은 바로 전 값으로 채워요
+function diff(A, B) { const a = new Map(A), b = new Map(B); let la = null, lb = null; const out = [];
+  for (const d of [...new Set([...a.keys(), ...b.keys()])].sort()) { if (a.has(d)) la = a.get(d); if (b.has(d)) lb = b.get(d); if (la != null && lb != null) out.push([d, +(la - lb).toFixed(4)]); }
+  return out; }
+
+function render() {
+  N = Object.fromEntries(keys.map(k => [k, now(k)]));
+  // 기준금리 카드
+  const P = R.policy || {};
+  $('policy').innerHTML = ['KR', 'US', 'JP', 'EU'].filter(c => P[c]).map(c => { const x = P[c], d = x.chg;
+    const what = d == null ? '' : Math.abs(d) < 1e-9 ? '동결' : d > 0 ? `${f2(d)}%p 인상` : `${f2(-d)}%p 인하`;
+    return `<div class="card"><span class="nm"><b>${PN[c]}</b><span>${PS[c]}</span></span><span class="px">${f2(x.rate)}<small>%</small></span>` +
+      `<span class="ch ${cls(d)}">${Math.abs(d || 0) < 1e-9 ? '－' : d > 0 ? '▲' : '▼'} ${what}</span><span class="sub">마지막 결정 ${esc((x.at || '').slice(0, 10).replaceAll('-', '.'))}</span></div>`; }).join('') || '<p class="empty">기준금리 자료가 없어요.</p>';
+  // 금리차 카드
+  const g = [];
+  if (P.KR && P.US) { const v = P.KR.rate - P.US.rate;
+    g.push(`<div class="gap"><span class="nm">한미 기준금리 차</span><span class="px ${cls(v)}">${pp(v)}</span><span class="ex">${Math.abs(v) < 1e-9 ? '두 나라 기준금리가 같아요.' : v < 0 ? `한국이 미국보다 ${f2(-v)}%p 낮아요. 차이가 클수록 외국인 자금 유출·원화 약세 압력이 커져요.` : `한국이 미국보다 ${f2(v)}%p 높아요.`}</span></div>`); }
+  if (N.KR10Y && N.KR3Y) { const v = N.KR10Y.rate - N.KR3Y.rate;
+    g.push(`<div class="gap"><span class="nm">장단기 금리차 (국고채 10년 − 3년)</span><span class="px ${cls(v)}">${pp(v, 3)}</span><span class="ex">${v < 0 ? '역전됐어요. 장기 금리가 단기보다 낮으면 경기 둔화 신호로 많이 봐요.' : v < .1 ? '거의 붙어 있어요. 0 아래로 내려가면(역전) 경기 둔화 신호로 봐요.' : '정상이에요(장기 금리가 단기보다 높음). 0 아래로 내려가면 경기 둔화 신호로 봐요.'}</span></div>`); }
+  $('gaps').innerHTML = g.join('');
+  document.querySelectorAll('#ser button').forEach(b => { b.hidden = b.dataset.k !== 'ALL' && !keys.includes(b.dataset.k); b.setAttribute('aria-pressed', String(b.dataset.k === ser)); });
+  document.querySelectorAll('#per button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.p === per)));
+  document.querySelectorAll('#spk button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.k === spk)));
+  // 기준 시각
+  const at = ['KR3Y', 'KR10Y'].filter(k => N[k]).map(k => N[k].at).sort().pop() || R.updatedAt || '', live = keys.some(k => N[k].live);
+  const kst = new Date(Date.now() + 9 * 3600e3).toISOString(), fresh = live && (Date.parse(kst.slice(0, 16) + 'Z') - Date.parse(at.replace(' ', 'T') + 'Z')) / 60e3 <= 20;
+  $('asof').innerHTML = (fresh ? `<span class="live">${esc(md(at.slice(0, 10)))} ${esc(at.slice(11, 16))} 금리</span> · 5분마다 새로 가져와요` : `${esc(md(at.slice(0, 10)))} ${esc(at.slice(11, 16))} 기준`) + ' · 네이버 증권';
+  drawMain(); drawSpread(); table();
+}
+
+// 공용 꺾은선 그래프. lines: [{label, col, v: [값|null], raw}], days 는 모든 선이 같이 씀
+function plot(C, {days, lines, zero, single, dec, title}) {
+  const n = days.length;
+  if (n < 2) { C.innerHTML = '<p class="empty">기록이 부족해요.</p>'; return; }
+  const W = Math.max(280, C.clientWidth || 700), H = Math.round(Math.min(360, Math.max(220, W * .4))), L = 8, Rm = 58, T = 18, B = 26;
+  const vs = lines.flatMap(l => l.v.filter(x => x != null)), lo = Math.min(...vs, zero ? 0 : Infinity), hi = Math.max(...vs, zero ? 0 : -Infinity);
+  const span = (hi - lo) || .1;
+  const nice = [.01, .02, .025, .05, .1, .2, .25, .5, 1, 2].find(t => span / t <= 5) || 5;
+  const y0 = Math.floor(lo / nice) * nice, y1 = Math.ceil(hi / nice) * nice;
+  const X = i => L + i * (W - L - Rm) / (n - 1), Y = v => T + (y1 - v) * (H - T - B) / ((y1 - y0) || 1);
+  const yd = nice < .05 ? 3 : 2, yl = v => (zero && v > 1e-9 ? '+' : '') + (Math.abs(v) < 1e-9 ? 0 : v).toFixed(yd) + (zero ? '' : '%');
+  let g = '';
+  for (let v = y0; v <= y1 + nice / 2; v += nice) g += `<line x1="${L}" x2="${W - Rm}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--rule)"/><text x="${W - Rm + 6}" y="${Y(v) + 4}" font-size="12" fill="var(--mute)">${yl(v)}</text>`;
+  if (zero) g += `<line x1="${L}" x2="${W - Rm}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--ink)" stroke-dasharray="4 4" opacity=".6"/>`;
+  const nx = Math.min(n, W < 480 ? 4 : 6);
+  for (let j = 0; j < nx; j++) { const i = Math.round(j * (n - 1) / (nx - 1)); g += `<text x="${X(i)}" y="${H - 7}" font-size="12" fill="var(--mute)" text-anchor="${j === 0 ? 'start' : j === nx - 1 ? 'end' : 'middle'}">${esc(n > 200 ? days[i].slice(2, 7).replace('-', '.') : md(days[i]))}</text>`; }
+  for (const l of lines) {
+    const p = l.v.map((v, i) => v == null ? null : `${X(i).toFixed(1)},${Y(v).toFixed(1)}`).filter(Boolean);
+    if (single) { const first = l.v.findIndex(v => v != null);
+      g += `<polygon points="${X(first)},${zero ? Y(0) : H - B} ${p.join(' ')} ${X(n - 1)},${zero ? Y(0) : H - B}" fill="${l.col}" opacity=".08"/>`; }
+    g += `<polyline points="${p.join(' ')}" fill="none" stroke="${l.col}" stroke-width="2" stroke-linejoin="round"/>`;
+  }
+  if (single) { const v = lines[0].v, ok = v.filter(x => x != null), vh = Math.max(...ok), vl = Math.min(...ok), ih = v.indexOf(vh), il = v.indexOf(vl);
+    const mk = (i, x, up) => `<circle cx="${X(i)}" cy="${Y(x)}" r="3.5" fill="${up ? 'var(--up)' : 'var(--dn)'}"/><text x="${X(i)}" y="${Y(x) + (up ? -8 : 17)}" font-size="12" font-weight="700" fill="${up ? 'var(--up)' : 'var(--dn)'}" text-anchor="${X(i) < 70 ? 'start' : X(i) > W - Rm - 70 ? 'end' : 'middle'}">${up ? '최고' : '최저'} ${x.toFixed(dec)}${zero ? '%p' : '%'}</text>`;
+    g += mk(ih, vh, true) + (il !== ih ? mk(il, vl, false) : ''); }
+  g += `<line class="cx" y1="${T}" y2="${H - B}" stroke="var(--ink)" stroke-width="1" opacity="0"/>` + lines.map(l => `<circle class="cd" r="4.5" fill="${l.col}" stroke="var(--bg)" stroke-width="2" opacity="0"/>`).join('');
+  C.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(title)}">${g}</svg><div class="tip" hidden></div>`;
+  const svg = C.querySelector('svg'), tip = C.querySelector('.tip'), cx = svg.querySelector('.cx'), cds = svg.querySelectorAll('.cd');
+  const show = ev => { const bx = svg.getBoundingClientRect(), px = (ev.clientX - bx.left) * W / bx.width;
+    const i = Math.max(0, Math.min(n - 1, Math.round((px - L) / ((W - L - Rm) / (n - 1)))));
+    cx.setAttribute('x1', X(i)); cx.setAttribute('x2', X(i)); cx.setAttribute('opacity', '.35');
+    let top = H;
+    lines.forEach((l, k) => { const v = l.v[i]; if (v == null) { cds[k].setAttribute('opacity', '0'); return; } top = Math.min(top, Y(v)); cds[k].setAttribute('cx', X(i)); cds[k].setAttribute('cy', Y(v)); cds[k].setAttribute('opacity', '1'); });
+    tip.innerHTML = esc(days[i]) + lines.map(l => l.v[i] == null ? '' : `<br>${lines.length > 1 ? esc(l.label) + ' ' : ''}<b>${zero ? pp(l.v[i], dec) : l.v[i].toFixed(dec) + '%'}</b>`).join('');
+    tip.hidden = false; tip.style.left = Math.max(80, Math.min(bx.width - 80, X(i) * bx.width / W)) + 'px'; tip.style.top = (top * bx.height / H - 10) + 'px'; };
+  svg.addEventListener('pointermove', show); svg.addEventListener('pointerdown', show);
+  svg.addEventListener('pointerleave', () => { tip.hidden = true; cx.setAttribute('opacity', '0'); cds.forEach(c => c.setAttribute('opacity', '0')); });
+}
+// 여러 시계열을 같은 날짜 축에 맞춰요 (빈 날은 바로 전 값)
+function align(sets) {
+  const days = [...new Set(sets.flatMap(s => s.map(p => p[0])))].sort();
+  return {days, vals: sets.map(s => { const m = new Map(s); let last = null; return days.map(d => (last = m.has(d) ? m.get(d) : last)); })};
+}
+const PL = () => ({1: '1달', 3: '3개월', 6: '6개월', 12: '1년'}[per]);
+
+function drawMain() {
+  const all = ser === 'ALL', ks = all ? keys : [ser];
+  $('chT').textContent = all ? `시장 금리 한눈에 (${PL()})` : `${LB[ser]} 흐름 (${PL()})`;
+  const segs = ks.map(k => since(N[k].series, per)), {days, vals} = align(segs);
+  const lines = ks.map((k, j) => ({label: LB[k], col: COL[k], v: vals[j]}));
+  if (all) {
+    $('stats').innerHTML = ks.map((k, j) => { const s = segs[j], e = s[s.length - 1][1], d = e - s[0][1];
+      return `<span class="legend"><i style="background:${COL[k]}"></i>${esc(LB[k])}<b>${f3(e)}%</b> <b class="${cls(d)}">${arr(d)}</b></span>`; }).join('') + `<span>${ymd(days[0])}부터</span>`;
+    plot($('chart'), {days, lines, dec: 3, title: $('chT').textContent});
+  } else {
+    const s = segs[0], v = s.map(p => p[1]), last = v[v.length - 1], d = last - v[0];
+    lines[0].col = d > 0 ? 'var(--up)' : d < 0 ? 'var(--dn)' : 'var(--mute)';
+    $('stats').innerHTML = `<span>${ymd(s[0][0])} 시작<b>${f3(v[0])}%</b></span><span>지금<b>${f3(last)}%</b></span><span>최고<b class="up">${f3(Math.max(...v))}%</b></span><span>최저<b class="dn">${f3(Math.min(...v))}%</b></span><span>${PL()} 변동<b class="${cls(d)}">${arr(d)}</b></span>`;
+    plot($('chart'), {days, lines, single: true, dec: 3, title: $('chT').textContent});
+  }
+  $('serHint').textContent = ser === 'CALL' ? '콜금리는 한국은행이 기준금리 근처로 맞춰서, 기준금리가 언제 얼마나 바뀌었는지 이 선의 계단으로 볼 수 있어요.' : ser === 'US10Y' ? '미국 국채 10년 금리는 전 세계 성장주 주가에 가장 큰 영향을 주는 금리예요.' : all ? '선을 고르면 하나씩 크게 볼 수 있어요. 콜금리는 한국은행 기준금리를 거의 그대로 따라가요.' : '국고채 3년은 기준금리 기대를, 10년은 경기·물가 기대를 더 많이 반영해요.';
+}
+
+function drawSpread() {
+  const ok = spk === 'TERM' ? N.KR10Y && N.KR3Y : N.KR10Y && N.US10Y;
+  if (!ok) { $('spChart').innerHTML = '<p class="empty">자료가 부족해요.</p>'; $('spStats').innerHTML = $('spRead').textContent = ''; return; }
+  const full = spk === 'TERM' ? diff(N.KR10Y.series, N.KR3Y.series) : diff(N.KR10Y.series, N.US10Y.series), s = since(full, per);
+  const title = (spk === 'TERM' ? '장단기 금리차 (국고채 10년 − 3년)' : '한미 국채 10년 금리차 (한국 − 미국)') + ` (${PL()})`;
+  $('spT').textContent = title;
+  const v = s.map(p => p[1]), last = v[v.length - 1], d = last - v[0];
+  $('spStats').innerHTML = `<span>지금<b class="${cls(last)}">${pp(last, 3)}</b></span><span>${ymd(s[0][0])} 시작<b>${pp(v[0], 3)}</b></span><span>최고<b>${pp(Math.max(...v), 3)}</b></span><span>최저<b>${pp(Math.min(...v), 3)}</b></span><span>${PL()} 변화<b class="${cls(d)}">${arr(d)}</b></span>`;
+  plot($('spChart'), {days: s.map(p => p[0]), lines: [{label: '금리차', col: last >= 0 ? 'var(--line)' : 'var(--up)', v}], zero: true, single: true, dec: 3, title});
+  $('spRead').textContent = spk === 'TERM'
+    ? (last < 0 ? '지금은 장단기 금리가 역전돼 있어요. 과거에는 역전 뒤 1~2년 안에 경기가 나빠진 경우가 많았어요.' : `10년 금리가 3년보다 ${f3(last)}%p 높아요. 차이가 벌어지면 경기 회복·물가 상승 기대가, 좁아지면 경기 둔화 걱정이 커진다는 뜻으로 봐요.`)
+    : (last < 0 ? `한국 10년 금리가 미국보다 ${f3(-last)}%p 낮아요. 이 차이가 커질수록 외국인이 한국 채권·주식을 덜 사고 원화가 약해지기 쉬워요.` : `한국 10년 금리가 미국보다 ${f3(last)}%p 높아요.`);
+}
+
+function table() {
+  const rows = keys.map(k => { const S = N[k].series, e = N[k].rate, c = [1, 3, 12].map(m => { const a = ago(S, m); return a == null ? null : e - a; });
+    return `<tr><td><b>${esc(LB[k])}</b><small>${esc(md((N[k].at || '').slice(0, 10)))} ${esc((N[k].at || '').slice(11, 16))}</small></td><td><b>${f3(e)}%</b></td><td class="${cls(N[k].chg)}">${arr(N[k].chg)}</td>${c.map(x => `<td class="${cls(x)}">${arr(x)}</td>`).join('')}</tr>`; });
+  const P = R.policy || {};
+  const pr = ['KR', 'US', 'JP', 'EU'].filter(c => P[c]).map(c => `<tr><td><b>${PN[c]} 기준금리</b><small>마지막 결정 ${esc((P[c].at || '').slice(0, 10).replaceAll('-', '.'))}</small></td><td><b>${f2(P[c].rate)}%</b></td><td class="${cls(P[c].chg)}" colspan="4" style="text-align:left;padding-left:16px">${P[c].chg == null ? '' : Math.abs(P[c].chg) < 1e-9 ? '마지막 결정: 동결' : `마지막 결정: ${arr(P[c].chg, 2)}`}</td></tr>`);
+  $('tbl').innerHTML = `<thead><tr><th>금리</th><th>지금</th><th>전일 대비</th><th>1달 전보다</th><th>3개월 전보다</th><th>1년 전보다</th></tr></thead><tbody>${rows.join('')}${pr.join('')}</tbody>`;
+}
+
+$('ser').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; ser = b.dataset.k; store.set('rtSer', ser); render(); });
+$('per').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; per = +b.dataset.p; store.set('rtPer', per); render(); });
+$('spk').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; spk = b.dataset.k; store.set('rtSpk', spk); render(); });
+let rw; addEventListener('resize', () => { clearTimeout(rw); rw = setTimeout(() => { drawMain(); drawSpread(); }, 120); });
+render();
+
+// 열어 둔 동안 5분마다 지금 금리를 다시 불러와요 (화면이 보일 때만)
+let lastLoad = Date.now();
+const refresh = async () => { if (document.hidden || Date.now() - lastLoad < 4.5 * 60e3) return; lastLoad = Date.now(); await loadLive(); render(); };
+setInterval(refresh, 60e3);
+document.addEventListener('visibilitychange', refresh);
+})();
+</script>
+</body>
+</html>

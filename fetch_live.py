@@ -65,6 +65,12 @@ try:
     res["fx"] = {c: now_rate(c) for c in ("USD", "JPY", "EUR")}
 except Exception as e:
     print("no fx", e)
+# 국채 금리(금리 탭용)도 같은 방식으로 5분마다 넣어요.
+try:
+    from fetch_rates import live_rates
+    res["rates"] = live_rates()
+except Exception as e:
+    print("no rates", e)
 json.dump(res, open(out, "w"), ensure_ascii=False, separators=(",", ":"))
 print("live:", len(res["stocks"]), "종목", res["updatedAt"], res["session"], f"오늘 거래된 종목 {traded_today}")
 # 휴장일 감지: 09:20이 지났는데 오늘 거래된 종목이 하나도 없으면 3으로 끝나요 (반복 실행을 멈추는 데 써요)
