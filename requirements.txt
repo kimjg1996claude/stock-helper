@@ -2,3 +2,4 @@ finance-datareader==0.9.202
 pandas
 numpy
 requests
+holidays
