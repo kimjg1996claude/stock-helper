@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>시장지표 · 주식도우미</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* Same paper, ink and colours as the other pages so the site reads as one. */
+:root{color-scheme:light dark;--bg:light-dark(#fff1ec,#1c1512);--panel:light-dark(#fff8f5,#251c18);--ink:light-dark(#1a1817,#f3ebe6);--mute:light-dark(#6b5f59,#b3a69f);--rule:light-dark(#e6cfc6,#3d302a);--line:light-dark(#0d7680,#4fc3c9);--ma1:light-dark(#c08a2b,#e0b25a);--ma2:light-dark(#8a6fb0,#b49ad6);--c4:light-dark(#4f8a3a,#8cc56a);--c5:light-dark(#b0457a,#e88bb6);--c6:light-dark(#6e5a4b,#b8a596);--up:light-dark(#d6202b,#ff5a5f);--dn:light-dark(#1a5fd0,#5c9bff)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans KR",system-ui,sans-serif;overflow-x:clip;padding-top:env(safe-area-inset-top)}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+nav.tabs{display:flex;gap:6px;margin-bottom:18px;flex-wrap:wrap}
+nav.tabs a{font-size:14px;padding:6px 14px;border-radius:18px;border:1px solid var(--rule);color:var(--ink);text-decoration:none;background:var(--panel)}
+nav.tabs a[aria-current]{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
+h1{font-size:clamp(28px,4.2vw,44px);line-height:1.12;letter-spacing:-.02em;margin:0 0 8px;font-weight:700}
+h2{font-size:21px;margin:0 0 10px;letter-spacing:-.01em}
+h2 small{font-size:13px;color:var(--mute);font-weight:400;margin-left:6px}
+.lead{font-size:17px;margin:0 0 6px;max-width:44em}
+.meta{color:var(--mute);font-size:14px;margin:0}
+.meta .live{color:var(--line);font-weight:700}
+.meta .live::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:currentColor;margin-right:6px;vertical-align:1px}
+.top{border-bottom:2px solid var(--ink);padding-bottom:16px}
+section{margin-top:30px}
+.kick{font-size:13px;color:var(--mute);margin:22px 0 8px;font-weight:500}
+.ctrl{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;margin-bottom:10px}
+.seg{display:inline-flex;border:1.5px solid var(--rule);border-radius:22px;background:var(--panel);padding:3px;flex-wrap:wrap}
+.seg button{font:inherit;font-size:15px;border:0;background:none;color:var(--ink);padding:0 16px;min-height:38px;border-radius:19px;cursor:pointer;white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:700}
+.ctrl .lbl{font-size:13px;color:var(--mute);margin-right:4px}
+.stats{display:flex;flex-wrap:wrap;gap:4px 22px;font-size:14px;margin:4px 0 6px;font-variant-numeric:tabular-nums}
+.stats span{color:var(--mute)}.stats b{margin-left:5px;color:var(--ink)}
+.stats .up{color:var(--up)}.stats .dn{color:var(--dn)}
+.legend i{display:inline-block;width:16px;height:3px;border-radius:2px;vertical-align:4px;margin-right:6px}
+.chart{position:relative;touch-action:pan-y}
+.chart svg{display:block;width:100%;height:auto;font-family:inherit}
+.chart .tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;padding:5px 9px;border-radius:6px;white-space:nowrap;transform:translate(-50%,-100%);font-variant-numeric:tabular-nums;line-height:1.45}
+.read{font-size:15px;margin:8px 0 0;max-width:52em}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}
+th,td{padding:9px 8px;border-bottom:1px solid var(--rule);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+thead th{font-weight:500;color:var(--mute);border-bottom:1px solid var(--ink);font-size:14px}
+td small{display:block;color:var(--mute);font-size:12px}
+.up{color:var(--up)}.dn{color:var(--dn)}
+.note{font-size:14px;color:var(--mute);border-top:2px solid var(--ink);margin-top:36px;padding-top:12px}
+.note p{margin:0 0 6px}
+.empty{padding:40px 0;text-align:center;color:var(--mute)}
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.card{font:inherit;color:inherit;text-align:left;border:1.5px solid var(--rule);border-radius:10px;background:var(--panel);padding:14px 16px 10px;cursor:pointer;display:block;width:100%}
+.card[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.card .nm{font-size:14px;color:var(--mute);display:flex;justify-content:space-between;gap:8px}
+.card .nm b{color:var(--ink);font-size:15px}
+.card .px{display:block;font-size:clamp(26px,3vw,34px);font-weight:700;letter-spacing:-.02em;line-height:1.15;margin-top:4px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.card .px small{font-size:14px;font-weight:500;margin-left:3px;color:var(--mute)}
+.card .ch{font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.card .sub{display:block;font-size:12px;color:var(--mute);margin-top:2px}
+.card svg{display:block;width:100%;height:36px;margin-top:8px}
+.card.mood{cursor:default;display:flex;flex-direction:column;gap:6px}
+.mood .row{display:flex;justify-content:space-between;gap:8px;font-size:14px;border-bottom:1px solid var(--rule);padding-bottom:5px}
+.mood .row:last-child{border:0;padding:0}
+.mood .row span{color:var(--mute)}
+.mood .row b{white-space:nowrap}
+.vixbar{position:relative;height:8px;border-radius:4px;margin:14px 0 4px;background:linear-gradient(90deg,var(--line) 0 33.3%,var(--ma1) 33.3% 66.7%,var(--up) 66.7% 100%);opacity:.85}
+.vixbar i{position:absolute;top:-5px;width:4px;height:18px;border-radius:2px;background:var(--ink);transform:translateX(-50%)}
+.vixlbl{display:flex;justify-content:space-between;font-size:12px;color:var(--mute)}
+.read{font-size:15px;margin:8px 0 0;max-width:52em}
+.hint{font-size:13px;color:var(--mute);margin:8px 0 0}
+@media(max-width:900px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.lead{font-size:16px}.cards{grid-template-columns:minmax(0,1fr);gap:8px}
+  .card{display:grid;grid-template-columns:minmax(0,1fr) 96px;gap:0 12px;align-items:center;padding:10px 14px}
+  .card .nm{grid-column:1/-1}.card svg{grid-row:2;grid-column:2;margin:0;height:40px}.card .px{font-size:26px}
+  .card.mood{display:flex;align-items:stretch;gap:6px}
+  .seg button{padding:0 11px;font-size:14px}th,td{padding:8px 6px}table{font-size:14px}}
+</style>
+</head>
+<body>
+<div class="band"><div class="wrap">
+  <nav class="tabs"><a href="./">관심종목 리포트</a><a href="screen.html">저평가 종목 찾기</a><a href="compare.html">가격 비교</a><a href="markets.html" aria-current="page">시장지표</a><a href="fx.html">환율</a><a href="rates.html">금리</a><a href="calendar.html">실적·배당 일정</a><a href="macro.html">거시 영향</a></nav>
+  <div class="top">
+    <h1>시장지표</h1>
+    <p class="lead">한국·미국 주가지수, 유가·금, VIX(공포지수)를 한곳에서 보고 오늘 시장 분위기를 살펴봐요.</p>
+    <p class="meta" id="asof">불러오는 중…</p>
+  </div>
+
+  <p class="kick">카드를 누르면 아래 그래프에서 크게 볼 수 있어요</p>
+  <div class="cards" id="cards"></div>
+
+  <section>
+    <h2 id="chT">흐름</h2>
+    <div class="ctrl">
+      <span><span class="lbl">지표</span>
+        <span class="seg" id="ser" role="group" aria-label="그래프 지표"></span>
+      </span>
+      <span><span class="lbl">기간</span>
+        <span class="seg" id="per" role="group" aria-label="그래프 기간"><button type="button" data-p="1">1달</button><button type="button" data-p="3">3개월</button><button type="button" data-p="6">6개월</button><button type="button" data-p="12">1년</button></span>
+      </span>
+    </div>
+    <div class="stats" id="stats"></div>
+    <div class="chart" id="chart"></div>
+    <p class="hint" id="serHint"></p>
+  </section>
+
+  <section>
+    <h2>기간별 등락률<small>지금 값과 그때 종가를 비교해요</small></h2>
+    <div class="scroll"><table id="tbl"></table></div>
+  </section>
+
+  <div class="note">
+    <p>자료는 네이버 증권이에요. 코스피·코스닥은 한국 시간, 나스닥·S&amp;P 500·VIX와 유가·금은 미국 시장 기준이라 한국 밤 시간에 주로 움직여요. 시각은 모두 한국 시간으로 보여줘요. 유가는 서부텍사스산 원유(WTI) 선물, 금은 뉴욕 금 선물 가격이에요(최근월물).</p>
+    <p>매일 오후 6시 리포트 업데이트 때 1년 치를 새로 가져오고, 평일 장 시간(오전 9시 ~ 오후 3시 40분)에는 약 5분마다 지금 값을 다시 가져와요.</p>
+    <p>VIX는 앞으로 한 달 동안 미국 주가가 얼마나 크게 흔들릴지에 대한 시장의 예상이에요. 보통 20 아래면 안정, 30을 넘으면 불안이 큰 때로 봐요. VIX가 오르면(빨간색) 주식에는 나쁜 신호예요. 투자 추천이 아니에요.</p>
+  </div>
+</div></div>
+
+<script>
+(async () => {
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sgn = n => n > 0 ? '+' : n < 0 ? '−' : '';
+const cls = n => n == null ? '' : +n.toFixed(4) > 0 ? 'up' : +n.toFixed(4) < 0 ? 'dn' : '';
+const pct = (n, d = 2) => n == null || !isFinite(n) ? '–' : sgn(+n.toFixed(d)) + Math.abs(n).toFixed(d) + '%';
+const md = d => d ? d.slice(5).replace('-', '/') : '';
+const ymd = d => d ? d.slice(2).replaceAll('-', '.') : '';
+const store = {get: (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }};
+const gh = /\.github\.io$/.test(location.hostname) ? {owner: location.hostname.split('.')[0], repo: location.pathname.split('/')[1]} : null;
+const KEYS = ['KOSPI', 'KOSDAQ', 'NASDAQ', 'SP500', 'WTI', 'GOLD', 'VIX'];
+const SHORT = {KOSPI: '코스피', KOSDAQ: '코스닥', NASDAQ: '나스닥', SP500: 'S&P 500', WTI: 'WTI 유가', GOLD: '금', VIX: 'VIX'};
+const COL = {KOSPI: 'var(--line)', KOSDAQ: 'var(--c4)', NASDAQ: 'var(--ma2)', SP500: 'var(--c5)', WTI: 'var(--c6)', GOLD: 'var(--ma1)', VIX: 'var(--up)'};
+const UNIT = {WTI: '달러', GOLD: '달러'}, PER_UNIT = {WTI: '1배럴', GOLD: '1온스'};
+const HINT = {
+  KOSPI: '코스피는 유가증권시장 전체 회사의 시가총액 흐름이에요. 삼성전자·SK하이닉스 같은 큰 회사 비중이 커요.',
+  KOSDAQ: '코스닥은 기술·바이오 같은 중소형 성장주가 많아서 코스피보다 크게 흔들리는 편이에요.',
+  NASDAQ: '나스닥은 미국 기술주 중심이에요. 밤사이 나스닥이 크게 움직이면 다음 날 한국 반도체·IT주가 따라가는 경우가 많아요.',
+  SP500: 'S&P 500은 미국 대형주 500개로 만든 지수라 미국 증시 전체 분위기를 가장 잘 보여줘요.',
+  WTI: '유가가 오르면 정유·에너지 회사에는 좋고, 항공·화학처럼 기름을 많이 쓰는 회사와 물가에는 부담이에요.',
+  GOLD: '금은 불안할 때 몰리는 안전자산이에요. 금과 VIX가 같이 오르면 시장이 겁을 먹었다는 신호로 봐요.',
+  VIX: 'VIX가 갑자기 뛰면 주가가 크게 빠지는 때가 많아요. 20 아래면 안정, 30 위면 공포 구간으로 봐요.',
+  ALL: '시작일 값을 0%로 맞춰 같은 기간에 어느 쪽이 더 많이 올랐는지 비교해요. VIX는 움직임이 너무 커서 빼고 그려요. 지표를 고르면 하나씩 크게 볼 수 있어요.'};
+const dec = k => k === 'GOLD' ? 1 : 2;
+const fmt = (k, v) => v == null ? '–' : v.toLocaleString('en-US', {minimumFractionDigits: dec(k), maximumFractionDigits: dec(k)});
+const arr = (k, n) => n == null ? '–' : (+n.toFixed(4) > 0 ? '▲' : +n.toFixed(4) < 0 ? '▼' : '') + fmt(k, Math.abs(n));
+const vixWord = v => v < 15 ? '아주 안정' : v < 20 ? '안정' : v < 30 ? '불안' : '공포';
+
+let M, LIVE = null;
+try { M = await (await fetch('data/markets.json', {cache: 'no-cache'})).json(); }
+catch (e) { $('asof').textContent = '아직 시장지표 자료가 없어요. 매일 오후 6시 업데이트 때 만들어져요.'; return; }
+const keys = KEYS.filter(k => M.items[k] && M.items[k].series && M.items[k].series.length > 1);
+if (!keys.length) { $('asof').textContent = '시장지표 자료가 비어 있어요.'; return; }
+
+async function loadLive() {
+  const u = gh ? `https://raw.githubusercontent.com/${gh.owner}/${gh.repo}/live/live.json?t=${Date.now()}` : 'live.json';
+  try { const r = await fetch(u, {cache: 'no-store'}); if (r.ok) LIVE = await r.json(); } catch (e) {}
+}
+await loadLive();
+
+// 지금 값: 장중 시세(live.json)가 하루 자료보다 새것이면 그걸 써요. 그래프 마지막 점도 같이 바꿔요.
+function now(k) {
+  const b = M.items[k], L = LIVE && LIVE.markets && LIVE.markets[k];
+  const x = L && L.price && (L.at || '') > (b.at || '') ? {...L, live: true} : {price: b.price, chg: b.chg, pct: b.pct, d: b.d, at: b.at || '', live: false};
+  const S = b.series.slice(), d = x.d || (x.at || '').slice(0, 10);
+  if (d && S.length && S[S.length - 1][0] === d) S[S.length - 1] = [d, x.price]; else if (d && (!S.length || d > S[S.length - 1][0])) S.push([d, x.price]);
+  return {...x, series: S};
+}
+let N = {};
+let ser = store.get('mkSer', 'KOSPI'), per = store.get('mkPer', 3);
+if (ser !== 'ALL' && !keys.includes(ser)) ser = keys[0];
+const cut = (last, m, days) => { const t = new Date(last + 'T00:00:00Z'); if (days) t.setUTCDate(t.getUTCDate() - days); else t.setUTCMonth(t.getUTCMonth() - m); return t.toISOString().slice(0, 10); };
+const since = (S, m) => { const k = cut(S[S.length - 1][0], m); const i = S.findLastIndex(p => p[0] <= k); return S.slice(Math.max(0, i)); };
+const ago = (S, m, days) => { const k = cut(S[S.length - 1][0], m, days), p = S.findLast(p => p[0] <= k); return p ? p[1] : null; };
+const PL = () => ({1: '1달', 3: '3개월', 6: '6개월', 12: '1년'}[per]);
+$('ser').innerHTML = keys.map(k => `<button type="button" data-k="${k}">${esc(SHORT[k])}</button>`).join('') + '<button type="button" data-k="ALL">모두 비교</button>';
+
+function spark(vals, col) {
+  if (vals.length < 2) return '';
+  const lo = Math.min(...vals), hi = Math.max(...vals), W = 120, H = 36, p = 2;
+  const pts = vals.map((v, i) => `${(p + i * (W - 2 * p) / (vals.length - 1)).toFixed(1)},${(hi === lo ? H / 2 : H - p - (v - lo) * (H - 2 * p) / (hi - lo)).toFixed(1)}`).join(' ');
+  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><polyline fill="none" stroke="${col}" stroke-width="1.6" stroke-linejoin="round" vector-effect="non-scaling-stroke" points="${pts}"/></svg>`;
+}
+const when = x => `${esc(md((x.at || '').slice(0, 10)))} ${esc((x.at || '').slice(11, 16))}`.trim();
+
+function moodCard() {
+  const avg = ks => { const v = ks.filter(k => N[k] && N[k].pct != null).map(k => N[k].pct); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
+  const word = v => v == null ? '–' : Math.abs(v) < .3 ? '보합' : v > 0 ? (v >= 1.5 ? '크게 올랐어요' : '올랐어요') : (v <= -1.5 ? '크게 내렸어요' : '내렸어요');
+  const kr = avg(['KOSPI', 'KOSDAQ']), us = avg(['NASDAQ', 'SP500']);
+  const row = (lbl, v, ks) => ks.some(k => N[k]) ? `<div class="row"><span>${lbl}</span><b class="${Math.abs(v || 0) < .3 ? '' : cls(v)}">${word(v)}</b></div>` : '';
+  let vix = '';
+  if (N.VIX) { const v = N.VIX.price, pos = Math.max(0, Math.min(100, (v - 10) / 30 * 100));
+    vix = `<div class="row"><span>VIX ${fmt('VIX', v)}</span><b>${vixWord(v)}</b></div><div class="vixbar" aria-hidden="true"><i style="left:${pos}%"></i></div><div class="vixlbl"><span>10</span><span>20</span><span>30</span><span>40</span></div>`; }
+  return `<div class="card mood"><span class="nm"><b>오늘 시장 분위기</b><span>전일 대비</span></span>${row('한국 증시', kr, ['KOSPI', 'KOSDAQ'])}${row('미국 증시', us, ['NASDAQ', 'SP500'])}${vix}</div>`;
+}
+
+function render() {
+  N = Object.fromEntries(keys.map(k => [k, now(k)]));
+  $('cards').innerHTML = keys.map(k => { const x = N[k], v = since(x.series, per).map(p => p[1]), d = v.length > 1 ? v[v.length - 1] - v[0] : 0;
+    return `<button type="button" class="card" data-k="${k}" aria-pressed="${ser === k}"><span class="nm"><b>${esc(M.items[k].name)}</b><span>${esc(M.items[k].group)}</span></span>` +
+      `<span><span class="px">${fmt(k, x.price)}${UNIT[k] ? `<small>${UNIT[k]}</small>` : ''}</span><span class="ch ${cls(x.chg)}">${arr(k, x.chg)} (${pct(x.pct)})</span>` +
+      `<span class="sub">${PER_UNIT[k] ? PER_UNIT[k] + ' · ' : ''}전일 대비 · ${when(x)}</span></span>` +
+      spark(v, d > 0 ? 'var(--up)' : d < 0 ? 'var(--dn)' : 'var(--mute)') + '</button>'; }).join('') + moodCard();
+  document.querySelectorAll('#ser button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.k === ser)));
+  document.querySelectorAll('#per button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.p === per)));
+  const at = keys.map(k => N[k].at).sort().pop() || M.updatedAt || '', live = keys.some(k => N[k].live);
+  const kst = new Date(Date.now() + 9 * 3600e3).toISOString(), fresh = live && (Date.parse(kst.slice(0, 16) + 'Z') - Date.parse(at.replace(' ', 'T') + 'Z')) / 60e3 <= 20;
+  $('asof').innerHTML = (fresh ? `<span class="live">${esc(md(at.slice(0, 10)))} ${esc(at.slice(11, 16))} 시세</span> · 5분마다 새로 가져와요` : `${esc(md((M.updatedAt || at).slice(0, 10)))} ${esc((M.updatedAt || at).slice(11, 16))} 업데이트`) + ' · 네이버 증권';
+  drawMain(); table();
+}
+
+// 꺾은선 그래프. lines: [{label, col, v: [값|null]}], days 는 모든 선이 같이 씀. f: 값 글자로
+function plot(C, {days, lines, zero, single, f, title}) {
+  const n = days.length;
+  if (n < 2) { C.innerHTML = '<p class="empty">기록이 부족해요.</p>'; return; }
+  const W = Math.max(280, C.clientWidth || 700), H = Math.round(Math.min(380, Math.max(230, W * .42))), L = 8, Rm = 64, T = 22, B = 26;
+  const vs = lines.flatMap(l => l.v.filter(x => x != null)), lo = Math.min(...vs, zero ? 0 : Infinity), hi = Math.max(...vs, zero ? 0 : -Infinity);
+  const span = (hi - lo) || Math.abs(hi) * .01 || 1, raw = span / 5, mag = 10 ** Math.floor(Math.log10(raw));
+  const nice = [1, 2, 2.5, 5, 10].map(m => m * mag).find(t => span / t <= 5);
+  const y0 = Math.floor(lo / nice) * nice, y1 = Math.ceil(hi / nice) * nice;
+  const X = i => L + i * (W - L - Rm) / (n - 1), Y = v => T + (y1 - v) * (H - T - B) / ((y1 - y0) || 1);
+  const yd = nice < 1 ? (nice < .1 ? 2 : 1) : 0, yl = v => zero ? (v > 1e-9 ? '+' : '') + (Math.abs(v) < 1e-9 ? 0 : v).toFixed(yd) + '%' : v.toLocaleString('en-US', {maximumFractionDigits: yd});
+  let g = '';
+  for (let v = y0; v <= y1 + nice / 2; v += nice) g += `<line x1="${L}" x2="${W - Rm}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--rule)"/><text x="${W - Rm + 6}" y="${Y(v) + 4}" font-size="12" fill="var(--mute)">${yl(v)}</text>`;
+  if (zero) g += `<line x1="${L}" x2="${W - Rm}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--ink)" stroke-dasharray="4 4" opacity=".6"/>`;
+  const nx = Math.min(n, W < 480 ? 4 : 6);
+  for (let j = 0; j < nx; j++) { const i = Math.round(j * (n - 1) / (nx - 1)); g += `<text x="${X(i)}" y="${H - 7}" font-size="12" fill="var(--mute)" text-anchor="${j === 0 ? 'start' : j === nx - 1 ? 'end' : 'middle'}">${esc(n > 200 ? days[i].slice(2, 7).replace('-', '.') : md(days[i]))}</text>`; }
+  for (const l of lines) {
+    const p = l.v.map((v, i) => v == null ? null : `${X(i).toFixed(1)},${Y(v).toFixed(1)}`).filter(Boolean);
+    if (single) { const first = l.v.findIndex(v => v != null);
+      g += `<polygon points="${X(first)},${H - B} ${p.join(' ')} ${X(n - 1)},${H - B}" fill="${l.col}" opacity=".08"/>`; }
+    g += `<polyline points="${p.join(' ')}" fill="none" stroke="${l.col}" stroke-width="2" stroke-linejoin="round"/>`;
+  }
+  if (single) { const v = lines[0].v, ok = v.filter(x => x != null), vh = Math.max(...ok), vl = Math.min(...ok), ih = v.indexOf(vh), il = v.indexOf(vl);
+    const mk = (i, x, up) => `<circle cx="${X(i)}" cy="${Y(x)}" r="3.5" fill="${up ? 'var(--up)' : 'var(--dn)'}"/><text x="${X(i)}" y="${Y(x) + (up ? -8 : 17)}" font-size="12" font-weight="700" fill="${up ? 'var(--up)' : 'var(--dn)'}" text-anchor="${X(i) < 80 ? 'start' : X(i) > W - Rm - 80 ? 'end' : 'middle'}">${up ? '최고' : '최저'} ${f(x)}</text>`;
+    g += mk(ih, vh, true) + (il !== ih ? mk(il, vl, false) : ''); }
+  g += `<line class="cx" y1="${T}" y2="${H - B}" stroke="var(--ink)" stroke-width="1" opacity="0"/>` + lines.map(l => `<circle class="cd" r="4.5" fill="${l.col}" stroke="var(--bg)" stroke-width="2" opacity="0"/>`).join('');
+  C.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(title)}">${g}</svg><div class="tip" hidden></div>`;
+  const svg = C.querySelector('svg'), tip = C.querySelector('.tip'), cx = svg.querySelector('.cx'), cds = svg.querySelectorAll('.cd');
+  const show = ev => { const bx = svg.getBoundingClientRect(), px = (ev.clientX - bx.left) * W / bx.width;
+    const i = Math.max(0, Math.min(n - 1, Math.round((px - L) / ((W - L - Rm) / (n - 1)))));
+    cx.setAttribute('x1', X(i)); cx.setAttribute('x2', X(i)); cx.setAttribute('opacity', '.35');
+    let top = H;
+    lines.forEach((l, k) => { const v = l.v[i]; if (v == null) { cds[k].setAttribute('opacity', '0'); return; } top = Math.min(top, Y(v)); cds[k].setAttribute('cx', X(i)); cds[k].setAttribute('cy', Y(v)); cds[k].setAttribute('opacity', '1'); });
+    tip.innerHTML = esc(days[i]) + lines.map(l => l.v[i] == null ? '' : `<br>${lines.length > 1 ? esc(l.label) + ' ' : ''}<b>${f(l.v[i])}</b>`).join('');
+    tip.hidden = false; tip.style.left = Math.max(80, Math.min(bx.width - 80, X(i) * bx.width / W)) + 'px'; tip.style.top = (top * bx.height / H - 10) + 'px'; };
+  svg.addEventListener('pointermove', show); svg.addEventListener('pointerdown', show);
+  svg.addEventListener('pointerleave', () => { tip.hidden = true; cx.setAttribute('opacity', '0'); cds.forEach(c => c.setAttribute('opacity', '0')); });
+}
+// 여러 시계열을 같은 날짜 축에 맞춰요 (한국·미국 휴장일이 달라서 빈 날은 바로 전 값으로 채워요)
+function align(sets) {
+  const days = [...new Set(sets.flatMap(s => s.map(p => p[0])))].sort();
+  return {days, vals: sets.map(s => { const m = new Map(s); let last = null; return days.map(d => (last = m.has(d) ? m.get(d) : last)); })};
+}
+
+function drawMain() {
+  const all = ser === 'ALL';
+  if (all) {
+    $('chT').textContent = `모두 비교: 같은 기간 등락률 (${PL()})`;
+    const ks = keys.filter(k => k !== 'VIX'), segs = ks.map(k => since(N[k].series, per)), {days, vals} = align(segs);
+    const lines = ks.map((k, j) => { const v = vals[j], b = v.find(x => x != null); return {label: SHORT[k], col: COL[k], v: v.map(x => x == null ? null : (x / b - 1) * 100)}; });
+    $('stats').innerHTML = lines.map(l => { const e = l.v[l.v.length - 1];
+      return `<span class="legend"><i style="background:${l.col}"></i>${esc(l.label)}<b class="${cls(e)}">${pct(e, 1)}</b></span>`; }).join('') + `<span>${ymd(days[0])}부터</span>`;
+    plot($('chart'), {days, lines, zero: true, f: v => pct(v, 1), title: $('chT').textContent});
+  } else {
+    const k = ser, s = since(N[k].series, per), v = s.map(p => p[1]), last = v[v.length - 1], d = last - v[0], r = d / v[0] * 100;
+    $('chT').textContent = `${M.items[k].name} 흐름 (${PL()})`;
+    const hi = Math.max(...v), lo = Math.min(...v);
+    $('stats').innerHTML = `<span>${ymd(s[0][0])} 시작<b>${fmt(k, v[0])}</b></span><span>지금<b>${fmt(k, last)}</b></span><span>최고<b class="up">${fmt(k, hi)}</b></span><span>최저<b class="dn">${fmt(k, lo)}</b></span><span>${PL()} 변동<b class="${cls(d)}">${pct(r)}</b></span><span>최고가보다<b class="${cls(last - hi)}">${pct((last / hi - 1) * 100)}</b></span>`;
+    plot($('chart'), {days: s.map(p => p[0]), lines: [{label: SHORT[k], col: d > 0 ? 'var(--up)' : d < 0 ? 'var(--dn)' : 'var(--mute)', v}], single: true, f: x => fmt(k, x), title: $('chT').textContent});
+  }
+  $('serHint').textContent = HINT[ser] || '';
+}
+
+function table() {
+  const P = [['1주', 0, 7], ['1달', 1], ['3개월', 3], ['1년', 12]];
+  const rows = keys.map(k => { const x = N[k], S = x.series, e = x.price, c = P.map(([, m, dd]) => { const a = ago(S, m, dd); return a == null ? null : (e / a - 1) * 100; });
+    const hi = Math.max(...S.map(p => p[1]));
+    return `<tr><td><b>${esc(M.items[k].name)}</b><small>${when(x)}</small></td><td><b>${fmt(k, e)}</b></td><td class="${cls(x.pct)}">${pct(x.pct)}</td>${c.map(v => `<td class="${cls(v)}">${pct(v)}</td>`).join('')}<td class="${cls(e - hi)}">${pct((e / hi - 1) * 100)}</td></tr>`; });
+  $('tbl').innerHTML = `<thead><tr><th>지표</th><th>지금</th><th>전일 대비</th>${P.map(p => `<th>${p[0]} 전보다</th>`).join('')}<th>1년 최고보다</th></tr></thead><tbody>${rows.join('')}</tbody>`;
+}
+
+$('ser').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; ser = b.dataset.k; store.set('mkSer', ser); render(); });
+$('per').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; per = +b.dataset.p; store.set('mkPer', per); render(); });
+$('cards').addEventListener('click', e => { const b = e.target.closest('.card[data-k]'); if (!b) return; ser = b.dataset.k; store.set('mkSer', ser); render(); $('chT').scrollIntoView({behavior: 'smooth', block: 'start'}); });
+let rw; addEventListener('resize', () => { clearTimeout(rw); rw = setTimeout(drawMain, 120); });
+render();
+
+// 열어 둔 동안 5분마다 지금 값을 다시 불러와요 (화면이 보일 때만)
+let lastLoad = Date.now();
+const refresh = async () => { if (document.hidden || Date.now() - lastLoad < 4.5 * 60e3) return; lastLoad = Date.now(); await loadLive(); render(); };
+setInterval(refresh, 60e3);
+document.addEventListener('visibilitychange', refresh);
+})();
+</script>
+</body>
+</html>

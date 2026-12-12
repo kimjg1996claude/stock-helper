@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>실적·배당 일정 · 주식도우미</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* Same paper, ink and colours as the other pages so the site reads as one. */
+:root{color-scheme:light dark;--bg:light-dark(#fff1ec,#1c1512);--panel:light-dark(#fff8f5,#251c18);--ink:light-dark(#1a1817,#f3ebe6);--mute:light-dark(#6b5f59,#b3a69f);--rule:light-dark(#e6cfc6,#3d302a);--line:light-dark(#0d7680,#4fc3c9);--ma1:light-dark(#b07a1b,#e0b25a);--ma2:light-dark(#8a6fb0,#b49ad6);--c4:light-dark(#4f8a3a,#8cc56a);--up:light-dark(#d6202b,#ff5a5f);--dn:light-dark(#1a5fd0,#5c9bff);--today:light-dark(#fde3d8,#3a2a22)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans KR",system-ui,sans-serif;overflow-x:clip;padding-top:env(safe-area-inset-top)}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+nav.tabs{display:flex;gap:6px;margin-bottom:18px;flex-wrap:wrap}
+nav.tabs a{font-size:14px;padding:6px 14px;border-radius:18px;border:1px solid var(--rule);color:var(--ink);text-decoration:none;background:var(--panel)}
+nav.tabs a[aria-current]{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
+h1{font-size:clamp(28px,4.2vw,44px);line-height:1.12;letter-spacing:-.02em;margin:0 0 8px;font-weight:700}
+h2{font-size:21px;margin:0 0 10px;letter-spacing:-.01em}
+h2 small{font-size:13px;color:var(--mute);font-weight:400;margin-left:6px}
+.lead{font-size:17px;margin:0 0 6px;max-width:44em}
+.meta{color:var(--mute);font-size:14px;margin:0}
+.top{border-bottom:2px solid var(--ink);padding-bottom:16px}
+section{margin-top:30px}
+.kick{font-size:13px;color:var(--mute);margin:22px 0 8px;font-weight:500}
+/* 다가오는 일정 카드 */
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.card{border:1.5px solid var(--rule);border-radius:10px;background:var(--panel);padding:14px 16px 12px;border-top:4px solid var(--c)}
+.card .nm{font-size:14px;color:var(--mute)}
+.card .px{display:block;font-size:clamp(22px,2.6vw,30px);font-weight:700;letter-spacing:-.02em;line-height:1.2;margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card .ch{font-size:15px;font-variant-numeric:tabular-nums}
+.card .sub{display:block;font-size:12px;color:var(--mute);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* 걸러 보기 */
+.ctrl{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;margin-bottom:12px}
+.seg{display:inline-flex;border:1.5px solid var(--rule);border-radius:22px;background:var(--panel);padding:3px;flex-wrap:wrap}
+.seg button{font:inherit;font-size:15px;border:0;background:none;color:var(--ink);padding:0 14px;min-height:38px;border-radius:19px;cursor:pointer;white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:700}
+.seg button i{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--c);margin-right:6px;vertical-align:1px}
+.ctrl .lbl{font-size:13px;color:var(--mute);margin-right:4px}
+select.pick{font:inherit;font-size:15px;min-height:42px;padding:0 34px 0 14px;border:1.5px solid var(--rule);border-radius:22px;background:var(--panel);color:var(--ink);max-width:100%}
+label.chk{display:inline-flex;align-items:center;gap:8px;font-size:15px;cursor:pointer;min-height:42px}
+label.chk input{width:18px;height:18px;accent-color:var(--ink)}
+/* 달력 */
+.mhead{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.mhead h2{margin:0;flex:1;font-variant-numeric:tabular-nums}
+.nav{font:inherit;font-size:15px;border:1.5px solid var(--rule);background:var(--panel);color:var(--ink);min-height:40px;min-width:44px;padding:0 12px;border-radius:20px;cursor:pointer}
+.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-top:1px solid var(--ink);border-left:1px solid var(--rule)}
+.grid .wd{font-size:13px;color:var(--mute);text-align:center;padding:6px 0;border-right:1px solid var(--rule);border-bottom:1px solid var(--rule)}
+.grid .wd.sun,.day.sun .n{color:var(--up)}.grid .wd.sat,.day.sat .n{color:var(--dn)}
+.day{min-height:112px;border-right:1px solid var(--rule);border-bottom:1px solid var(--rule);padding:4px 4px 6px;background:var(--panel);font:inherit;color:inherit;text-align:left;display:flex;flex-direction:column;gap:2px;cursor:pointer;border-top:0;border-left:0;width:100%}
+.day.out{background:transparent;opacity:.45}
+.day.today{background:var(--today)}
+.day.today .n{background:var(--ink);color:var(--bg);border-radius:12px;padding:0 7px}
+.day[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:-2px}
+.day .n{font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;align-self:flex-start;line-height:22px}
+.day .n small{font-weight:400;color:var(--mute);margin-left:4px;font-size:11px}
+.ev{font-size:12px;line-height:1.35;border-radius:4px;padding:1px 5px;background:color-mix(in srgb,var(--c) 18%,transparent);border-left:3px solid var(--c);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ev.est{background:transparent;border:1px dashed var(--c);border-left-width:3px;border-left-style:solid;color:var(--mute)}
+.ev.past{opacity:.6}
+.more{font-size:12px;color:var(--mute);padding-left:4px}
+.dots{display:none;gap:3px;flex-wrap:wrap}
+.dots i{width:7px;height:7px;border-radius:50%;background:var(--c)}
+.dots i.est{background:transparent;border:1.5px solid var(--c)}
+/* 일정 목록 */
+.list{display:flex;flex-direction:column}
+.dgrp{display:grid;grid-template-columns:118px minmax(0,1fr);gap:4px 16px;padding:12px 0;border-bottom:1px solid var(--rule)}
+.dgrp .dt{font-weight:700;font-variant-numeric:tabular-nums}
+.dgrp .dt small{display:block;font-weight:400;color:var(--mute);font-size:13px}
+.dgrp .dt .dd{display:inline-block;font-size:12px;font-weight:700;border-radius:10px;padding:0 7px;margin-top:3px;background:var(--ink);color:var(--bg)}
+.dgrp.past{opacity:.6}
+.dgrp.past .dt .dd{background:var(--rule);color:var(--ink)}
+.item{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 10px;padding:3px 0}
+.item .tg{font-size:12px;font-weight:700;border-radius:4px;padding:1px 7px;align-self:start;margin-top:2px;background:color-mix(in srgb,var(--c) 18%,transparent);color:var(--ink);border-left:3px solid var(--c);white-space:nowrap}
+.item.est .tg{background:transparent;border:1px dashed var(--c);border-left:3px solid var(--c)}
+.item b{font-weight:700}
+.item .ds{display:block;font-size:14px;color:var(--mute)}
+.item .es{font-size:12px;color:var(--mute);border:1px solid var(--rule);border-radius:8px;padding:0 6px;margin-left:6px;font-weight:400}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--mute);margin:10px 0 0}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{display:inline-block;width:14px;height:10px;border-radius:2px;background:color-mix(in srgb,var(--c) 18%,transparent);border-left:3px solid var(--c)}
+.legend i.est{background:transparent;border:1px dashed var(--mute);border-left:3px solid var(--mute)}
+.note{font-size:14px;color:var(--mute);border-top:2px solid var(--ink);margin-top:36px;padding-top:12px}
+.note p{margin:0 0 6px}
+.empty{padding:30px 0;text-align:center;color:var(--mute)}
+@media(max-width:900px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){
+  .day{min-height:58px;align-items:center;padding:4px 2px}.day .n{align-self:center}.day .n small{display:none}
+  .day .ev,.day .more{display:none}.dots{display:flex;justify-content:center}
+}
+@media(max-width:600px){.lead{font-size:16px}.cards{gap:8px}.card{padding:10px 12px}.card .px{font-size:20px}
+  .seg button{padding:0 10px;font-size:14px}.dgrp{grid-template-columns:minmax(0,1fr);gap:4px}.dgrp .dt small{display:inline;margin-left:6px}.dgrp .dt .dd{margin:0 0 0 6px}}
+</style>
+</head>
+<body>
+<div class="band"><div class="wrap">
+  <nav class="tabs"><a href="./">관심종목 리포트</a><a href="screen.html">저평가 종목 찾기</a><a href="compare.html">가격 비교</a><a href="markets.html">시장지표</a><a href="fx.html">환율</a><a href="rates.html">금리</a><a href="calendar.html" aria-current="page">실적·배당 일정</a><a href="macro.html">거시 영향</a></nav>
+  <div class="top">
+    <h1>실적·배당 일정</h1>
+    <p class="lead">관심종목의 실적 발표일, 배당락일, 배당금 지급일, 주주총회 날짜를 달력 하나로 보여줘요.</p>
+    <p class="meta" id="asof">불러오는 중…</p>
+  </div>
+
+  <p class="kick">가장 가까운 일정</p>
+  <div class="cards" id="next"></div>
+
+  <section>
+    <div class="ctrl">
+      <span><span class="lbl">종류</span>
+        <span class="seg" id="typ" role="group" aria-label="일정 종류"></span>
+      </span>
+      <span><span class="lbl">종목</span>
+        <select class="pick" id="stk" aria-label="종목"></select>
+      </span>
+      <label class="chk"><input type="checkbox" id="est"> 예상 일정도 보기</label>
+    </div>
+
+    <div class="mhead">
+      <button type="button" class="nav" id="prev" aria-label="이전 달">‹</button>
+      <h2 id="mon"></h2>
+      <button type="button" class="nav" id="tod">오늘</button>
+      <button type="button" class="nav" id="nextm" aria-label="다음 달">›</button>
+    </div>
+    <div class="grid" id="grid"></div>
+    <div class="legend" id="legend"></div>
+  </section>
+
+  <section>
+    <h2 id="lT">다가오는 일정</h2>
+    <div class="list" id="list"></div>
+  </section>
+
+  <div class="note">
+    <p>자료는 네이버 증권에 올라오는 종목별 공시(한국거래소 공시)예요. 실적 발표일은 영업(잠정)실적 공시가 나온 날과 앞으로 열릴 실적 설명회(IR) 날짜, 배당은 배당 결정·배당 기준일 결정 공시, 주주총회는 소집 결의 공시에서 읽어요. 우선주는 보통주 회사의 공시를 써요.</p>
+    <p>배당락일은 배당 기준일의 전 거래일이에요. 주식은 산 날로부터 2거래일 뒤에 내 것이 되기 때문에, 배당을 받으려면 배당락일 전날까지 사야 해요. 거래소가 낸 배당락 안내가 있으면 그 날짜를 써요.</p>
+    <p>'예상'(점선)은 아직 공시가 나오지 않아서 1년 전 같은 때의 날짜로 짐작한 일정이에요. 실제 날짜와 며칠 다를 수 있고, 회사가 배당이나 일정을 바꾸면 틀릴 수 있어요. 잠정실적을 내지 않는 회사는 법정 보고서 제출 기한을 보여줘요.</p>
+    <p>매일 오후 6시 리포트 업데이트 때 새 공시를 읽어 다시 만들어요. 투자 추천이 아니에요.</p>
+  </div>
+</div></div>
+
+<script>
+(async () => {
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store = {get: (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }};
+const T = {
+  earn: {lb: '실적', full: '실적 발표', c: 'var(--line)'},
+  div: {lb: '배당락', full: '배당락일', c: 'var(--ma1)'},
+  pay: {lb: '배당 지급', full: '배당금 지급일', c: 'var(--c4)'},
+  agm: {lb: '주총', full: '주주총회', c: 'var(--ma2)'},
+};
+const WD = ['일', '월', '화', '수', '목', '금', '토'];
+const pad = n => String(n).padStart(2, '0');
+const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const P = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const days = (a, b) => Math.round((P(b) - P(a)) / 864e5);
+const dday = n => n === 0 ? '오늘' : n > 0 ? `D-${n}` : `${-n}일 전`;
+const mdw = s => { const d = P(s); return `${d.getMonth() + 1}월 ${d.getDate()}일 (${WD[d.getDay()]})`; };
+
+let C;
+try { C = await (await fetch('data/calendar.json', {cache: 'no-cache'})).json(); }
+catch (e) { $('asof').textContent = '아직 일정 자료가 없어요. 매일 오후 6시 업데이트 때 만들어져요.'; return; }
+// 오늘은 보는 사람의 날짜로 (자료는 하루 한 번 만들어져요)
+const TODAY = iso(new Date());
+$('asof').textContent = `${C.updatedAt} 업데이트 · 관심종목 ${C.stocks.length}개 · ${C.source}`;
+
+let typ = store.get('calTyp', 'ALL'), stk = store.get('calStk', 'ALL'), showEst = store.get('calEst', true);
+if (stk !== 'ALL' && !C.stocks.some(s => s.code === stk)) stk = 'ALL';
+let cur = P(TODAY); cur.setDate(1);
+let pick = null;  // 휴대폰에서 누른 날
+
+$('typ').innerHTML = `<button type="button" data-k="ALL">전체</button>` + Object.entries(T).map(([k, t]) => `<button type="button" data-k="${k}" style="--c:${t.c}"><i></i>${t.lb}</button>`).join('');
+$('stk').replaceChildren(new Option('관심종목 전체', 'ALL'), ...C.stocks.map(s => new Option(`${s.name} (${s.code})`, s.code)));
+$('stk').value = stk; $('est').checked = showEst;
+$('legend').innerHTML = Object.values(T).map(t => `<span style="--c:${t.c}"><i></i>${t.full}</span>`).join('') + `<span><i class="est"></i>예상 (아직 공시 전)</span>`;
+
+const shown = () => C.events.filter(e => (typ === 'ALL' || e.t === typ) && (stk === 'ALL' || e.code === stk) && (showEst || !e.est));
+const label = e => `${e.name} ${e.t === 'earn' && /설명회/.test(e.title) ? '실적 설명회' : e.est ? T[e.t].lb + ' 예상' : T[e.t].lb}`;
+const itemHtml = e => `<div class="item${e.est ? ' est' : ''}" style="--c:${T[e.t].c}"><span class="tg">${esc(T[e.t].lb)}</span><span><b>${esc(e.name)}</b> ${esc(e.title)}${e.est ? '<span class="es">예상</span>' : ''}<span class="ds">${esc(e.detail)}</span></span></div>`;
+
+function cards() {
+  const up = C.events.filter(e => e.d >= TODAY && (stk === 'ALL' || e.code === stk) && (showEst || !e.est));
+  $('next').innerHTML = Object.entries(T).map(([k, t]) => {
+    const f = up.filter(e => e.t === k), e = f[0];
+    if (!e) return `<div class="card" style="--c:${t.c}"><span class="nm">다음 ${esc(t.full)}</span><span class="px">–</span><span class="sub">1년 안에 잡힌 일정이 없어요</span></div>`;
+    const same = f.filter(x => x.d === e.d);
+    return `<div class="card" style="--c:${t.c}"><span class="nm">다음 ${esc(t.full)}${e.est ? ' (예상)' : ''}</span>` +
+      `<span class="px">${esc(e.name)}${same.length > 1 ? ` <small style="font-size:15px;font-weight:500">외 ${same.length - 1}</small>` : ''}</span>` +
+      `<span class="ch">${mdw(e.d)} · <b>${dday(days(TODAY, e.d))}</b></span><span class="sub">${esc(e.detail)}</span></div>`;
+  }).join('');
+}
+
+function grid() {
+  const y = cur.getFullYear(), m = cur.getMonth();
+  $('mon').textContent = `${y}년 ${m + 1}월`;
+  const by = new Map();
+  for (const e of shown()) { if (!by.has(e.d)) by.set(e.d, []); by.get(e.d).push(e); }
+  const start = new Date(y, m, 1 - new Date(y, m, 1).getDay());
+  const end = new Date(y, m + 1, 0); end.setDate(end.getDate() + (6 - end.getDay()));
+  let h = WD.map((w, i) => `<div class="wd${i === 0 ? ' sun' : i === 6 ? ' sat' : ''}">${w}</div>`).join('');
+  const narrow = matchMedia('(max-width:700px)').matches;
+  for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
+    const s = iso(d), ev = by.get(s) || [], wd = d.getDay(), max = 4;
+    const cls = ['day', d.getMonth() !== m ? 'out' : '', s === TODAY ? 'today' : '', wd === 0 ? 'sun' : wd === 6 ? 'sat' : ''].filter(Boolean).join(' ');
+    h += `<button type="button" class="${cls}" data-d="${s}" aria-pressed="${narrow && pick === s}" aria-label="${mdw(s)} 일정 ${ev.length}개">` +
+      `<span class="n">${d.getDate()}${ev.length > max ? `<small>${ev.length}건</small>` : ''}</span>` +
+      ev.slice(0, ev.length > max ? max - 1 : max).map(e => `<span class="ev${e.est ? ' est' : ''}${s < TODAY ? ' past' : ''}" style="--c:${T[e.t].c}" title="${esc(e.name + ' ' + e.title + ' · ' + e.detail)}">${esc(label(e))}</span>`).join('') +
+      (ev.length > max ? `<span class="more">+${ev.length - max + 1}개 더</span>` : '') +
+      `<span class="dots">${ev.slice(0, 6).map(e => `<i class="${e.est ? 'est' : ''}" style="--c:${T[e.t].c}"></i>`).join('')}</span></button>`;
+  }
+  $('grid').innerHTML = h;
+}
+
+function list() {
+  const all = shown(); let ev, title;
+  if (pick) { ev = all.filter(e => e.d === pick); title = `${mdw(pick)} 일정`; }
+  else {
+    // 다가오는 60일 (없으면 그 뒤로 가장 가까운 10개)
+    const lim = iso(new Date(P(TODAY).getTime() + 60 * 864e5));
+    ev = all.filter(e => e.d >= TODAY && e.d <= lim);
+    if (ev.length < 5) ev = all.filter(e => e.d >= TODAY).slice(0, Math.max(10, ev.length));
+    title = '다가오는 일정';
+  }
+  $('lT').innerHTML = esc(title) + (pick ? ` <button type="button" class="nav" id="clr" style="font-size:14px;min-height:32px;margin-left:8px">다가오는 일정 보기</button>` : `<small>오늘부터 60일 · 날짜를 누르면 그날 일정만 봐요</small>`);
+  if (pick) $('clr').onclick = () => { pick = null; draw(); };
+  const g = new Map(); for (const e of ev) { if (!g.has(e.d)) g.set(e.d, []); g.get(e.d).push(e); }
+  $('list').innerHTML = g.size ? [...g].map(([d, es]) => { const n = days(TODAY, d);
+    return `<div class="dgrp${n < 0 ? ' past' : ''}"><div class="dt">${mdw(d).replace(/ \(/, '<small>(').replace(/\)$/, ')</small>')}<span class="dd">${dday(n)}</span></div><div>${es.map(itemHtml).join('')}</div></div>`; }).join('')
+    : `<p class="empty">${pick ? '이날은 일정이 없어요.' : '고른 조건에 맞는 일정이 없어요.'}</p>`;
+}
+
+function draw() {
+  $('typ').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === typ));
+  cards(); grid(); list();
+}
+
+$('typ').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; typ = b.dataset.k; store.set('calTyp', typ); draw(); });
+$('stk').addEventListener('change', () => { stk = $('stk').value; store.set('calStk', stk); draw(); });
+$('est').addEventListener('change', () => { showEst = $('est').checked; store.set('calEst', showEst); draw(); });
+$('prev').onclick = () => { cur.setMonth(cur.getMonth() - 1); pick = null; draw(); };
+$('nextm').onclick = () => { cur.setMonth(cur.getMonth() + 1); pick = null; draw(); };
+$('tod').onclick = () => { cur = P(TODAY); cur.setDate(1); pick = null; draw(); };
+$('grid').addEventListener('click', e => {
+  const b = e.target.closest('.day'); if (!b) return;
+  const d = b.dataset.d; pick = pick === d ? null : d;
+  if (P(d).getMonth() !== cur.getMonth()) { cur = P(d); cur.setDate(1); }
+  draw();
+  if (pick && matchMedia('(max-width:700px)').matches) $('lT').scrollIntoView({behavior: 'smooth', block: 'start'});
+});
+let w = innerWidth; addEventListener('resize', () => { if (Math.abs(innerWidth - w) > 50) { w = innerWidth; grid(); } });
+draw();
+})();
+</script>
+</body>
+</html>
