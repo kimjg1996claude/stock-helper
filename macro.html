@@ -48,10 +48,12 @@ table.hm{border-collapse:separate;border-spacing:3px;font-size:14px;font-variant
 .hm th{font-weight:500;color:var(--mute);font-size:13px;padding:4px 2px;white-space:nowrap;text-align:center}
 .hm thead th button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:2px 4px;border-radius:6px}
 .hm thead th button[aria-pressed=true]{color:var(--ink);font-weight:700;text-decoration:underline;text-underline-offset:3px}
-.hm th.nm{text-align:left;color:var(--ink);font-weight:500;font-size:14px;position:sticky;left:0;background:var(--bg);padding-right:10px;max-width:11em;overflow:hidden;text-overflow:ellipsis;z-index:1}
+.hm th.nm{text-align:left;color:var(--ink);font-weight:500;font-size:14px;position:sticky;left:0;background:var(--bg);padding-right:10px;max-width:15em;overflow:hidden;text-overflow:ellipsis;z-index:1}
 .hm td{padding:0;min-width:58px}
 .hm td button{font:inherit;width:100%;min-height:36px;border:0;border-radius:5px;cursor:pointer;color:var(--ink);font-size:14px;font-variant-numeric:tabular-nums}
 .hm td button.sel{outline:2px solid var(--ink);outline-offset:1px}
+.hm td button.no{opacity:.32}.hm td button.no:hover,.hm td button.no.sel{opacity:1}
+.hm td button.ok:not(:disabled){font-weight:700}
 .hm td button:disabled{cursor:default;color:var(--mute)}
 .hm tr.mk th.nm{color:var(--mute)}
 .scale{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--mute);margin:10px 0 0;flex-wrap:wrap}
@@ -59,6 +61,12 @@ table.hm{border-collapse:separate;border-spacing:3px;font-size:14px;font-variant
 .find{margin:14px 0 0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 28px;font-size:15px}
 .find li{padding:6px 0;border-bottom:1px solid var(--rule)}
 .find li b{font-variant-numeric:tabular-nums}
+.vcard{border:1.5px solid var(--rule);border-radius:10px;background:var(--panel);padding:12px 16px;margin:8px 0 12px}
+.vcard h3{font-size:15px;margin:0 0 6px}.vcard h3 small{font-weight:400;color:var(--mute);margin-left:6px;font-size:13px}
+.vcard ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 24px;font-size:14px}
+.vcard li{display:grid;grid-template-columns:22px minmax(0,1fr);padding:4px 0}.vcard li small{grid-column:2;color:var(--mute);font-size:13px}
+.vcard .y{color:var(--up);font-weight:700}.vcard .x{color:var(--mute);font-weight:700}
+@media(max-width:600px){.vcard ul{grid-template-columns:minmax(0,1fr)}}
 .stats{display:flex;flex-wrap:wrap;gap:4px 22px;font-size:14px;margin:4px 0 6px;font-variant-numeric:tabular-nums}
 .stats span{color:var(--mute)}.stats b{margin-left:5px;color:var(--ink)}
 .legend i{display:inline-block;width:16px;height:3px;border-radius:2px;vertical-align:4px;margin-right:6px}
@@ -70,6 +78,51 @@ table.hm{border-collapse:separate;border-spacing:3px;font-size:14px;font-variant
 .note{font-size:14px;color:var(--mute);border-top:2px solid var(--ink);margin-top:36px;padding-top:12px}
 .note p{margin:0 0 6px}
 .empty{padding:40px 0;text-align:center;color:var(--mute)}
+.verdict{margin-top:14px;display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:18px 32px;border:1.5px solid var(--ink);border-radius:12px;background:var(--panel);padding:18px 20px}
+.verdict .lab{font-size:13px;color:var(--mute)}
+.verdict .big{font-size:clamp(28px,3.4vw,38px);font-weight:700;letter-spacing:-.02em;line-height:1.15;margin:2px 0 10px}
+.gauge{position:relative;height:10px;border-radius:5px;background:linear-gradient(90deg,var(--dn),color-mix(in srgb,var(--mute) 35%,var(--panel)),var(--up));margin:6px 0 4px}
+.gauge b{position:absolute;top:-5px;width:4px;height:20px;border-radius:2px;background:var(--ink);transform:translateX(-50%);box-shadow:0 0 0 2px var(--panel)}
+.gauge+div{display:flex;justify-content:space-between;font-size:12px;color:var(--mute)}
+.why{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 24px}
+.why h3{font-size:14px;margin:0 0 4px;font-weight:700}
+.why ul{list-style:none;margin:0;padding:0;font-size:14px}
+.why li{padding:5px 0;border-bottom:1px solid var(--rule)}
+.why li b{font-weight:700}.why li small{color:var(--mute)}
+.pill{display:inline-block;font-size:13px;font-weight:700;padding:2px 10px;border-radius:12px;white-space:nowrap}
+.pill.good{background:color-mix(in srgb,var(--up) 18%,var(--panel));color:var(--up)}
+.pill.bad{background:color-mix(in srgb,var(--dn) 18%,var(--panel));color:var(--dn)}
+.pill.mid{background:color-mix(in srgb,var(--mute) 18%,var(--panel));color:var(--mute)}
+table.list{width:100%;border-collapse:collapse;font-size:15px;margin-top:14px}
+.list th,.list td{padding:9px 8px;border-bottom:1px solid var(--rule);text-align:left;vertical-align:top}
+.list thead th{font-weight:500;color:var(--mute);border-bottom:1px solid var(--ink);font-size:13px;white-space:nowrap}
+.list td.nm{font-weight:500;white-space:nowrap}
+.list td.why2{font-size:14px;color:var(--mute)}.list td.why2 b{color:var(--ink);font-weight:500}
+.bar{position:relative;width:110px;height:8px;background:var(--rule);border-radius:4px;margin-top:8px}
+.bar::after{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:var(--mute)}
+.bar i{position:absolute;top:0;bottom:0;border-radius:4px}
+.sig{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.sig .it{border:1.5px solid var(--rule);border-left-width:5px;border-radius:8px;background:var(--panel);padding:10px 14px;font-size:14px}
+.sig .it.bad{border-left-color:var(--dn)}.sig .it.good{border-left-color:var(--up)}
+.sig .it b.n{font-size:16px;display:block;margin-bottom:2px}
+.sig .it small{color:var(--mute)}
+.wb{display:inline-block;font-size:11px;font-weight:700;margin-left:5px;padding:0 6px;border-radius:8px;vertical-align:1px}
+.wb.bad{background:var(--dn);color:var(--bg)}.wb.good{background:var(--up);color:var(--bg)}
+table.map{width:100%;border-collapse:collapse;font-size:15px}
+.map th,.map td{padding:10px 8px;border-bottom:1px solid var(--rule);text-align:left;vertical-align:top}
+.map thead th{font-weight:500;color:var(--mute);border-bottom:1px solid var(--ink);font-size:13px}
+.map td.ind{white-space:nowrap}.map td.ind small{display:block;color:var(--mute);font-size:12px}
+.map tr.weak td{opacity:.55}
+.map .sec{display:inline-block;margin:0 10px 4px 0}
+.map .sec em{font-style:normal;font-size:12px;font-weight:700;margin-left:4px;padding:0 6px;border-radius:8px;background:var(--ink);color:var(--bg)}
+.map td.g{color:var(--up)}.map td.b{color:var(--dn)}
+.map td.g .sec,.map td.b .sec{color:var(--ink)}
+@media(max-width:820px){.verdict{grid-template-columns:minmax(0,1fr)}.sig{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.why{grid-template-columns:minmax(0,1fr)}.verdict{padding:14px}
+  .list thead{display:none}.list tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:10px 0;border-bottom:1px solid var(--rule)}
+  .list td{border:0;padding:0}.list td.why2{grid-column:1/-1}.list td.sc{grid-column:2;grid-row:1;text-align:right}.list td.sc .bar{display:none}
+  .map thead{display:none}.map tr{display:block;padding:10px 0;border-bottom:1px solid var(--rule)}.map td{display:block;border:0;padding:2px 0}
+  .map td.g::before{content:"유리 · ";font-weight:700}.map td.b::before{content:"불리 · ";font-weight:700}}
 @media(max-width:820px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.find{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.lead{font-size:16px}.sum{font-size:16px;padding:12px 14px}
   .cards{grid-template-columns:minmax(0,1fr);gap:8px}
@@ -88,14 +141,34 @@ table.hm{border-collapse:separate;border-spacing:3px;font-size:14px;font-variant
   </div>
 
   <section style="margin-top:22px">
+    <h2>종합 판단</h2>
+    <p class="desc">최근 1달 동안 지표가 평소보다 얼마나 크게 움직였는지와, 그 방향이 한국 증시에 보통 어떤 의미인지를 묶어 점수로 만들었어요.</p>
+    <div class="verdict" id="verdict"></div>
+    <table class="list" id="judge"></table>
+    <p class="desc" style="margin-top:8px">종목별 판단은 지난 3년 동안 각 지표와 같이 움직인 정도(아래 민감도)에 지금 지표 움직임의 크기를 곱해 더하고, 업종 영향 지도의 규칙을 조금 더한 값이에요. 상관계수는 우연·기간별 일관성·코스피 영향·업종 상식의 네 가지 검증을 모두 통과한 것만 써요.</p>
+  </section>
+
+  <section>
     <h2>오늘의 거시 날씨</h2>
     <div class="sum" id="sum" role="status"></div>
     <div class="cards" id="cards" role="group" aria-label="지표 고르기"></div>
   </section>
 
   <section>
+    <h2>주의 신호</h2>
+    <p class="desc">평소보다 크게 움직인 지표(1달 변화가 평소의 1.5배 이상)에 민감한 관심종목이에요. 민감하다는 건 지난 3년 상관계수가 ±0.2를 넘고 네 가지 검증을 통과했거나, 업종이 그 지표의 영향을 크게 받는다는 뜻이에요.</p>
+    <div class="sig" id="sig"></div>
+  </section>
+
+  <section>
+    <h2>업종 영향 지도</h2>
+    <p class="desc">지표가 지금 움직인 방향을 기준으로 유리한 업종과 불리한 업종을 정리했어요. 지표가 내리면 오를 때와 반대로 읽어서 보여줘요. 검은 배지는 그 업종에 있는 내 관심종목 수예요. 흐리게 보이는 줄은 지금 움직임이 평소 수준이라 영향이 작은 지표예요.</p>
+    <div class="scroll" style="border:0"><table class="map" id="map"></table></div>
+  </section>
+
+  <section>
     <h2 id="hmT">내 관심종목 민감도</h2>
-    <p class="desc">종목의 주간 수익률과 지표의 주간 변화가 얼마나 같이 움직였는지(상관계수, −1 ~ +1)예요. 빨간색은 지표가 오를 때 종목도 오른 편, 파란색은 반대로 움직인 편이에요. ±0.3을 넘으면 꽤 뚜렷한 편이에요. 칸을 누르면 아래 그래프에서 겹쳐 볼 수 있어요.</p>
+    <p class="desc">종목의 주간 수익률과 지표의 주간 변화가 얼마나 같이 움직였는지(상관계수, −1 ~ +1)예요. 빨간색은 지표가 오를 때 종목도 오른 편, 파란색은 반대로 움직인 편이에요. ±0.3을 넘으면 꽤 뚜렷한 편이에요. 칸을 누르면 아래 그래프에서 겹쳐 보고, 그 관계가 우연인지 네 가지로 검증한 결과도 볼 수 있어요. 검증은 3년 자료 기준이에요.</p>
     <div class="ctrl">
       <span><span class="lbl">기간</span>
         <span class="seg" id="sper" role="group" aria-label="민감도 기간"><button type="button" data-p="1y">최근 1년</button><button type="button" data-p="3y">최근 3년</button></span>
@@ -106,6 +179,7 @@ table.hm{border-collapse:separate;border-spacing:3px;font-size:14px;font-variant
     </div>
     <div class="scroll"><table class="hm" id="hm"></table></div>
     <div class="scale"><span>반대로 −0.5</span><i></i><span>+0.5 같이</span><span id="hmN"></span></div>
+    <p class="desc" id="vsum" style="margin:8px 0 0"></p>
     <ul class="find" id="find"></ul>
   </section>
 
@@ -120,11 +194,13 @@ table.hm{border-collapse:separate;border-spacing:3px;font-size:14px;font-variant
       </span>
     </div>
     <div class="stats" id="ostats"></div>
+    <div class="vcard" id="vcard"></div>
     <div class="chart" id="chart"></div>
   </section>
 
   <div class="note">
     <p>지표는 네이버 증권 시장지표(환율은 하나은행 매매기준율, 원자재는 미국·영국 선물 시세, BDI는 발틱해운거래소 지수), 주가는 네이버 차트 종가예요. 매일 오후 6시 리포트 업데이트 때 약 3년 치를 새로 받아요. 리튬·니켈은 무료로 받을 수 있는 시세가 없어서 넣지 못했어요.</p>
+    <p>종합 판단과 업종 영향 지도의 업종 규칙은 흔히 쓰는 일반론이고, 종목별 판단은 과거 상관계수를 지금 움직임에 단순히 곱한 값이에요. 실적·수주 같은 회사 사정은 반영하지 않아요. 업종은 네이버 증권 분류를 따라서 실제 사업과 다를 수 있어요.</p>
     <p>'평소보다 큰 움직임'은 최근 1달 변화가 지난 3년 동안의 보통 1달 변화보다 1.5배(표준편차 기준) 넘게 클 때 붙여요. 금리는 %가 아니라 %p(포인트) 변화예요.</p>
     <p>한국 증시와 미국 원자재 시장은 마감 시각이 달라서 상관계수는 하루 대신 주(금요일 종가) 단위로 계산해요. '코스피 영향 빼고'는 시장 전체가 같이 오르내린 부분을 빼고 계산해서, 종목만의 민감도에 더 가까워요. 같이 움직였다는 것이 원인이라는 뜻은 아니고, 과거 관계가 앞으로도 이어진다는 보장도 없어요. 투자 추천이 아니에요.</p>
   </div>
@@ -192,6 +268,133 @@ function cards() {
       `<span class="sub">${esc(md(x.d))} 기준 · 그래프는 최근 3개월</span></span>` + spark(v, d > 0 ? 'var(--up)' : d < 0 ? 'var(--dn)' : 'var(--mute)') + '</button>'; }).join('');
 }
 
+// ── 업종 규칙: 지표가 '오를 때' 유리·불리한 업종. kw 는 네이버 업종 이름에서 찾는 글자 ──
+const SEC = {
+  semi: ['반도체', /반도체/], auto: ['자동차', /자동차/], ship: ['조선', /조선/], it: ['전자·IT 하드웨어', /전자장비|디스플레이|핸드셋|컴퓨터와주변기기|가정용기기/],
+  air: ['항공', /항공사|항공화물/], travel: ['여행·레저', /호텔|레저|카지노/], oil: ['정유·가스', /석유와가스/], food: ['음식료', /식품|음료/],
+  bank: ['은행', /은행/], ins: ['보험', /보험/], build: ['건설', /건설/], realty: ['부동산·리츠', /부동산/],
+  growth: ['성장주(게임·인터넷·바이오)', /게임|양방향|생물공학|소프트웨어|생명과학/], chem: ['화학', /화학/],
+  nonfer: ['비철금속', /비철금속/], power: ['전선·전력기기·2차전지', /전기제품|전기장비/], broker: ['증권', /증권/],
+  util: ['전력·가스 공기업', /전기유틸리티|가스유틸리티/], shipping: ['해운', /해운/], steel: ['철강', /철강/], transport: ['운송', /도로와철도|운송인프라/],
+};
+const RULE = {
+  USDKRW: {g: ['semi', 'auto', 'ship', 'it'], b: ['air', 'travel', 'oil', 'food'], up: '원화 약세', dn: '원화 강세', why: '수출 기업은 원화로 바꾼 매출이 늘고, 원자재를 수입하는 기업은 원가가 늘어요.'},
+  KR3Y: {g: ['bank', 'ins'], b: ['build', 'realty', 'growth'], up: '국내 금리 상승', dn: '국내 금리 하락', why: '금리가 오르면 금융사 이자 마진이 늘고, 빚이 많거나 먼 미래 이익을 보는 업종은 불리해요.'},
+  US10Y: {g: ['bank', 'ins'], b: ['growth', 'power'], up: '미국 금리 상승', dn: '미국 금리 하락', why: '미국 금리는 전 세계 성장주 가치 평가의 기준이에요.'},
+  WTI: {g: ['oil', 'ship'], b: ['air', 'chem', 'transport', 'util'], up: '유가 상승', dn: '유가 하락', why: '정유는 재고 이익, 조선은 해양 설비 발주가 늘고, 연료를 많이 쓰는 업종은 원가가 올라요.'},
+  COPPER: {g: ['nonfer', 'power'], b: ['it'], up: '구리 상승', dn: '구리 하락', why: '구리는 경기를 잘 보여주고, 전선·전력기기는 제품 가격에 구리 값을 넘겨요.'},
+  GOLD: {g: ['nonfer'], b: ['broker'], up: '금 상승', dn: '금 하락', why: '금이 오르면 안전자산을 찾는(위험을 피하는) 분위기라는 신호예요.'},
+  NATGAS: {g: ['ship', 'oil'], b: ['util', 'chem'], up: '천연가스 상승', dn: '천연가스 하락', why: 'LNG선 발주와 가스 개발에는 좋고, 가스로 전기를 만드는 공기업과 화학은 원가가 올라요.'},
+  BDI: {g: ['shipping', 'ship'], b: ['steel'], up: '운임(BDI) 상승', dn: '운임(BDI) 하락', why: '물동량이 늘면 해운 운임이 오르고 배 발주로 이어져요. 원료를 배로 들여오는 철강은 운송비가 늘어요.'},
+};
+// 시장 전체: 지표가 오를 때 한국 증시에 +1(좋음) / −1(나쁨), 가중치, 설명
+const MKT = {
+  USDKRW: [-1, 1.0, '외국인 자금이 빠지기 쉬워요', '외국인 매수에 유리해요'],
+  KR3Y: [-1, .7, '주식 가치 평가에 부담이에요', '주식 가치 평가에 우호적이에요'],
+  US10Y: [-1, 1.0, '전 세계 주식에 부담이에요', '전 세계 주식에 우호적이에요'],
+  WTI: [-1, .8, '원유를 수입하는 한국엔 원가 부담이에요', '기업 원가 부담이 줄어요'],
+  COPPER: [1, .8, '경기 회복 기대가 커진다는 신호예요', '경기 둔화 우려가 커진다는 신호예요'],
+  GOLD: [-1, .5, '위험을 피하는 분위기라는 신호예요', '위험 회피 심리가 누그러졌다는 신호예요'],
+  NATGAS: [-1, .3, '에너지 원가 부담이에요', '에너지 원가 부담이 줄어요'],
+  BDI: [1, .4, '세계 교역이 활발하다는 신호예요', '세계 교역이 주춤하다는 신호예요'],
+};
+const clip = z => Math.max(-2, Math.min(2, z || 0));
+const zTxt = k => I[k].move == null ? '' : `평소의 ${Math.abs(I[k].move).toFixed(1)}배`;
+const moveWord = k => { const x = I[k], R = RULE[k]; if (!R) return x.short; const strong = Math.abs(x.move || 0) >= 1.5;
+  return (x.m1 >= 0 ? R.up : R.dn).replace(/상승$/, strong ? '급등' : '상승').replace(/하락$/, strong ? '급락' : '하락'); };
+let INDUSTRY = {};  // 종목 코드 → 네이버 업종 이름 (sectors.json)
+const secOf = c => Object.keys(SEC).filter(s => INDUSTRY[c] && SEC[s][1].test(INDUSTRY[c]));
+const label = v => v > .12 ? ['good', '유리'] : v < -.12 ? ['bad', '불리'] : ['mid', '중립'];
+
+// ── 검증: 상관계수가 우연이 아닌지 네 가지로 따져요 (3년 주간 자료) ──
+// 1) 우연 아님: p < 0.05   2) 기간별 일관성: 1년씩 세 구간 모두 같은 방향
+// 3) 코스피 영향 빼고도 남음: 같은 방향, p < 0.1   4) 업종 상식: 업종 영향 지도에서 이 지표와 연결된 업종
+function check(c, k) {
+  const S = M.sens['3y']; if (!S || !S.raw[c] || S.raw[c][k] == null) return null;
+  const r = S.raw[c][k], p = S.p ? S.p[c][k] : null, e = S.ex[c] ? S.ex[c][k] : null, pe = S.pex ? S.pex[c][k] : null;
+  const sub = (S.sub && S.sub[c] && S.sub[c][k] || []).filter(v => v != null), secs = RULE[k] ? secOf(c).filter(x => RULE[k].g.includes(x) || RULE[k].b.includes(x)) : [];
+  const yr = i => (S.subFrom && S.subFrom[i] || '').slice(2, 4);
+  const items = [
+    {ok: p != null && p < .05, t: '우연이 아님', d: p == null ? '계산 불가' : `관계가 없어도 이 정도 값이 나올 확률 ${(p * 100).toFixed(p < .01 ? 1 : 0)}%` + (p < .05 ? ' (5% 미만)' : ' (5% 넘음 → 우연일 수 있어요)')},
+    {ok: sub.length >= 2 && sub.every(v => Math.sign(v) === Math.sign(r)), t: '기간마다 같은 방향', d: sub.length ? (S.sub[c][k].map((v, i) => `${yr(i)}년~ ${rtxt(v)}`).join(' · ')) : '계산 불가'},
+    {ok: e != null && Math.sign(e) === Math.sign(r) && pe != null && pe < .1, t: '코스피 영향 빼고도 남음', d: e == null ? '계산 불가' : `시장 전체 움직임을 빼면 ${rtxt(e)}` + (pe != null && pe < .1 && Math.sign(e) === Math.sign(r) ? '' : ' (약해져요)')},
+    {ok: secs.length > 0, t: '업종 상식과 맞음', d: secs.length ? `${secs.map(x => SEC[x][0]).join(', ')} 업종은 ${I[k].short}의 영향을 받는 업종이에요` : `${INDUSTRY[c] ? INDUSTRY[c] + ' 업종' : '업종 정보 없음'}은 ${I[k].short}와 사업 연결이 뚜렷하지 않아요`},
+  ];
+  const n = items.filter(x => x.ok).length;
+  return {r, items, n, ok: n === 4};
+}
+const vOK = (c, k) => { const v = check(c, k); return v && v.ok; };
+
+// 종목별 점수: Σ 상관계수(3년) × 지금 움직임 크기 + 업종 규칙
+function stockScore(c) {
+  const T = M.sens['3y'] && M.sens['3y'].raw[c], parts = [];
+  for (const k of Object.keys(RULE)) {
+    if (!I[k]) continue;
+    const z = clip(I[k].move), r = T ? T[k] : null;
+    if (r != null && Math.abs(r) >= .1 && vOK(c, k)) parts.push({k, v: r * z, why: `${moveWord(k)}(${fc(k, I[k].m1)}) · ${I[k].short}와 ${r > 0 ? '같이' : '반대로'} 움직임 ${rtxt(r)}`});
+    for (const s of secOf(c)) { const d = RULE[k].g.includes(s) ? 1 : RULE[k].b.includes(s) ? -1 : 0;
+      if (d) parts.push({k, v: d * z * .08, why: `${moveWord(k)} · ${SEC[s][0]} 업종에 ${d * Math.sign(I[k].m1 || 0) > 0 ? '유리' : '불리'}`}); }
+  }
+  return {v: parts.reduce((a, p) => a + p.v, 0), parts: parts.filter(p => Math.abs(p.v) >= .03).sort((a, b) => Math.abs(b.v) - Math.abs(a.v))};
+}
+function verdict() {
+  let sum = 0, den = 0; const good = [], bad = [];
+  for (const [k, [sg, w, upT, dnT]] of Object.entries(MKT)) {
+    if (!I[k] || I[k].move == null) continue;
+    const v = sg * w * clip(I[k].move); sum += v; den += 2 * w;
+    if (Math.abs(I[k].move) < .5) continue;  // 평소 수준 움직임은 이유에서 빼요
+    const item = {v, html: `<li><b>${esc(moveWord(k))}</b> <small>${fc(k, I[k].m1)} · ${zTxt(k)}</small><br>${esc(I[k].m1 >= 0 ? upT : dnT)}</li>`};
+    (v > 0 ? good : bad).push(item);
+  }
+  const sc = den ? sum / den : 0, [cl, lb] = sc > .15 ? ['good', '우호적'] : sc < -.15 ? ['bad', '비우호적'] : ['mid', '중립'];
+  const lean = cl === 'mid' && Math.abs(sc) > .05 ? `<small style="display:block;font-size:16px;font-weight:500;color:var(--mute);letter-spacing:0">${sc > 0 ? '조금 우호적인 쪽' : '조금 비우호적인 쪽'}</small>` : '';
+  const li = a => a.sort((x, y) => Math.abs(y.v) - Math.abs(x.v)).map(x => x.html).join('') || '<li><small>평소보다 크게 움직인 지표가 없어요</small></li>';
+  $('verdict').innerHTML = `<div><div class="lab">한국 증시에 대한 거시 환경</div><div class="big ${cl === 'good' ? 'up' : cl === 'bad' ? 'dn' : ''}">${lb}${lean}</div>` +
+    `<div class="gauge"><b style="left:${(50 + Math.max(-1, Math.min(1, sc / .5)) * 50).toFixed(1)}%"></b></div><div><span>비우호적</span><span>중립</span><span>우호적</span></div>` +
+    `<p class="desc" style="margin:10px 0 0">점수 ${sc >= 0 ? '+' : '−'}${Math.abs(sc).toFixed(2)} · 최근 1달 기준</p></div>` +
+    `<div class="why"><div><h3 class="up">도움이 되는 요인</h3><ul>${li(good)}</ul></div><div><h3 class="dn">부담이 되는 요인</h3><ul>${li(bad)}</ul></div></div>`;
+  // 종목별
+  const rows = STK.map(c => ({c, ...stockScore(c)})).filter(x => M.sens['3y'] && M.sens['3y'].raw[x.c] && KEYS.some(k => M.sens['3y'].raw[x.c][k] != null)).sort((a, b) => b.v - a.v);
+  $('judge').innerHTML = `<thead><tr><th>관심종목</th><th>판단</th><th>주요 이유</th></tr></thead><tbody>` + rows.map(x => { const [c2, l2] = label(x.v), w = Math.min(50, Math.abs(x.v) / .5 * 50);
+    return `<tr><td class="nm">${esc(M.names[x.c])}${(SIG[x.c] || []).length ? `<span class="wb ${SIG[x.c][0].dir > 0 ? 'good' : 'bad'}" title="주의 신호">!</span>` : ''}</td>` +
+      `<td class="sc"><span class="pill ${c2}">${l2}</span><div class="bar"><i style="${x.v >= 0 ? 'left:50%' : `left:${50 - w}%`};width:${w}%;background:${x.v >= 0 ? 'var(--up)' : 'var(--dn)'}"></i></div></td>` +
+      `<td class="why2">${x.parts.slice(0, 2).map(p => `<b>${p.v > 0 ? '＋' : '－'}</b> ${esc(p.why)}`).join('<br>') || '검증을 통과한 관계 중 지금 크게 움직인 지표가 없어요'}</td></tr>`; }).join('') + '</tbody>';
+}
+
+// ── 5. 주의 신호 ──
+let SIG = {};
+function signals() {
+  SIG = {};
+  const T = M.sens['3y'] ? M.sens['3y'].raw : {};
+  for (const k of Object.keys(RULE)) {
+    const x = I[k]; if (!x || x.move == null || Math.abs(x.move) < 1.5) continue;
+    for (const c of STK) {
+      const r = T[c] ? T[c][k] : null, why = [];
+      let d = 0;
+      if (r != null && Math.abs(r) >= .2 && vOK(c, k)) { d += Math.sign(r); why.push(`${x.short}와 ${r > 0 ? '같이' : '반대로'} 움직임 ${rtxt(r)} (검증 통과)`); }
+      for (const s of secOf(c)) { const g = RULE[k].g.includes(s) ? 1 : RULE[k].b.includes(s) ? -1 : 0; if (g) { d += g; why.push(`${SEC[s][0]} 업종`); } }
+      if (!why.length || !d) continue;
+      (SIG[c] = SIG[c] || []).push({k, dir: Math.sign(d) * Math.sign(x.m1), why});
+    }
+  }
+  const list = Object.entries(SIG).flatMap(([c, a]) => a.map(s => ({c, ...s}))).sort((a, b) => Math.abs(I[b.k].move) - Math.abs(I[a.k].move) || a.dir - b.dir);
+  $('sig').innerHTML = list.length ? list.map(s => `<div class="it ${s.dir > 0 ? 'good' : 'bad'}"><b class="n">${esc(M.names[s.c])} <span class="pill ${s.dir > 0 ? 'good' : 'bad'}" style="font-size:12px">${s.dir > 0 ? '유리 신호' : '불리 신호'}</span></b>` +
+    `${esc(moveWord(s.k))} <span class="${cls(I[s.k].m1)}">${fc(s.k, I[s.k].m1)}</span> <small>(${zTxt(s.k)})</small><br><small>${esc(s.why.join(' · '))}</small></div>`).join('')
+    : '<p class="desc">지금은 평소보다 크게 움직인 지표에 민감한 관심종목이 없어요.</p>';
+}
+
+// ── 2. 업종 영향 지도 ──
+function sectorMap() {
+  const mine = s => STK.filter(c => secOf(c).includes(s));
+  const chip = s => { const m = mine(s); return `<span class="sec" title="${esc(m.map(c => M.names[c]).join(', '))}">${esc(SEC[s][0])}${m.length ? `<em>${m.length}</em>` : ''}</span>`; };
+  const ks = Object.keys(RULE).filter(k => I[k]).sort((a, b) => Math.abs(I[b].move || 0) - Math.abs(I[a].move || 0));
+  $('map').innerHTML = `<thead><tr><th>지금 움직임</th><th>지금 유리한 업종</th><th>지금 불리한 업종</th></tr></thead><tbody>` + ks.map(k => {
+    const R = RULE[k], up = I[k].m1 >= 0, g = up ? R.g : R.b, b = up ? R.b : R.g, weak = Math.abs(I[k].move || 0) < .5;
+    const names = a => { const m = [...new Set(a.flatMap(mine))]; return m.length ? `<div style="font-size:13px;color:var(--mute);margin-top:2px">내 종목: ${esc(m.map(c => M.names[c]).join(', '))}</div>` : ''; };
+    return `<tr class="${weak ? 'weak' : ''}"><td class="ind"><b>${esc(moveWord(k))}</b> <span class="${cls(I[k].m1)}">${fc(k, I[k].m1)}</span><small>1달 · ${zTxt(k)}</small><small style="white-space:normal;max-width:20em">${esc(R.why)}</small></td>` +
+      `<td class="g">${g.map(chip).join('')}${names(g)}</td><td class="b">${b.map(chip).join('')}${names(b)}</td></tr>`; }).join('') + '</tbody>';
+}
+
 // ── 3. 민감도 히트맵 ──
 const heat = r => { if (r == null) return 'transparent'; const a = Math.min(1, Math.abs(r) / .5) * 70; return `color-mix(in srgb, ${r > 0 ? 'var(--up)' : 'var(--dn)'} ${a.toFixed(0)}%, var(--panel))`; };
 const rtxt = r => { if (r == null) return '–'; const v = Math.round(r * 100) / 100; return (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(2); };
@@ -205,15 +408,18 @@ function heatmap() {
   if (sSort) rows.sort((a, b) => (T[b][sSort] ?? -9) - (T[a][sSort] ?? -9));
   if (sMode === 'raw' && T.KOSPI) rows = [...rows, 'KOSPI'];
   $('hm').innerHTML = `<thead><tr><th class="nm" style="color:var(--mute);font-size:12px">${sSort ? '↓ 높은 순' : '지표 이름을 누르면 정렬'}</th>${KEYS.map(k => `<th><button type="button" data-sort="${k}" aria-pressed="${sSort === k}" title="${esc(I[k].name)} 기준으로 정렬">${esc(I[k].short)}</button></th>`).join('')}</tr></thead><tbody>` +
-    rows.map(c => `<tr class="${c === 'KOSPI' ? 'mk' : ''}"><th class="nm" title="${esc(M.names[c])}">${esc(M.names[c])}${c === 'KOSPI' ? ' (시장 전체)' : ''}</th>${KEYS.map(k => { const r = T[c][k];
-      return `<td><button type="button" data-c="${c}" data-k="${k}" style="background:${heat(r)}" class="${c === ovStk && k === ovInd ? 'sel' : ''}"${c === 'KOSPI' || r == null ? ' disabled' : ''} aria-label="${esc(M.names[c])}와 ${esc(I[k].name)} 상관계수 ${rtxt(r)}">${rtxt(r)}</button></td>`; }).join('')}</tr>`).join('') + '</tbody>';
+    rows.map(c => `<tr class="${c === 'KOSPI' ? 'mk' : ''}"><th class="nm" title="${esc(M.names[c])}">${esc(M.names[c])}${c === 'KOSPI' ? ' (시장 전체)' : ''}${(SIG[c] || []).map(x => `<span class="wb ${x.dir > 0 ? 'good' : 'bad'}" title="${esc(moveWord(x.k))}: ${x.dir > 0 ? '유리' : '불리'} 신호">${esc(I[x.k].short)}</span>`).join('')}</th>${KEYS.map(k => { const r = T[c][k];
+      const ok = c === 'KOSPI' || vOK(c, k);
+      return `<td><button type="button" data-c="${c}" data-k="${k}" style="background:${heat(r)}" class="${c === ovStk && k === ovInd ? 'sel' : ''}${ok ? ' ok' : ' no'}"${c === 'KOSPI' || r == null ? ' disabled' : ''} aria-label="${esc(M.names[c])}와 ${esc(I[k].name)} 상관계수 ${rtxt(r)}">${rtxt(r)}</button></td>`; }).join('')}</tr>`).join('') + '</tbody>';
   $('hmN').textContent = `· ${S.from.replace(/-/g, '.')}부터 주간 자료` + (few.length ? ` · 기록이 짧아 계산하지 못한 종목: ${few.map(c => M.names[c]).join(', ')}` : '');
   $('hmT').textContent = `내 관심종목 민감도 (${sPer === '1y' ? '최근 1년' : '최근 3년'})`;
   // 한눈에: 종목마다 가장 뚜렷한 지표 하나 (|r| ≥ 0.25)
-  const top = STK.filter(c => T[c]).map(c => { const k = KEYS.reduce((m, k) => Math.abs(T[c][k] ?? 0) > Math.abs(T[c][m] ?? 0) ? k : m, KEYS[0]); return {c, k, r: T[c][k]}; })
-    .filter(x => x.r != null && Math.abs(x.r) >= .25).sort((a, b) => Math.abs(b.r) - Math.abs(a.r));
-  $('find').innerHTML = top.length ? top.map(x => `<li>${esc(M.names[x.c])}은(는) <b>${esc(I[x.k].short)}</b>${x.r > 0 ? '와 같이' : '와 반대로'} 움직이는 편이에요 <b class="${cls(x.r)}">${rtxt(x.r)}</b></li>`).join('')
-    : '<li>이 기간에는 ±0.25를 넘게 뚜렷한 관계를 보인 종목이 없어요.</li>';
+  const top = STK.filter(c => T[c]).flatMap(c => KEYS.filter(k => vOK(c, k)).map(k => ({c, k, r: T[c][k]})))
+    .filter(x => x.r != null && Math.abs(x.r) >= .15).sort((a, b) => Math.abs(b.r) - Math.abs(a.r));
+  const big = STK.filter(c => T[c]).flatMap(c => KEYS.filter(k => Math.abs(M.sens['3y'].raw[c]?.[k] ?? 0) >= .15)).length;
+  $('vsum').textContent = `3년 기준 ±0.15를 넘는 관계 ${big}개 중 네 가지 검증을 모두 통과한 건 ${STK.flatMap(c => KEYS.filter(k => Math.abs(M.sens['3y'].raw[c]?.[k] ?? 0) >= .15 && vOK(c, k))).length}개예요. 진한 칸이 통과한 관계, 흐린 칸은 우연이거나 시장 전체 효과일 수 있는 관계예요.`;
+  $('find').innerHTML = top.length ? top.map(x => `<li>${esc(M.names[x.c])}은(는) <b>${esc(I[x.k].short)}</b>${x.r > 0 ? '와 같이' : '와 반대로'} 움직이는 편이에요 <b class="${cls(x.r)}">${rtxt(M.sens['3y'].raw[x.c][x.k])}</b> <small style="color:var(--mute)">3년 · 검증 통과</small></li>`).join('')
+    : '<li>검증을 통과한 뚜렷한 관계가 없어요.</li>';
 }
 
 // ── 4. 겹쳐 보기 ──
@@ -262,6 +468,12 @@ function overlay() {
   $('ostats').innerHTML = `<span class="legend"><i style="background:var(--line)"></i>${esc(M.names[ovStk])}<b class="${cls(ca)}">${sgn(ca)}${Math.abs(ca).toFixed(1)}%</b></span>` +
     `<span class="legend"><i style="background:var(--ma1)"></i>${esc(I[ovInd].name)}<b class="${cls(cb)}">${fc(ovInd, cb)}</b></span>` +
     (r == null ? '' : `<span>주간 상관계수<b class="${cls(r)}">${rtxt(r)}</b> · ${word}</span>`);
+  const V = check(ovStk, ovInd);
+  $('vcard').innerHTML = !V ? '' : `<h3>이 관계 검증하기 <small>3년 주간 자료 · 상관계수 ${rtxt(V.r)}</small></h3>` +
+    `<p style="margin:0 0 8px;font-size:15px;font-weight:500">${V.ok ? '<span class="up">네 가지를 모두 통과했어요.</span> 믿을 만한 관계로 보고 종합 판단과 주의 신호에 써요.'
+      : V.n === 3 ? '<span class="dn">세 가지만 통과했어요.</span> 우연일 수 있어서 종합 판단과 주의 신호에서는 빼요.'
+      : '<span class="dn">' + V.n + '가지만 통과했어요.</span> 우연이거나 시장 전체가 같이 움직인 효과일 가능성이 커서 판단에서 빼요.'}</p>` +
+    `<ul>${V.items.map(x => `<li><span class="${x.ok ? 'y' : 'x'}">${x.ok ? '✓' : '✗'}</span><span>${esc(x.t)}</span><small>${esc(x.d)}</small></li>`).join('')}</ul>`;
   const svg = C.querySelector('svg'), tip = C.querySelector('.tip'), cx = svg.querySelector('#cx'), cds = svg.querySelectorAll('.cd');
   const show = ev => { const bx = svg.getBoundingClientRect(), px = (ev.clientX - bx.left) * W / bx.width;
     const i = Math.max(0, Math.min(n - 1, Math.round((px - Lm) / ((W - Lm - Rm) / (n - 1)))));
@@ -286,7 +498,8 @@ $('oper').addEventListener('click', e => { const b = e.target.closest('button');
 $('ostk').addEventListener('change', () => setOv($('ostk').value, null));
 $('oind').addEventListener('change', () => setOv(null, $('oind').value));
 let rw; addEventListener('resize', () => { clearTimeout(rw); rw = setTimeout(overlay, 120); });
-summary(); cards(); heatmap(); overlay();
+INDUSTRY = await fetch('data/sectors.json').then(r => r.ok ? r.json() : null).then(j => Object.fromEntries((j && j.sectors || []).flatMap(s => s.members.map(m => [m.code, s.industry])))).catch(() => ({}));
+summary(); signals(); verdict(); cards(); sectorMap(); heatmap(); overlay();
 })();
 </script>
 </body>
