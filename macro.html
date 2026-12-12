@@ -52,6 +52,8 @@ table.hm{border-collapse:separate;border-spacing:3px;font-size:14px;font-variant
 .hm td{padding:0;min-width:58px}
 .hm td button{font:inherit;width:100%;min-height:36px;border:0;border-radius:5px;cursor:pointer;color:var(--ink);font-size:14px;font-variant-numeric:tabular-nums}
 .hm td button.sel{outline:2px solid var(--ink);outline-offset:1px}
+.hm td button.no{opacity:.32}.hm td button.no:hover,.hm td button.no.sel{opacity:1}
+.hm td button.ok:not(:disabled){font-weight:700}
 .hm td button:disabled{cursor:default;color:var(--mute)}
 .hm tr.mk th.nm{color:var(--mute)}
 .scale{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--mute);margin:10px 0 0;flex-wrap:wrap}
@@ -59,6 +61,12 @@ table.hm{border-collapse:separate;border-spacing:3px;font-size:14px;font-variant
 .find{margin:14px 0 0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 28px;font-size:15px}
 .find li{padding:6px 0;border-bottom:1px solid var(--rule)}
 .find li b{font-variant-numeric:tabular-nums}
+.vcard{border:1.5px solid var(--rule);border-radius:10px;background:var(--panel);padding:12px 16px;margin:8px 0 12px}
+.vcard h3{font-size:15px;margin:0 0 6px}.vcard h3 small{font-weight:400;color:var(--mute);margin-left:6px;font-size:13px}
+.vcard ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 24px;font-size:14px}
+.vcard li{display:grid;grid-template-columns:22px minmax(0,1fr);padding:4px 0}.vcard li small{grid-column:2;color:var(--mute);font-size:13px}
+.vcard .y{color:var(--up);font-weight:700}.vcard .x{color:var(--mute);font-weight:700}
+@media(max-width:600px){.vcard ul{grid-template-columns:minmax(0,1fr)}}
 .stats{display:flex;flex-wrap:wrap;gap:4px 22px;font-size:14px;margin:4px 0 6px;font-variant-numeric:tabular-nums}
 .stats span{color:var(--mute)}.stats b{margin-left:5px;color:var(--ink)}
 .legend i{display:inline-block;width:16px;height:3px;border-radius:2px;vertical-align:4px;margin-right:6px}
@@ -137,7 +145,7 @@ table.map{width:100%;border-collapse:collapse;font-size:15px}
     <p class="desc">최근 1달 동안 지표가 평소보다 얼마나 크게 움직였는지와, 그 방향이 한국 증시에 보통 어떤 의미인지를 묶어 점수로 만들었어요.</p>
     <div class="verdict" id="verdict"></div>
     <table class="list" id="judge"></table>
-    <p class="desc" style="margin-top:8px">종목별 판단은 그 종목이 지난 3년 동안 각 지표와 같이 움직인 정도(아래 민감도)에 지금 지표 움직임의 크기를 곱해 더하고, 업종 영향 지도의 규칙을 조금 더한 값이에요.</p>
+    <p class="desc" style="margin-top:8px">종목별 판단은 지난 3년 동안 각 지표와 같이 움직인 정도(아래 민감도)에 지금 지표 움직임의 크기를 곱해 더하고, 업종 영향 지도의 규칙을 조금 더한 값이에요. 상관계수는 우연·기간별 일관성·코스피 영향·업종 상식의 네 가지 검증을 모두 통과한 것만 써요.</p>
   </section>
 
   <section>
@@ -148,7 +156,7 @@ table.map{width:100%;border-collapse:collapse;font-size:15px}
 
   <section>
     <h2>주의 신호</h2>
-    <p class="desc">평소보다 크게 움직인 지표(1달 변화가 평소의 1.5배 이상)에 민감한 관심종목이에요. 민감하다는 건 지난 3년 상관계수가 ±0.2를 넘거나, 업종이 그 지표의 영향을 크게 받는다는 뜻이에요.</p>
+    <p class="desc">평소보다 크게 움직인 지표(1달 변화가 평소의 1.5배 이상)에 민감한 관심종목이에요. 민감하다는 건 지난 3년 상관계수가 ±0.2를 넘고 네 가지 검증을 통과했거나, 업종이 그 지표의 영향을 크게 받는다는 뜻이에요.</p>
     <div class="sig" id="sig"></div>
   </section>
 
@@ -160,7 +168,7 @@ table.map{width:100%;border-collapse:collapse;font-size:15px}
 
   <section>
     <h2 id="hmT">내 관심종목 민감도</h2>
-    <p class="desc">종목의 주간 수익률과 지표의 주간 변화가 얼마나 같이 움직였는지(상관계수, −1 ~ +1)예요. 빨간색은 지표가 오를 때 종목도 오른 편, 파란색은 반대로 움직인 편이에요. ±0.3을 넘으면 꽤 뚜렷한 편이에요. 칸을 누르면 아래 그래프에서 겹쳐 볼 수 있어요.</p>
+    <p class="desc">종목의 주간 수익률과 지표의 주간 변화가 얼마나 같이 움직였는지(상관계수, −1 ~ +1)예요. 빨간색은 지표가 오를 때 종목도 오른 편, 파란색은 반대로 움직인 편이에요. ±0.3을 넘으면 꽤 뚜렷한 편이에요. 칸을 누르면 아래 그래프에서 겹쳐 보고, 그 관계가 우연인지 네 가지로 검증한 결과도 볼 수 있어요. 검증은 3년 자료 기준이에요.</p>
     <div class="ctrl">
       <span><span class="lbl">기간</span>
         <span class="seg" id="sper" role="group" aria-label="민감도 기간"><button type="button" data-p="1y">최근 1년</button><button type="button" data-p="3y">최근 3년</button></span>
@@ -171,6 +179,7 @@ table.map{width:100%;border-collapse:collapse;font-size:15px}
     </div>
     <div class="scroll"><table class="hm" id="hm"></table></div>
     <div class="scale"><span>반대로 −0.5</span><i></i><span>+0.5 같이</span><span id="hmN"></span></div>
+    <p class="desc" id="vsum" style="margin:8px 0 0"></p>
     <ul class="find" id="find"></ul>
   </section>
 
@@ -185,6 +194,7 @@ table.map{width:100%;border-collapse:collapse;font-size:15px}
       </span>
     </div>
     <div class="stats" id="ostats"></div>
+    <div class="vcard" id="vcard"></div>
     <div class="chart" id="chart"></div>
   </section>
 
@@ -296,13 +306,32 @@ let INDUSTRY = {};  // 종목 코드 → 네이버 업종 이름 (sectors.json)
 const secOf = c => Object.keys(SEC).filter(s => INDUSTRY[c] && SEC[s][1].test(INDUSTRY[c]));
 const label = v => v > .12 ? ['good', '유리'] : v < -.12 ? ['bad', '불리'] : ['mid', '중립'];
 
+// ── 검증: 상관계수가 우연이 아닌지 네 가지로 따져요 (3년 주간 자료) ──
+// 1) 우연 아님: p < 0.05   2) 기간별 일관성: 1년씩 세 구간 모두 같은 방향
+// 3) 코스피 영향 빼고도 남음: 같은 방향, p < 0.1   4) 업종 상식: 업종 영향 지도에서 이 지표와 연결된 업종
+function check(c, k) {
+  const S = M.sens['3y']; if (!S || !S.raw[c] || S.raw[c][k] == null) return null;
+  const r = S.raw[c][k], p = S.p ? S.p[c][k] : null, e = S.ex[c] ? S.ex[c][k] : null, pe = S.pex ? S.pex[c][k] : null;
+  const sub = (S.sub && S.sub[c] && S.sub[c][k] || []).filter(v => v != null), secs = RULE[k] ? secOf(c).filter(x => RULE[k].g.includes(x) || RULE[k].b.includes(x)) : [];
+  const yr = i => (S.subFrom && S.subFrom[i] || '').slice(2, 4);
+  const items = [
+    {ok: p != null && p < .05, t: '우연이 아님', d: p == null ? '계산 불가' : `관계가 없어도 이 정도 값이 나올 확률 ${(p * 100).toFixed(p < .01 ? 1 : 0)}%` + (p < .05 ? ' (5% 미만)' : ' (5% 넘음 → 우연일 수 있어요)')},
+    {ok: sub.length >= 2 && sub.every(v => Math.sign(v) === Math.sign(r)), t: '기간마다 같은 방향', d: sub.length ? (S.sub[c][k].map((v, i) => `${yr(i)}년~ ${rtxt(v)}`).join(' · ')) : '계산 불가'},
+    {ok: e != null && Math.sign(e) === Math.sign(r) && pe != null && pe < .1, t: '코스피 영향 빼고도 남음', d: e == null ? '계산 불가' : `시장 전체 움직임을 빼면 ${rtxt(e)}` + (pe != null && pe < .1 && Math.sign(e) === Math.sign(r) ? '' : ' (약해져요)')},
+    {ok: secs.length > 0, t: '업종 상식과 맞음', d: secs.length ? `${secs.map(x => SEC[x][0]).join(', ')} 업종은 ${I[k].short}의 영향을 받는 업종이에요` : `${INDUSTRY[c] ? INDUSTRY[c] + ' 업종' : '업종 정보 없음'}은 ${I[k].short}와 사업 연결이 뚜렷하지 않아요`},
+  ];
+  const n = items.filter(x => x.ok).length;
+  return {r, items, n, ok: n === 4};
+}
+const vOK = (c, k) => { const v = check(c, k); return v && v.ok; };
+
 // 종목별 점수: Σ 상관계수(3년) × 지금 움직임 크기 + 업종 규칙
 function stockScore(c) {
   const T = M.sens['3y'] && M.sens['3y'].raw[c], parts = [];
   for (const k of Object.keys(RULE)) {
     if (!I[k]) continue;
     const z = clip(I[k].move), r = T ? T[k] : null;
-    if (r != null && Math.abs(r) >= .1) parts.push({k, v: r * z, why: `${moveWord(k)}(${fc(k, I[k].m1)}) · ${I[k].short}와 ${r > 0 ? '같이' : '반대로'} 움직임 ${rtxt(r)}`});
+    if (r != null && Math.abs(r) >= .1 && vOK(c, k)) parts.push({k, v: r * z, why: `${moveWord(k)}(${fc(k, I[k].m1)}) · ${I[k].short}와 ${r > 0 ? '같이' : '반대로'} 움직임 ${rtxt(r)}`});
     for (const s of secOf(c)) { const d = RULE[k].g.includes(s) ? 1 : RULE[k].b.includes(s) ? -1 : 0;
       if (d) parts.push({k, v: d * z * .08, why: `${moveWord(k)} · ${SEC[s][0]} 업종에 ${d * Math.sign(I[k].m1 || 0) > 0 ? '유리' : '불리'}`}); }
   }
@@ -329,7 +358,7 @@ function verdict() {
   $('judge').innerHTML = `<thead><tr><th>관심종목</th><th>판단</th><th>주요 이유</th></tr></thead><tbody>` + rows.map(x => { const [c2, l2] = label(x.v), w = Math.min(50, Math.abs(x.v) / .5 * 50);
     return `<tr><td class="nm">${esc(M.names[x.c])}${(SIG[x.c] || []).length ? `<span class="wb ${SIG[x.c][0].dir > 0 ? 'good' : 'bad'}" title="주의 신호">!</span>` : ''}</td>` +
       `<td class="sc"><span class="pill ${c2}">${l2}</span><div class="bar"><i style="${x.v >= 0 ? 'left:50%' : `left:${50 - w}%`};width:${w}%;background:${x.v >= 0 ? 'var(--up)' : 'var(--dn)'}"></i></div></td>` +
-      `<td class="why2">${x.parts.slice(0, 2).map(p => `<b>${p.v > 0 ? '＋' : '－'}</b> ${esc(p.why)}`).join('<br>') || '지금 움직인 지표들과 뚜렷한 관계가 없어요'}</td></tr>`; }).join('') + '</tbody>';
+      `<td class="why2">${x.parts.slice(0, 2).map(p => `<b>${p.v > 0 ? '＋' : '－'}</b> ${esc(p.why)}`).join('<br>') || '검증을 통과한 관계 중 지금 크게 움직인 지표가 없어요'}</td></tr>`; }).join('') + '</tbody>';
 }
 
 // ── 5. 주의 신호 ──
@@ -342,7 +371,7 @@ function signals() {
     for (const c of STK) {
       const r = T[c] ? T[c][k] : null, why = [];
       let d = 0;
-      if (r != null && Math.abs(r) >= .2) { d += Math.sign(r); why.push(`${x.short}와 ${r > 0 ? '같이' : '반대로'} 움직임 ${rtxt(r)}`); }
+      if (r != null && Math.abs(r) >= .2 && vOK(c, k)) { d += Math.sign(r); why.push(`${x.short}와 ${r > 0 ? '같이' : '반대로'} 움직임 ${rtxt(r)} (검증 통과)`); }
       for (const s of secOf(c)) { const g = RULE[k].g.includes(s) ? 1 : RULE[k].b.includes(s) ? -1 : 0; if (g) { d += g; why.push(`${SEC[s][0]} 업종`); } }
       if (!why.length || !d) continue;
       (SIG[c] = SIG[c] || []).push({k, dir: Math.sign(d) * Math.sign(x.m1), why});
@@ -380,14 +409,17 @@ function heatmap() {
   if (sMode === 'raw' && T.KOSPI) rows = [...rows, 'KOSPI'];
   $('hm').innerHTML = `<thead><tr><th class="nm" style="color:var(--mute);font-size:12px">${sSort ? '↓ 높은 순' : '지표 이름을 누르면 정렬'}</th>${KEYS.map(k => `<th><button type="button" data-sort="${k}" aria-pressed="${sSort === k}" title="${esc(I[k].name)} 기준으로 정렬">${esc(I[k].short)}</button></th>`).join('')}</tr></thead><tbody>` +
     rows.map(c => `<tr class="${c === 'KOSPI' ? 'mk' : ''}"><th class="nm" title="${esc(M.names[c])}">${esc(M.names[c])}${c === 'KOSPI' ? ' (시장 전체)' : ''}${(SIG[c] || []).map(x => `<span class="wb ${x.dir > 0 ? 'good' : 'bad'}" title="${esc(moveWord(x.k))}: ${x.dir > 0 ? '유리' : '불리'} 신호">${esc(I[x.k].short)}</span>`).join('')}</th>${KEYS.map(k => { const r = T[c][k];
-      return `<td><button type="button" data-c="${c}" data-k="${k}" style="background:${heat(r)}" class="${c === ovStk && k === ovInd ? 'sel' : ''}"${c === 'KOSPI' || r == null ? ' disabled' : ''} aria-label="${esc(M.names[c])}와 ${esc(I[k].name)} 상관계수 ${rtxt(r)}">${rtxt(r)}</button></td>`; }).join('')}</tr>`).join('') + '</tbody>';
+      const ok = c === 'KOSPI' || vOK(c, k);
+      return `<td><button type="button" data-c="${c}" data-k="${k}" style="background:${heat(r)}" class="${c === ovStk && k === ovInd ? 'sel' : ''}${ok ? ' ok' : ' no'}"${c === 'KOSPI' || r == null ? ' disabled' : ''} aria-label="${esc(M.names[c])}와 ${esc(I[k].name)} 상관계수 ${rtxt(r)}">${rtxt(r)}</button></td>`; }).join('')}</tr>`).join('') + '</tbody>';
   $('hmN').textContent = `· ${S.from.replace(/-/g, '.')}부터 주간 자료` + (few.length ? ` · 기록이 짧아 계산하지 못한 종목: ${few.map(c => M.names[c]).join(', ')}` : '');
   $('hmT').textContent = `내 관심종목 민감도 (${sPer === '1y' ? '최근 1년' : '최근 3년'})`;
   // 한눈에: 종목마다 가장 뚜렷한 지표 하나 (|r| ≥ 0.25)
-  const top = STK.filter(c => T[c]).map(c => { const k = KEYS.reduce((m, k) => Math.abs(T[c][k] ?? 0) > Math.abs(T[c][m] ?? 0) ? k : m, KEYS[0]); return {c, k, r: T[c][k]}; })
-    .filter(x => x.r != null && Math.abs(x.r) >= .25).sort((a, b) => Math.abs(b.r) - Math.abs(a.r));
-  $('find').innerHTML = top.length ? top.map(x => `<li>${esc(M.names[x.c])}은(는) <b>${esc(I[x.k].short)}</b>${x.r > 0 ? '와 같이' : '와 반대로'} 움직이는 편이에요 <b class="${cls(x.r)}">${rtxt(x.r)}</b></li>`).join('')
-    : '<li>이 기간에는 ±0.25를 넘게 뚜렷한 관계를 보인 종목이 없어요.</li>';
+  const top = STK.filter(c => T[c]).flatMap(c => KEYS.filter(k => vOK(c, k)).map(k => ({c, k, r: T[c][k]})))
+    .filter(x => x.r != null && Math.abs(x.r) >= .15).sort((a, b) => Math.abs(b.r) - Math.abs(a.r));
+  const big = STK.filter(c => T[c]).flatMap(c => KEYS.filter(k => Math.abs(M.sens['3y'].raw[c]?.[k] ?? 0) >= .15)).length;
+  $('vsum').textContent = `3년 기준 ±0.15를 넘는 관계 ${big}개 중 네 가지 검증을 모두 통과한 건 ${STK.flatMap(c => KEYS.filter(k => Math.abs(M.sens['3y'].raw[c]?.[k] ?? 0) >= .15 && vOK(c, k))).length}개예요. 진한 칸이 통과한 관계, 흐린 칸은 우연이거나 시장 전체 효과일 수 있는 관계예요.`;
+  $('find').innerHTML = top.length ? top.map(x => `<li>${esc(M.names[x.c])}은(는) <b>${esc(I[x.k].short)}</b>${x.r > 0 ? '와 같이' : '와 반대로'} 움직이는 편이에요 <b class="${cls(x.r)}">${rtxt(M.sens['3y'].raw[x.c][x.k])}</b> <small style="color:var(--mute)">3년 · 검증 통과</small></li>`).join('')
+    : '<li>검증을 통과한 뚜렷한 관계가 없어요.</li>';
 }
 
 // ── 4. 겹쳐 보기 ──
@@ -436,6 +468,12 @@ function overlay() {
   $('ostats').innerHTML = `<span class="legend"><i style="background:var(--line)"></i>${esc(M.names[ovStk])}<b class="${cls(ca)}">${sgn(ca)}${Math.abs(ca).toFixed(1)}%</b></span>` +
     `<span class="legend"><i style="background:var(--ma1)"></i>${esc(I[ovInd].name)}<b class="${cls(cb)}">${fc(ovInd, cb)}</b></span>` +
     (r == null ? '' : `<span>주간 상관계수<b class="${cls(r)}">${rtxt(r)}</b> · ${word}</span>`);
+  const V = check(ovStk, ovInd);
+  $('vcard').innerHTML = !V ? '' : `<h3>이 관계 검증하기 <small>3년 주간 자료 · 상관계수 ${rtxt(V.r)}</small></h3>` +
+    `<p style="margin:0 0 8px;font-size:15px;font-weight:500">${V.ok ? '<span class="up">네 가지를 모두 통과했어요.</span> 믿을 만한 관계로 보고 종합 판단과 주의 신호에 써요.'
+      : V.n === 3 ? '<span class="dn">세 가지만 통과했어요.</span> 우연일 수 있어서 종합 판단과 주의 신호에서는 빼요.'
+      : '<span class="dn">' + V.n + '가지만 통과했어요.</span> 우연이거나 시장 전체가 같이 움직인 효과일 가능성이 커서 판단에서 빼요.'}</p>` +
+    `<ul>${V.items.map(x => `<li><span class="${x.ok ? 'y' : 'x'}">${x.ok ? '✓' : '✗'}</span><span>${esc(x.t)}</span><small>${esc(x.d)}</small></li>`).join('')}</ul>`;
   const svg = C.querySelector('svg'), tip = C.querySelector('.tip'), cx = svg.querySelector('#cx'), cds = svg.querySelectorAll('.cd');
   const show = ev => { const bx = svg.getBoundingClientRect(), px = (ev.clientX - bx.left) * W / bx.width;
     const i = Math.max(0, Math.min(n - 1, Math.round((px - Lm) / ((W - Lm - Rm) / (n - 1)))));
