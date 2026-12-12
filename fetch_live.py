@@ -71,6 +71,12 @@ try:
     res["rates"] = live_rates()
 except Exception as e:
     print("no rates", e)
+# 시장지표(시장지표 탭용): 지수·유가·금·VIX 지금 값도 5분마다 넣어요.
+try:
+    from fetch_markets import live_markets
+    res["markets"] = live_markets()
+except Exception as e:
+    print("no markets", e)
 json.dump(res, open(out, "w"), ensure_ascii=False, separators=(",", ":"))
 print("live:", len(res["stocks"]), "종목", res["updatedAt"], res["session"], f"오늘 거래된 종목 {traded_today}")
 # 휴장일 감지: 09:20이 지났는데 오늘 거래된 종목이 하나도 없으면 3으로 끝나요 (반복 실행을 멈추는 데 써요)

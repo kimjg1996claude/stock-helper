@@ -16,4 +16,6 @@ cp calendar.html site/calendar.html
 python fetch_fx.py site/data/fx.json || echo "경고: 환율을 가져오지 못했어요 (리포트는 그대로 올라가요)"
 python fetch_rates.py site/data/rates.json || echo "경고: 금리를 가져오지 못했어요 (리포트는 그대로 올라가요)"
 python fetch_calendar.py site/data/list.json site/data/calendar.json || echo "경고: 실적·배당 일정을 만들지 못했어요 (리포트는 그대로 올라가요)"
+cp markets.html site/markets.html
+python fetch_markets.py site/data/markets.json || echo "경고: 시장지표를 가져오지 못했어요 (리포트는 그대로 올라가요)"
 if [ -f screen.json ]; then mv screen.json site/data/screen.json; fi
