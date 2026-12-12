@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>선물 수급 · 주식도우미</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* Same paper, ink and colours as the other pages so the site reads as one. */
+:root{color-scheme:light dark;--bg:light-dark(#fff1ec,#1c1512);--panel:light-dark(#fff8f5,#251c18);--ink:light-dark(#1a1817,#f3ebe6);--mute:light-dark(#6b5f59,#b3a69f);--rule:light-dark(#e6cfc6,#3d302a);--line:light-dark(#0d7680,#4fc3c9);--ma1:light-dark(#c08a2b,#e0b25a);--ma2:light-dark(#8a6fb0,#b49ad6);--up:light-dark(#d6202b,#ff5a5f);--dn:light-dark(#1a5fd0,#5c9bff)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans KR",system-ui,sans-serif;overflow-x:clip;padding-top:env(safe-area-inset-top)}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+nav.tabs{display:flex;gap:6px;margin-bottom:18px;flex-wrap:wrap}
+nav.tabs a{font-size:14px;padding:6px 14px;border-radius:18px;border:1px solid var(--rule);color:var(--ink);text-decoration:none;background:var(--panel)}
+nav.tabs a[aria-current]{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
+h1{font-size:clamp(28px,4.2vw,44px);line-height:1.12;letter-spacing:-.02em;margin:0 0 8px;font-weight:700}
+h2{font-size:21px;margin:0 0 10px;letter-spacing:-.01em}
+h2 small{font-size:13px;color:var(--mute);font-weight:400;margin-left:6px}
+.lead{font-size:17px;margin:0 0 6px;max-width:46em}
+.meta{color:var(--mute);font-size:14px;margin:0}
+.top{border-bottom:2px solid var(--ink);padding-bottom:16px}
+section{margin-top:32px}
+.ref{display:inline-block;font-size:12px;font-weight:700;padding:1px 8px;border-radius:9px;border:1px solid var(--ma1);color:var(--ma1);margin-left:8px;vertical-align:3px;white-space:nowrap}
+.verdict{margin-top:18px;display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:16px 32px;border:1.5px solid var(--ink);border-radius:12px;background:var(--panel);padding:18px 20px}
+.verdict .lab{font-size:13px;color:var(--mute)}
+.verdict .big{font-size:clamp(28px,3.4vw,38px);font-weight:700;letter-spacing:-.02em;line-height:1.15;margin:2px 0 10px}
+.verdict .small{font-size:13px;color:var(--mute);margin:8px 0 0}
+.gauge{position:relative;height:10px;border-radius:5px;background:linear-gradient(90deg,var(--dn),color-mix(in srgb,var(--mute) 35%,var(--panel)),var(--up));margin:6px 0 4px}
+.gauge b{position:absolute;top:-5px;width:4px;height:20px;border-radius:2px;background:var(--ink);transform:translateX(-50%);box-shadow:0 0 0 2px var(--panel)}
+.gauge+div{display:flex;justify-content:space-between;font-size:12px;color:var(--mute)}
+.why{list-style:none;margin:0;padding:0;font-size:15px}
+.why li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:8px 0;border-bottom:1px solid var(--rule);align-items:start}
+.why li:last-child{border:0}
+.why li small{grid-column:1/-1;color:var(--mute);font-size:13px}
+.pill{display:inline-block;font-size:13px;font-weight:700;padding:2px 10px;border-radius:12px;white-space:nowrap}
+.pill.up{background:color-mix(in srgb,var(--up) 18%,var(--panel));color:var(--up)}
+.pill.dn{background:color-mix(in srgb,var(--dn) 18%,var(--panel));color:var(--dn)}
+.pill.mid{background:color-mix(in srgb,var(--mute) 18%,var(--panel));color:var(--mute)}
+.pill.warn{background:color-mix(in srgb,var(--ma1) 22%,var(--panel));color:var(--ma1)}
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:14px}
+.card{border:1.5px solid var(--rule);border-radius:10px;background:var(--panel);padding:14px 16px 12px}
+.card .nm{font-size:14px;color:var(--mute);display:flex;justify-content:space-between;gap:8px}
+.card .nm b{color:var(--ink);font-size:15px}
+.card .px{display:block;font-size:clamp(24px,2.6vw,30px);font-weight:700;letter-spacing:-.02em;line-height:1.2;margin-top:4px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.card .px small{font-size:14px;font-weight:500;margin-left:3px;color:var(--mute)}
+.card .sub{display:block;font-size:13px;color:var(--mute);margin-top:4px}
+.card .sub b{color:var(--ink);font-weight:500}
+.ctrl{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;margin-bottom:10px}
+.seg{display:inline-flex;border:1.5px solid var(--rule);border-radius:22px;background:var(--panel);padding:3px;flex-wrap:wrap}
+.seg button{font:inherit;font-size:15px;border:0;background:none;color:var(--ink);padding:0 16px;min-height:38px;border-radius:19px;cursor:pointer;white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:700}
+.ctrl .lbl{font-size:13px;color:var(--mute);margin-right:4px}
+.stats{display:flex;flex-wrap:wrap;gap:4px 22px;font-size:14px;margin:4px 0 6px;font-variant-numeric:tabular-nums}
+.stats span{color:var(--mute)}.stats b{margin-left:5px;color:var(--ink)}
+.stats b.up{color:var(--up)}.stats b.dn{color:var(--dn)}
+.chart{position:relative;touch-action:pan-y}
+.chart svg{display:block;width:100%;height:auto;font-family:inherit}
+.chart .tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;padding:5px 9px;border-radius:6px;white-space:nowrap;transform:translate(-50%,-100%);font-variant-numeric:tabular-nums;line-height:1.45}
+.read{font-size:15px;margin:8px 0 0;max-width:52em}
+.hint{font-size:13px;color:var(--mute);margin:8px 0 0;max-width:60em}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}
+th,td{padding:9px 8px;border-bottom:1px solid var(--rule);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+thead th{font-weight:500;color:var(--mute);border-bottom:1px solid var(--ink);font-size:14px}
+td small{display:block;color:var(--mute);font-size:12px}
+tr.me td{background:color-mix(in srgb,var(--line) 9%,transparent)}
+.up{color:var(--up)}.dn{color:var(--dn)}
+.exp{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.exp div{border:1.5px solid var(--rule);border-radius:10px;padding:10px 14px;background:var(--panel)}
+.exp div.q{border-color:var(--ma1)}
+.exp b{display:block;font-size:18px;font-variant-numeric:tabular-nums}
+.exp span{font-size:13px;color:var(--mute)}
+.miss{margin:0;padding-left:20px;font-size:15px}.miss li{margin:4px 0}
+.note{font-size:14px;color:var(--mute);border-top:2px solid var(--ink);margin-top:36px;padding-top:12px}
+.note p{margin:0 0 6px}
+.empty{padding:40px 0;text-align:center;color:var(--mute)}
+@media(max-width:900px){.cards,.exp{grid-template-columns:repeat(2,minmax(0,1fr))}.verdict{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.lead{font-size:16px}.cards{gap:8px}.card{padding:10px 12px}.card .px{font-size:22px}.verdict{padding:14px}
+  .seg button{padding:0 11px;font-size:14px}th,td{padding:8px 6px}table{font-size:14px}.exp b{font-size:16px}}
+</style>
+</head>
+<body>
+<div class="band"><div class="wrap">
+  <nav class="tabs"><a href="./">관심종목 리포트</a><a href="screen.html">저평가 종목 찾기</a><a href="compare.html">가격 비교</a><a href="markets.html">시장지표</a><a href="fx.html">환율</a><a href="rates.html">금리</a><a href="calendar.html">실적·배당 일정</a><a href="macro.html">거시 영향</a><a href="futures.html" aria-current="page">선물 수급</a></nav>
+  <div class="top">
+    <h1>선물 수급<span class="ref">참고용</span></h1>
+    <p class="lead">큰손들이 선물로 어느 쪽에 돈을 거는지 보고, 삼성전자 같은 대형주의 단기 방향을 가늠해 봐요. 맞을 때도 틀릴 때도 많은 참고 지표예요.</p>
+    <p class="meta" id="asof">불러오는 중…</p>
+  </div>
+
+  <div class="verdict" id="verdict"></div>
+  <div class="cards" id="cards"></div>
+
+  <section>
+    <h2 id="flowT">투자자별 코스피200 선물 순매수</h2>
+    <div class="ctrl">
+      <span><span class="lbl">누가</span>
+        <span class="seg" id="who" role="group" aria-label="투자자"><button type="button" data-k="f">외국인</button><button type="button" data-k="i">기관</button><button type="button" data-k="p">개인</button></span>
+      </span>
+      <span><span class="lbl">기간</span>
+        <span class="seg" id="per" role="group" aria-label="기간"><button type="button" data-p="1">1달</button><button type="button" data-p="3">3개월</button><button type="button" data-p="6">6개월</button><button type="button" data-p="12">1년</button></span>
+      </span>
+    </div>
+    <div class="stats" id="flowS"></div>
+    <div class="chart" id="flowC"></div>
+    <p class="hint">막대는 그날 순매수(빨강: 산 쪽이 많음, 파랑: 판 쪽이 많음), 선은 기간 시작부터 쌓은 누적 순매수예요. 단위는 계약(코스피200 선물 1계약 ≈ 지수 × 25만 원)이에요. 외국인이 선물을 며칠 연달아 크게 사면 현물(삼성전자 등) 매수로 이어진다고 보는 사람이 많아요.</p>
+  </section>
+
+  <section>
+    <h2 id="basT">코스피200 선물 베이시스</h2>
+    <div class="stats" id="basS"></div>
+    <div class="chart" id="basC"></div>
+    <p class="hint">베이시스 = 선물 가격 − 코스피200 지수예요. 0보다 크면(콘탱고, 빨강) 앞으로 오를 거라는 기대가 크고, 0보다 작으면(백워데이션, 파랑) 약세 기대나 배당·공매도 영향으로 봐요. 베이시스가 크게 벌어지면 '선물 사고 현물 파는' 차익거래가 들어와 삼성전자처럼 지수 비중이 큰 종목이 흔들리기 쉬워요. 만기일에는 0 근처로 모이고, 다음 월물로 바뀌면서 값이 갑자기 뛸 수 있어요.</p>
+  </section>
+
+  <section>
+    <h2>관심종목에 얼마나 맞았나<small>최근 1년, 외국인 선물 순매수 방향 → 다음 날 주가</small></h2>
+    <div class="scroll"><table id="hits"></table></div>
+    <p class="hint" id="hitsHint">외국인이 선물을 순매수한 날 다음 날 그 종목이 올랐는지, 순매도한 날 다음 날 내렸는지 세어 봤어요. 50%면 동전 던지기와 같아요. 55% 넘으면 조금 참고할 만하고, 대부분 종목은 50% 근처예요. 지수 비중이 큰 대형주(삼성전자·SK하이닉스 등)일수록 잘 맞는 편이에요.</p>
+  </section>
+
+  <section>
+    <h2>다가오는 만기일<small>매월 둘째 목요일</small></h2>
+    <div class="exp" id="exp"></div>
+    <p class="hint">매월 둘째 목요일은 코스피200 옵션 만기, 3·6·9·12월은 선물까지 함께 끝나는 동시 만기예요. 만기 즈음엔 프로그램 매매(차익거래 청산)로 삼성전자 같은 대형주가 장 마감 무렵 크게 흔들릴 수 있어요. 휴장일이면 그 전 거래일이 만기예요.</p>
+  </section>
+
+  <section>
+    <h2>여기에 없는 것</h2>
+    <ul class="miss">
+      <li><b>삼성전자 개별주식선물 베이시스</b>: 개별주식선물 시세는 한국거래소 정보데이터시스템에서만 받을 수 있는데, 로그인이 필요하고 여기서 시험해 볼 수 없어서 빠졌어요. 대신 삼성전자가 가장 크게 따라 움직이는 코스피200 선물 베이시스를 보여줘요.</li>
+      <li><b>미결제약정</b>: 무료로 매일 받을 수 있는 곳(네이버 증권 등)이 없어서 빠졌어요.</li>
+      <li><b>야간 선물</b>: 무료 자료가 없어서, 대신 밤사이 미국 반도체(필라델피아 반도체지수·마이크론)를 보여줘요.</li>
+    </ul>
+  </section>
+
+  <div class="note">
+    <p>자료는 네이버 증권이에요(코스피200 선물 최근월물·코스피200 지수 종가, 투자자별 선물 순매수, 미국 지수·마이크론). 매일 오후 6시 리포트 업데이트 때 1년 치를 새로 가져와요. 선물은 오후 3시 45분, 지수는 3시 30분에 끝나서 베이시스에 약간의 차이가 있어요.</p>
+    <p>맨 위 '단기 분위기'는 외국인 선물 최근 5일 누적, 베이시스가 최근 20일 평균보다 높은지, 밤사이 미국 반도체 등락을 더해 만든 단순한 신호예요. 단기 수급 방향을 보는 참고 지표일 뿐이고, 투자 추천이 아니에요.</p>
+  </div>
+</div></div>
+
+<script>
+(async () => {
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sgn = n => n > 0 ? '+' : n < 0 ? '−' : '';
+const cls = n => n == null ? '' : n > 0 ? 'up' : n < 0 ? 'dn' : '';
+const int = n => n == null ? '–' : sgn(n) + Math.abs(Math.round(n)).toLocaleString('en-US');
+const pct = (n, d = 2) => n == null || !isFinite(n) ? '–' : sgn(+n.toFixed(d)) + Math.abs(n).toFixed(d) + '%';
+const md = d => d ? d.slice(5).replace('-', '/') : '';
+const ymd = d => d ? d.slice(2).replaceAll('-', '.') : '';
+const store = {get: (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }};
+const WHO = {f: '외국인', i: '기관', p: '개인'};
+const WD = ['일', '월', '화', '수', '목', '금', '토'];
+
+let F;
+try { F = await (await fetch('data/futures.json', {cache: 'no-cache'})).json(); }
+catch (e) { $('asof').textContent = '아직 선물 자료가 없어요. 매일 오후 6시 업데이트 때 만들어져요.'; $('verdict').hidden = true; return; }
+const FL = F.flow || [], BS = F.basis || [];
+if (!FL.length || !BS.length) { $('asof').textContent = '선물 자료가 비어 있어요.'; $('verdict').hidden = true; return; }
+const last = FL[FL.length - 1], lastB = BS[BS.length - 1];
+$('asof').textContent = `${md(last.d)} 장 마감 기준 · ${/^\d\d\.\d\d/.test(F.contract || '') ? `20${F.contract.slice(0, 2)}년 ${+F.contract.slice(3, 5)}월물 · ` : ''}${md((F.updatedAt || '').slice(0, 10))} ${(F.updatedAt || '').slice(11, 16)} 업데이트 · 네이버 증권`;
+
+// ---- 숫자 모으기 ----
+const sum = (a, k) => a.reduce((s, r) => s + r[k], 0);
+const f5 = sum(FL.slice(-5), 'f'), f20 = sum(FL.slice(-20), 'f');
+let streak = 0; for (let j = FL.length - 1; j >= 0 && Math.sign(FL[j].f) === Math.sign(last.f) && last.f; j--) streak++;
+const absAvg = FL.slice(-60).reduce((s, r) => s + Math.abs(r.f), 0) / Math.min(60, FL.length);
+const b20 = BS.slice(-20).reduce((s, r) => s + r[3], 0) / Math.min(20, BS.length), bNow = lastB[3];
+const bPct = bNow / lastB[2] * 100;
+const ex = (F.expiries || [])[0];
+const ON = F.overnight || {};
+// 코스피200 다음 날 방향을 외국인 선물 방향이 맞힌 비율 (같은 1년)
+const kIdx = new Map(BS.map((r, j) => [r[0], j]));
+let kHit = 0, kN = 0;
+for (const r of FL) { const j = kIdx.get(r.d); if (j == null || j + 1 >= BS.length || !r.f) continue; const up = BS[j + 1][2] > BS[j][2]; kN++; kHit += (r.f > 0) === up; }
+
+// ---- 단기 분위기 ----
+const reasons = [];
+let score = 0;
+{ const s = Math.abs(f5) < absAvg * .5 ? 0 : Math.sign(f5); score += s;
+  reasons.push({t: `외국인 선물 최근 5일 ${int(f5)}계약`, p: s > 0 ? ['up', '매수 우위'] : s < 0 ? ['dn', '매도 우위'] : ['mid', '뚜렷하지 않음'],
+    s: `오늘 ${int(last.f)}계약${streak >= 2 ? `, ${streak}일 연속 ${last.f > 0 ? '순매수' : '순매도'}` : ''} · 하루 평균 크기 약 ${Math.round(absAvg).toLocaleString('en-US')}계약`}); }
+{ const d = bNow - b20, s = Math.abs(d) < .3 ? 0 : Math.sign(d); score += s * .5;
+  reasons.push({t: `베이시스 ${sgn(bNow)}${Math.abs(bNow).toFixed(2)} (${bNow >= 0 ? '콘탱고' : '백워데이션'})`, p: s > 0 ? ['up', '기대 커짐'] : s < 0 ? ['dn', '기대 줄어듦'] : ['mid', '평소 수준'],
+    s: `최근 20일 평균 ${sgn(+b20.toFixed(2))}${Math.abs(b20).toFixed(2)}보다 ${Math.abs(d) < .3 ? '비슷해요' : d > 0 ? '높아요' : '낮아요'}`}); }
+const semi = ON.SOX || ON.MU;
+if (semi) { const v = ON.SOX ? ON.SOX.pct : ON.MU.pct, s = Math.abs(v) < 1 ? 0 : Math.sign(v); score += s * .5;
+  reasons.push({t: `밤사이 미국 반도체 ${ON.SOX ? `필라델피아 반도체 ${pct(ON.SOX.pct)}` : ''}${ON.SOX && ON.MU ? ', ' : ''}${ON.MU ? `마이크론 ${pct(ON.MU.pct)}` : ''}`,
+    p: s > 0 ? ['up', '상승 쪽'] : s < 0 ? ['dn', '하락 쪽'] : ['mid', '조용함'], s: `${md((semi.at || '').slice(0, 10))} ${(semi.at || '').slice(11, 16)} 마감 (한국 시간) · 다음 날 시초가 방향을 가늠할 때 봐요`}); }
+if (ex) reasons.push({t: `다음 만기 ${md(ex.d)}(${WD[new Date(ex.d + 'T00:00:00Z').getUTCDay()]}) · D-${ex.dday}`, p: ex.dday <= 7 ? ['warn', '만기 주간'] : ['mid', ex.quarter ? '동시 만기' : '옵션 만기'],
+  s: ex.dday <= 7 ? '만기 즈음엔 프로그램 매매로 대형주가 크게 흔들릴 수 있어요' : '아직 여유가 있어요'});
+const mood = score >= 1 ? ['매수 우위', 'up'] : score <= -1 ? ['매도 우위', 'dn'] : ['중립', ''];
+const pos = Math.max(4, Math.min(96, 50 + score / 2 * 50));
+$('verdict').innerHTML = `<div><div class="lab">단기 수급 분위기 · 참고용</div><div class="big ${mood[1]}">${mood[0]}</div>` +
+  `<div class="gauge" aria-hidden="true"><b style="left:${pos}%"></b></div><div><span>매도 우위</span><span>중립</span><span>매수 우위</span></div>` +
+  `<p class="small">최근 1년 외국인 선물 방향이 다음 날 코스피200 방향을 맞힌 비율은 <b>${kN ? (kHit / kN * 100).toFixed(0) : '–'}%</b>예요(${kN}일). 50% 근처면 이 신호만으로는 맞히기 어렵다는 뜻이에요.</p></div>` +
+  `<ul class="why">${reasons.map(r => `<li><span>${esc(r.t)}</span><span class="pill ${r.p[0]}">${esc(r.p[1])}</span><small>${esc(r.s)}</small></li>`).join('')}</ul>`;
+
+// ---- 카드 ----
+const card = (nm, side, px, unit, sub, c = '') => `<div class="card"><span class="nm"><b>${nm}</b><span>${side}</span></span><span class="px ${c}">${px}${unit ? `<small>${unit}</small>` : ''}</span><span class="sub">${sub}</span></div>`;
+const cards = [
+  card('외국인 선물', md(last.d), int(last.f), '계약', `5일 <b class="${cls(f5)}">${int(f5)}</b> · 20일 <b class="${cls(f20)}">${int(f20)}</b>`, cls(last.f)),
+  card('베이시스', bNow >= 0 ? '콘탱고' : '백워데이션', sgn(bNow) + Math.abs(bNow).toFixed(2), 'pt', `선물 ${lastB[1].toFixed(2)} · 지수 ${lastB[2].toFixed(2)} (${pct(bPct)})`, cls(bNow)),
+  ex ? card('다음 만기', ex.quarter ? '동시 만기' : '옵션 만기', `D-${ex.dday}`, '', `${ex.d.replaceAll('-', '.')} (${WD[new Date(ex.d + 'T00:00:00Z').getUTCDay()]})`, ex.dday <= 7 ? 'up' : '') : '',
+  ON.SOX || ON.MU ? card('밤사이 반도체', '미국', ON.SOX ? pct(ON.SOX.pct) : pct(ON.MU.pct), '', `${ON.SOX ? '필라델피아 반도체지수' : '마이크론'}${ON.SOX && ON.MU ? ` · 마이크론 <b class="${cls(ON.MU.pct)}">${pct(ON.MU.pct)}</b>` : ''}${ON.NASDAQ ? ` · 나스닥 <b class="${cls(ON.NASDAQ.pct)}">${pct(ON.NASDAQ.pct)}</b>` : ''}`, cls((ON.SOX || ON.MU).pct))
+    : card('기관 선물', md(last.d), int(last.i), '계약', `5일 <b class="${cls(sum(FL.slice(-5), 'i'))}">${int(sum(FL.slice(-5), 'i'))}</b> · 개인 오늘 <b class="${cls(last.p)}">${int(last.p)}</b>`, cls(last.i)),
+];
+$('cards').innerHTML = cards.join('');
+
+// ---- 그래프 공통 ----
+const cut = (d, m) => { const t = new Date(d + 'T00:00:00Z'); t.setUTCMonth(t.getUTCMonth() - m); return t.toISOString().slice(0, 10); };
+function axis(lo, hi) {
+  const span = (hi - lo) || Math.abs(hi) * .01 || 1, mag = 10 ** Math.floor(Math.log10(span / 5));
+  const nice = [1, 2, 2.5, 5, 10].map(m => m * mag).find(t => span / t <= 5);
+  return {nice, y0: Math.floor(lo / nice) * nice, y1: Math.ceil(hi / nice) * nice};
+}
+function frame(C, n) { const W = Math.max(280, C.clientWidth || 700), H = Math.round(Math.min(360, Math.max(230, W * .4))); return {W, H, L: 8, R: 64, T: 18, B: 26}; }
+function xlabels(days, X, W, H) {
+  const n = days.length, nx = Math.min(n, W < 480 ? 4 : 6); let g = '';
+  for (let j = 0; j < nx; j++) { const i = Math.round(j * (n - 1) / Math.max(1, nx - 1)); g += `<text x="${X(i)}" y="${H - 7}" font-size="12" fill="var(--mute)" text-anchor="${j === 0 ? 'start' : j === nx - 1 ? 'end' : 'middle'}">${esc(n > 200 ? days[i].slice(2, 7).replace('-', '.') : md(days[i]))}</text>`; }
+  return g;
+}
+function hover(C, W, H, n, X, tipFor) {
+  const svg = C.querySelector('svg'), tip = C.querySelector('.tip'), cx = svg.querySelector('.cx');
+  const show = ev => { const bx = svg.getBoundingClientRect(), px = (ev.clientX - bx.left) * W / bx.width;
+    const i = Math.max(0, Math.min(n - 1, Math.round((px - X(0)) / ((X(n - 1) - X(0)) / Math.max(1, n - 1)))));
+    cx.setAttribute('x1', X(i)); cx.setAttribute('x2', X(i)); cx.setAttribute('opacity', '.35');
+    const [html, y] = tipFor(i); tip.innerHTML = html; tip.hidden = false;
+    tip.style.left = Math.max(90, Math.min(bx.width - 90, X(i) * bx.width / W)) + 'px'; tip.style.top = (y * bx.height / H - 10) + 'px'; };
+  svg.addEventListener('pointermove', show); svg.addEventListener('pointerdown', show);
+  svg.addEventListener('pointerleave', () => { tip.hidden = true; cx.setAttribute('opacity', '0'); });
+}
+
+// ---- 투자자별 순매수 (막대 + 누적 선) ----
+let who = store.get('fuWho', 'f'), per = store.get('fuPer', 3);
+const kMap = new Map(BS.map(r => [r[0], r[2]]));
+function drawFlow() {
+  const C = $('flowC'), from = cut(last.d, per), S = FL.filter(r => r.d > from), n = S.length;
+  document.querySelectorAll('#who button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.k === who)));
+  document.querySelectorAll('#per button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.p === per)));
+  $('flowT').textContent = `${WHO[who]} 코스피200 선물 순매수`;
+  if (n < 2) { C.innerHTML = '<p class="empty">기록이 부족해요.</p>'; return; }
+  const v = S.map(r => r[who]); let c = 0; const cum = v.map(x => (c += x));
+  const buyD = v.filter(x => x > 0).length;
+  $('flowS').innerHTML = `<span>기간 누적<b class="${cls(c)}">${int(c)}계약</b></span><span>순매수한 날<b>${buyD}일</b></span><span>순매도한 날<b>${n - buyD}일</b></span><span>가장 많이 산 날<b class="up">${int(Math.max(...v))}</b></span><span>가장 많이 판 날<b class="dn">${int(Math.min(...v))}</b></span>`;
+  const {W, H, L, R, T, B} = frame(C), bw = (W - L - R) / n, X = i => L + bw * (i + .5);
+  const a = axis(Math.min(0, ...v), Math.max(0, ...v)), Y = x => T + (a.y1 - x) * (H - T - B) / ((a.y1 - a.y0) || 1);
+  const ca = axis(Math.min(0, ...cum), Math.max(0, ...cum)), Yc = x => T + (ca.y1 - x) * (H - T - B) / ((ca.y1 - ca.y0) || 1);
+  let g = '';
+  for (let y = a.y0; y <= a.y1 + a.nice / 2; y += a.nice) g += `<line x1="${L}" x2="${W - R}" y1="${Y(y)}" y2="${Y(y)}" stroke="var(--rule)"/><text x="${W - R + 6}" y="${Y(y) + 4}" font-size="12" fill="var(--mute)">${(y / 1000).toLocaleString('en-US', {maximumFractionDigits: 1})}천</text>`;
+  g += `<line x1="${L}" x2="${W - R}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--ink)" opacity=".5"/>`;
+  v.forEach((x, i) => { const y = Y(Math.max(0, x)), h = Math.abs(Y(x) - Y(0)); g += `<rect x="${(X(i) - bw * .4).toFixed(1)}" y="${y.toFixed(1)}" width="${Math.max(1, bw * .8).toFixed(1)}" height="${Math.max(.5, h).toFixed(1)}" fill="${x >= 0 ? 'var(--up)' : 'var(--dn)'}" opacity=".75"/>`; });
+  g += `<polyline points="${cum.map((x, i) => `${X(i).toFixed(1)},${Yc(x).toFixed(1)}`).join(' ')}" fill="none" stroke="var(--ma1)" stroke-width="2.2" stroke-linejoin="round"/>`;
+  g += xlabels(S.map(r => r.d), X, W, H) + `<line class="cx" y1="${T}" y2="${H - B}" stroke="var(--ink)" opacity="0"/>`;
+  g += `<g font-size="12" fill="var(--mute)"><rect x="${L + 4}" y="${T - 2}" width="14" height="3" fill="var(--ma1)"/><text x="${L + 22}" y="${T + 3}">누적 (오른쪽 눈금과 따로)</text></g>`;
+  C.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc($('flowT').textContent)}">${g}</svg><div class="tip" hidden></div>`;
+  hover(C, W, H, n, X, i => { const r = S[i], k = kMap.get(r.d), pk = BS[(kIdx.get(r.d) ?? 0) - 1];
+    return [`${esc(r.d)}<br>${WHO[who]} <b>${int(r[who])}계약</b><br>누적 ${int(cum[i])}${k && pk ? `<br>코스피200 ${pct((k / pk[2] - 1) * 100)}` : ''}`, Math.min(Y(Math.max(0, r[who])), Yc(cum[i]))]; });
+}
+
+// ---- 베이시스 ----
+function drawBasis() {
+  const C = $('basC'), from = cut(lastB[0], per), S = BS.filter(r => r[0] > from), n = S.length;
+  $('basT').textContent = `코스피200 선물 베이시스 (${{1: '1달', 3: '3개월', 6: '6개월', 12: '1년'}[per]})`;
+  if (n < 2) { C.innerHTML = '<p class="empty">기록이 부족해요.</p>'; return; }
+  const v = S.map(r => r[3]), pos = v.filter(x => x > 0).length;
+  $('basS').innerHTML = `<span>지금<b class="${cls(bNow)}">${sgn(bNow)}${Math.abs(bNow).toFixed(2)}</b></span><span>20일 평균<b>${sgn(+b20.toFixed(2))}${Math.abs(b20).toFixed(2)}</b></span><span>콘탱고인 날<b>${pos}일</b></span><span>백워데이션인 날<b>${n - pos}일</b></span><span>가장 높았던 날<b class="up">${Math.max(...v).toFixed(2)}</b></span><span>가장 낮았던 날<b class="dn">${Math.min(...v).toFixed(2)}</b></span>`;
+  const {W, H, L, R, T, B} = frame(C), X = i => L + i * (W - L - R) / (n - 1);
+  const a = axis(Math.min(0, ...v), Math.max(0, ...v)), Y = x => T + (a.y1 - x) * (H - T - B) / ((a.y1 - a.y0) || 1);
+  let g = `<defs><clipPath id="cpU"><rect x="0" y="0" width="${W}" height="${Y(0)}"/></clipPath><clipPath id="cpD"><rect x="0" y="${Y(0)}" width="${W}" height="${H}"/></clipPath></defs>`;
+  for (let y = a.y0; y <= a.y1 + a.nice / 2; y += a.nice) g += `<line x1="${L}" x2="${W - R}" y1="${Y(y)}" y2="${Y(y)}" stroke="var(--rule)"/><text x="${W - R + 6}" y="${Y(y) + 4}" font-size="12" fill="var(--mute)">${y > 1e-9 ? '+' : ''}${(Math.abs(y) < 1e-9 ? 0 : y).toLocaleString('en-US', {maximumFractionDigits: a.nice < 1 ? 1 : 0})}</text>`;
+  const pts = v.map((x, i) => `${X(i).toFixed(1)},${Y(x).toFixed(1)}`).join(' '), area = `${X(0)},${Y(0)} ${pts} ${X(n - 1)},${Y(0)}`;
+  g += `<polygon points="${area}" fill="var(--up)" opacity=".16" clip-path="url(#cpU)"/><polygon points="${area}" fill="var(--dn)" opacity=".16" clip-path="url(#cpD)"/>`;
+  g += `<line x1="${L}" x2="${W - R}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--ink)" stroke-dasharray="4 4" opacity=".6"/>`;
+  g += `<polyline points="${pts}" fill="none" stroke="var(--line)" stroke-width="2" stroke-linejoin="round"/>`;
+  g += xlabels(S.map(r => r[0]), X, W, H) + `<line class="cx" y1="${T}" y2="${H - B}" stroke="var(--ink)" opacity="0"/>`;
+  C.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc($('basT').textContent)}">${g}</svg><div class="tip" hidden></div>`;
+  hover(C, W, H, n, X, i => { const r = S[i]; return [`${esc(r[0])}<br>베이시스 <b>${sgn(r[3])}${Math.abs(r[3]).toFixed(2)}</b><br>선물 ${r[1].toFixed(2)} · 지수 ${r[2].toFixed(2)}`, Y(r[3])]; });
+}
+
+// ---- 관심종목 적중률 ----
+const HT = F.hits || [];
+const rate = x => x == null ? '–' : `<span class="${x >= 55 ? 'up' : x <= 45 ? 'dn' : ''}">${x.toFixed(0)}%</span>`;
+const word = x => x >= 55 ? '<span class="pill up">조금 참고할 만</span>' : x >= 52 ? '<span class="pill mid">약하게 맞음</span>' : x > 48 ? '<span class="pill mid">동전 던지기 수준</span>' : '<span class="pill dn">거꾸로 감</span>';
+const kRow = kN ? `<tr class="me"><td><b>코스피200 지수</b><small>기준</small></td><td>–</td><td>–</td><td><b>${rate(kHit / kN * 100)}</b></td><td>${word(kHit / kN * 100)}</td><td>${kN}일</td></tr>` : '';
+$('hits').innerHTML = `<thead><tr><th>종목</th><th>순매수 다음 날<br>오른 비율</th><th>순매도 다음 날<br>내린 비율</th><th>합쳐서<br>맞힌 비율</th><th>판단</th><th>표본</th></tr></thead><tbody>${kRow}` +
+  (HT.length ? HT.map(h => `<tr${h.code === '005930' ? ' class="me"' : ''}><td><b>${esc(h.name)}</b><small>${esc(h.code)}</small></td><td>${rate(h.buyUp)}<small>${h.buyN}일 중</small></td><td>${rate(h.sellDn)}<small>${h.sellN}일 중</small></td><td><b>${rate(h.next)}</b></td><td>${word(h.next)}</td><td>${h.n}일</td></tr>`).join('')
+    : '<tr><td colspan="6" class="empty">관심종목 자료가 아직 없어요.</td></tr>') + '</tbody>';
+
+// ---- 만기일 ----
+$('exp').innerHTML = (F.expiries || []).slice(0, 8).map(e => `<div class="${e.quarter ? 'q' : ''}"><b>${e.d.replaceAll('-', '.')} (${WD[new Date(e.d + 'T00:00:00Z').getUTCDay()]})</b><span>${e.quarter ? '선물·옵션 동시 만기' : '옵션 만기'} · D-${e.dday}</span></div>`).join('');
+
+const draw = () => { drawFlow(); drawBasis(); };
+$('who').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; who = b.dataset.k; store.set('fuWho', who); drawFlow(); });
+$('per').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; per = +b.dataset.p; store.set('fuPer', per); draw(); });
+let rw; addEventListener('resize', () => { clearTimeout(rw); rw = setTimeout(draw, 120); });
+draw();
+})();
+</script>
+</body>
+</html>

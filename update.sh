@@ -21,3 +21,5 @@ python fetch_markets.py site/data/markets.json || echo "경고: 시장지표를 
 cp macro.html site/macro.html
 python fetch_macro.py site/data/macro.json site/data/list.json || echo "경고: 거시 영향 자료를 가져오지 못했어요 (리포트는 그대로 올라가요)"
 if [ -f screen.json ]; then mv screen.json site/data/screen.json; fi
+cp futures.html site/futures.html
+python fetch_futures.py site/data/futures.json site/data/list.json || echo "경고: 선물 수급 자료를 가져오지 못했어요 (리포트는 그대로 올라가요)"
