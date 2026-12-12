@@ -4,11 +4,13 @@
 - 코스피·코스닥: 국내 지수 (m.stock.naver.com/api/index)
 - 나스닥·S&P500·VIX: 해외 지수 (api.stock.naver.com/index)
 - WTI 유가·국제 금: 시장지표 (m.stock.naver.com/front-api/marketIndex)
+- VKOSPI(코스피200 변동성지수, 한국판 공포지수): 네이버에 없어서 한국거래소 정보데이터시스템(data.krx.co.kr)에서 받아요.
+  로그인이 필요해서 환경변수 KRX_ID, KRX_PW (GitHub Secrets, 공매도와 같은 계정)가 있을 때만 가져와요. 없으면 VKOSPI만 빠져요.
 항목마다
 - now: 지금 값, 전일 대비(크기·%), 그 시장의 거래일 d, 한국 시간 at
 - series: 최근 약 1년 치 하루 종가 [날짜, 값] (그 시장의 현지 날짜)
 """
-import sys, json, datetime as dt, requests
+import sys, os, json, datetime as dt, requests
 
 H = {"User-Agent": "Mozilla/5.0"}
 KST = dt.timezone(dt.timedelta(hours=9))
@@ -23,6 +25,7 @@ ITEMS = [
     ("GOLD", "metals", "GCcv1", "국제 금", "원자재", "달러/온스"),
     ("VIX", "world", ".VIX", "VIX 공포지수", "변동성", ""),
 ]
+VKOSPI_NAME = "코스피 200 변동성지수"
 num = lambda s: float(str(s).replace(",", "")) if s not in (None, "", "-") else None
 since = (dt.datetime.now(KST) - dt.timedelta(days=372)).strftime("%Y-%m-%d")
 
@@ -78,6 +81,65 @@ def series(kind, code):
     return sorted([d, v] for d, v in pts.items())
 
 
+# ---- VKOSPI: 한국거래소 정보데이터시스템 (로그인 필요) ----
+KRX = "https://data.krx.co.kr"
+KRX_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+KRX_REF = KRX + "/contents/MDC/MDI/outerLoader/index.cmd"
+
+
+def krx_session():
+    """fetch_short.py 와 같은 방법으로 로그인한 세션."""
+    kid, kpw = os.getenv("KRX_ID"), os.getenv("KRX_PW")
+    if not (kid and kpw): return None
+    s = requests.Session(); s.headers.update({"User-Agent": KRX_UA})
+    page = KRX + "/contents/MDC/COMS/client/MDCCOMS001.cmd"
+    s.get(page, timeout=15)
+    s.get(KRX + "/contents/MDC/COMS/client/view/login.jsp?site=mdc", headers={"Referer": page}, timeout=15)
+    form = {"mbrNm": "", "telNo": "", "di": "", "certType": "", "mbrId": kid, "pw": kpw}
+    url = KRX + "/contents/MDC/COMS/client/MDCCOMS001D1.cmd"
+    r = s.post(url, data=form, headers={"Referer": page}, timeout=15).json()
+    if r.get("_error_code") == "CD011":  # 다른 곳에 로그인돼 있음 → 그 세션을 끊고 로그인
+        r = s.post(url, data={**form, "skipDup": "Y"}, headers={"Referer": page}, timeout=15).json()
+    if r.get("_error_code") != "CD001": raise RuntimeError(f"KRX 로그인 실패: {r.get('_error_code')} {r.get('_error_message', '')}")
+    return s
+
+
+def krx_json(s, data):
+    r = s.post(KRX + "/comm/bldAttendant/getJsonData.cmd", data=data, headers={"Referer": KRX_REF, "X-Requested-With": "XMLHttpRequest"}, timeout=20)
+    if r.text.strip() == "LOGOUT": raise RuntimeError("KRX 로그인이 풀렸어요")
+    return r.json()
+
+
+def vkospi_code(s):
+    """지수 찾기에서 '코스피 200 변동성지수'의 (지수 묶음, 지수 번호)를 찾아요."""
+    for mkt in ("1", "2", "3", "4", "5"):
+        try: rows = krx_json(s, {"bld": "dbms/comm/finder/finder_equidx", "mktsel": mkt, "searchText": "변동성"}).get("block1", [])
+        except Exception: continue
+        for x in rows:
+            nm = (x.get("codeName") or "").replace(" ", "")
+            if nm == VKOSPI_NAME.replace(" ", ""): return str(x.get("full_code")), str(x.get("short_code"))
+    raise RuntimeError("KRX 지수 찾기에서 VKOSPI를 못 찾았어요")
+
+
+def vkospi():
+    s = krx_session()
+    if s is None: print("skip VKOSPI (KRX_ID / KRX_PW 없음)"); return None
+    grp, idx = vkospi_code(s)
+    today = dt.datetime.now(KST)
+    j = krx_json(s, {"bld": "dbms/MDC/STAT/standard/MDCSTAT00301", "indIdx": grp, "indIdx2": idx,
+                        "strtDd": since.replace("-", ""), "endDd": today.strftime("%Y%m%d"), "share": "1", "money": "1", "csvxls_isNo": "false"})
+    rows = j.get("output") or j.get("OutBlock_1") or []
+    S = []
+    for r in rows:
+        d, v = str(r.get("TRD_DD") or "").replace("/", "-"), num(r.get("CLSPRC_IDX"))
+        if len(d) == 10 and v: S.append([d, v])
+    S.sort()
+    if len(S) < 2: raise RuntimeError("KRX VKOSPI 자료가 비어 있어요")
+    chg = round(S[-1][1] - S[-2][1], 2)
+    return {"name": "VKOSPI 공포지수", "group": "변동성", "unit": "", "series": S, "price": S[-1][1], "chg": chg,
+            "pct": round(chg / S[-2][1] * 100, 2), "d": S[-1][0], "at": S[-1][0] + " 15:45", "open": False}
+
+
 def live_markets():
     """fetch_live.py 가 5분마다 쓰는 지금 값."""
     out = {}
@@ -101,5 +163,9 @@ if __name__ == "__main__":
         if x.get("price") is None: print("skip", k, "(자료 없음)"); continue
         res["items"][k] = x
         print("market", k, x["price"], x.get("chg"), x.get("pct"), len(S), "일")
+    try:  # VKOSPI 는 하루 한 번(오후 6시)만 받아요. 장중 5분 새로 고침에는 없어요
+        x = vkospi()
+        if x: res["items"]["VKOSPI"] = x; print("market VKOSPI", x["price"], x["chg"], x["pct"], len(x["series"]), "일")
+    except Exception as e: print("skip VKOSPI", e)
     if not res["items"]: sys.exit("시장지표 자료를 하나도 못 받았어요")
     json.dump(res, open(out, "w"), ensure_ascii=False, separators=(",", ":"))
