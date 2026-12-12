@@ -254,6 +254,28 @@ dialog.addd .row .ghost{background:transparent;color:var(--ink);border-color:var
 .sgrp>h2.gh{font-size:15px;color:var(--mute);font-weight:700;margin:0;padding:10px 0 6px;border-bottom:2px solid var(--ink)}
 @media(max-width:900px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:420px){.gcard{padding:12px}.gcard b{font-size:19px}}
+/* 회사 한눈에: 맨 위 회사 개요 (사업 소개 · 주식수 · 평균 거래량 · 시가총액 · 주요주주 · 매출 구성) */
+.ovw{margin-top:18px;background:var(--panel);border:1px solid var(--rule);border-radius:14px;padding:16px 18px 14px}
+.ovhd{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}
+.ovhd b{font-size:16px}
+.ovabout{margin:8px 0 0;font-size:15px;line-height:1.6}
+.ovabout details{display:inline}.ovabout summary{display:inline;cursor:pointer;color:var(--line);font-size:14px;list-style:none;margin-left:4px}
+.ovabout summary::-webkit-details-marker{display:none}.ovabout details[open] summary{display:none}
+.ovgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;border-top:1px solid var(--rule);margin-top:12px}
+.ovt{padding:12px 14px 10px 0;border-right:1px solid var(--rule);min-width:0}
+.ovt+.ovt{padding-left:14px}.ovt:last-child{border-right:0}
+.ovt small{display:block;color:var(--mute);font-size:13px}
+.ovt b{display:block;font-size:21px;letter-spacing:-.01em;font-variant-numeric:tabular-nums;line-height:1.3;margin-top:2px}
+.ovt em{display:block;font-style:normal;font-size:13px;color:var(--mute);line-height:1.45;margin-top:2px;font-variant-numeric:tabular-nums}
+.ovmix{border-top:1px solid var(--rule);padding-top:10px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 16px;align-items:center}
+.ovmix>small{color:var(--mute);font-size:13px;grid-row:span 9;align-self:start;padding-top:2px}
+.ovmr{display:grid;grid-template-columns:minmax(6em,13em) minmax(0,1fr) 3.4em;gap:10px;align-items:center;font-size:14px}
+.ovmr span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ovmr i{display:block;height:10px;border-radius:5px;background:var(--line)}
+.ovmr b{text-align:right;font-weight:500;font-variant-numeric:tabular-nums}
+.ovft{margin:10px 0 0}
+@media(max-width:900px){.ovgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.ovt:nth-child(2n){border-right:0}.ovt:nth-child(2n+1){padding-left:0}.ovt:nth-child(-n+2){border-bottom:1px solid var(--rule)}}
+@media(max-width:600px){.ovw{padding:14px 14px 12px}.ovt b{font-size:18px}.ovmix{grid-template-columns:minmax(0,1fr)}.ovmix>small{grid-row:auto}.ovmr{grid-template-columns:minmax(0,9em) minmax(0,1fr) 3.2em}}
 </style>
 
 <div class="band"><div class="wrap">
@@ -267,6 +289,13 @@ dialog.addd .row .ghost{background:transparent;color:var(--ink);border-color:var
     </div>
     <div class="px" id="px"></div>
   </div>
+  <section class="ovw" id="ovw" hidden aria-labelledby="ovtitle">
+    <div class="ovhd"><b id="ovtitle">회사 한눈에</b><span class="meta" id="ovtag"></span></div>
+    <p class="ovabout" id="ovabout"></p>
+    <div class="ovgrid" id="ovgrid"></div>
+    <div class="ovmix" id="ovmix" hidden></div>
+    <p class="meta ovft" id="ovft"></p>
+  </section>
   <p class="callout" id="prefnote" hidden style="margin-top:16px"></p>
   <p class="callout" id="haltnote" hidden style="margin-top:16px"></p>
   <div class="glance" id="glance" hidden>
@@ -713,6 +742,53 @@ const pxTag = HALT ? '<span class="meta" style="font-weight:500">거래정지</s
 if ($('pickpx')) $('pickpx').innerHTML = `${fmt(close)}원 ${pxTag}`;
 $('px').innerHTML = `<b>${fmt(close)}원</b>` + (HALT ? `<span class="meta">거래정지 중</span>` : `<span class="${sign(chg)}">${chg>0?'▲':chg<0?'▼':''} ${fmt(Math.abs(chg))} (${pct(chgP)})</span>`) +
   `<div class="meta">${esc(D.asOf)} 종가${HALT || stale ? ' (마지막 거래일)' : ''}</div>`;
+
+// 회사 한눈에 (맨 위 회사 개요). 자료가 없으면 카드 전체를 숨겨요.
+{ const O = D.overview || {}, isPref = /\d?우[A-Z]?$/.test(D.name);
+  // 우선주는 한국거래소 공매도 자료의 상장주식수(이 종목 기준, 정확)를 먼저 써요
+  const lsRow = D.short && D.short.rows ? [...D.short.rows].reverse().find(r => r.ls) : null;
+  const shares = (isPref && lsRow) ? lsRow.ls : (O.shares || (lsRow && lsRow.ls) || null);
+  const exact = !(isPref && !lsRow && O.sharesHow === 'approx');
+  const kr = n => { n = Math.round(n); if (n >= 1e8) { const e = Math.floor(n / 1e8), m = Math.round(n % 1e8 / 1e4); return `${fmt(e)}억${m ? ' ' + fmt(m) + '만' : ''}`; }
+    return n >= 1e6 ? `${fmt(n / 1e4)}만` : fmt(n); };  // 100만 아래는 정확한 숫자로
+  const won = eok => eok >= 10000 ? `${(eok / 10000).toLocaleString('ko-KR', {maximumFractionDigits: eok >= 1e5 ? 0 : 1})}조원` : `${fmt(eok)}억원`;
+  const W = 20, last = S.slice(-W), prev = S.slice(-60);
+  const avgV = last.length ? last.reduce((a, r) => a + r.v, 0) / last.length : null;
+  const avgV60 = prev.length >= 40 ? prev.reduce((a, r) => a + r.v, 0) / prev.length : null;
+  const avgT = last.length ? last.reduce((a, r) => a + r.v * r.c, 0) / last.length / 1e8 : null;  // 억원
+  const floatSh = !isPref && shares && O.floatPct ? shares * O.floatPct / 100 : null;
+  const tiles = [];
+  if (shares) tiles.push(['총 주식수', `${kr(shares)}주`, `${exact ? '' : '약 '}${fmt(shares)}주` +
+    (floatSh ? `<br>유통 가능 ${O.floatPct.toFixed(1)}% (약 ${kr(floatSh)}주)` : isPref ? '<br>이 우선주만 센 숫자예요' : '')]);
+  if (avgV) tiles.push([`1일 평균 거래량 (최근 ${last.length}거래일)`, `${kr(avgV)}주`,
+    `하루 평균 거래대금 ${won(avgT)}` + (avgV60 ? `<br>60일 평균보다 <span class="${sign(avgV / avgV60 - 1)}">${pct((avgV / avgV60 - 1) * 100)}</span>` : '') +
+    ((floatSh || shares) ? ` · ${floatSh ? '유통주식' : '총 주식'}의 ${(avgV / (floatSh || shares) * 100).toFixed(2)}%` : '')]);
+  if (shares) tiles.push(['시가총액', won(shares * close / 1e8), `${esc(D.asOf)} 종가 × 총 주식수`]);
+  const H = (O.holders || []).filter(h => h.name !== '자사주'), self = (O.holders || []).find(h => h.name === '자사주');
+  if (H.length) tiles.push([isPref ? '최대주주 (회사 보통주 기준)' : '최대주주', `${H[0].pct.toFixed(1)}%`,
+    esc(H[0].name) + (H[1] ? `<br>${esc(H[1].name)} ${H[1].pct.toFixed(1)}%` : '') + (self && self.pct >= 0.5 ? ` · 자사주 ${self.pct.toFixed(1)}%` : '')]);
+  if (tiles.length || (O.about || []).length) {
+    $('ovw').hidden = false;
+    $('ovtag').textContent = [O.market, O.krxSector, O.wics && O.wics !== O.krxSector ? `세부 업종 ${O.wics}` : null, O.group && O.group !== D.name ? `${O.group} 계열` : null].filter(Boolean).join(' · ');
+    const ab = (O.about || []).map(x => x.replace(/^동사는\s*/, '이 회사는 ').replace(/^동사의\s*/, '이 회사의 ').replace(/동사/g, '이 회사'));
+    $('ovabout').innerHTML = ab.length ? esc(ab.slice(0, 2).join(' ')) + (ab.length > 2 ? `<details><summary>더 보기</summary>${esc(ab.slice(2).join(' '))}</details>` : '') : '';
+    $('ovabout').hidden = !ab.length;
+    $('ovgrid').innerHTML = tiles.map(([a, b, c]) => `<div class="ovt"><small>${a}</small><b>${b}</b><em>${c}</em></div>`).join('');
+    const M = (O.mix || []).filter(m => m.pct > 0 && m.name !== '기타').slice(0, 4);
+    if (M.length) {
+      const over = (O.mix || []).filter(m => m.pct > 0).reduce((a, m) => a + m.pct, 0) > 103;
+      $('ovmix').hidden = false;
+      $('ovmix').innerHTML = `<small>무엇으로 버나<br>매출 비중${O.mixAsOf ? ` (${O.mixAsOf.replace('-', '.')})` : ''}</small>` +
+        M.map(m => `<div class="ovmr"><span title="${esc(m.name)}">${esc(m.name)}</span><i style="width:${Math.min(100, m.pct).toFixed(1)}%"></i><b>${m.pct.toFixed(m.pct < 10 ? 1 : 0)}%</b></div>`).join('') +
+        (over ? `<small style="grid-column:-2/-1;grid-row:auto;padding:0">부문끼리 사고판 금액을 빼기 전 숫자라 합이 100%를 넘을 수 있어요.</small>` : '');
+    }
+    const yrs = O.listed ? Math.floor((new Date(D.asOf) - new Date(O.listed)) / 3.15576e10) : null;
+    $('ovft').textContent = [O.founded && `설립 ${O.founded.slice(0, 7).replace('-', '.')}`,
+      O.listed && `${isPref ? '회사 ' : ''}상장 ${O.listed.replace(/-/g, '.')}` + (yrs != null ? (yrs < 1 ? ' (1년 안 됨)' : ` (${yrs}년 지남)`) : ''),
+      O.employees && `직원 ${fmt(O.employees)}명${O.employeesAsOf ? ` (${O.employeesAsOf.replace('-', '.')})` : ''}`,
+      `거래량은 일별 시세로 계산, 나머지는 ${O.src || '네이버 증권 기업정보'}${O.asOf ? ` ${O.asOf} 기준` : ''}` + (isPref && !lsRow && !exact ? ', 우선주 주식수는 시가총액 ÷ 종가로 어림' : '')].filter(Boolean).join(' · ');
+  }
+}
 
 // price chart
 const box = $('chart');
