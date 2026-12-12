@@ -73,6 +73,8 @@ td small{display:block;color:var(--mute);font-size:12px}
 .hint{font-size:13px;color:var(--mute);margin:8px 0 0}
 .seg .dot{display:none;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:0}
 .seg.multi button[aria-pressed=true] .dot{display:inline-block;box-shadow:0 0 0 1.5px var(--bg)}
+.panel+.panel{margin-top:6px}
+.ptitle{font-size:14px;font-weight:700;margin:4px 0 -14px}.ptitle i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:4px;margin-right:6px}
 .pre{display:inline-flex;gap:6px;flex-wrap:wrap}
 .pre button{font:inherit;font-size:13px;border:1px solid var(--rule);background:none;color:var(--mute);padding:0 12px;min-height:32px;border-radius:16px;cursor:pointer}
 .pre button:hover{color:var(--ink);border-color:var(--ink)}
@@ -103,6 +105,9 @@ td small{display:block;color:var(--mute);font-size:12px}
         <span class="seg" id="ser" role="group" aria-label="그래프에 그릴 지표 (여러 개 고를 수 있어요)"></span>
       </span>
       <span class="pre" id="pre"></span>
+      <span id="modeWrap" hidden><span class="lbl">보기</span>
+        <span class="seg" id="mode" role="group" aria-label="여러 지표 보기 방식"><button type="button" data-m="val">실제 값</button><button type="button" data-m="pct">등락률</button></span>
+      </span>
       <span><span class="lbl">기간</span>
         <span class="seg" id="per" role="group" aria-label="그래프 기간"><button type="button" data-p="1">1달</button><button type="button" data-p="3">3개월</button><button type="button" data-p="6">6개월</button><button type="button" data-p="12">1년</button></span>
       </span>
@@ -184,6 +189,7 @@ const PRESET = keys.filter(k => k !== 'VIX' && k !== 'VKOSPI');
 let sel = store.get('mkSel', null), per = store.get('mkPer', 3);
 if (!Array.isArray(sel)) { const old = store.get('mkSer', 'KOSPI'); sel = old === 'ALL' ? PRESET : [old]; }
 sel = sel.filter(k => keys.includes(k)); if (!sel.length) sel = [keys[0]];
+let mode = store.get('mkMode', 'val');
 const setSel = a => { sel = keys.filter(k => a.includes(k)); store.set('mkSel', sel); };
 const cut = (last, m, days) => { const t = new Date(last + 'T00:00:00Z'); if (days) t.setUTCDate(t.getUTCDate() - days); else t.setUTCMonth(t.getUTCMonth() - m); return t.toISOString().slice(0, 10); };
 const since = (S, m) => { const k = cut(S[S.length - 1][0], m); const i = S.findLastIndex(p => p[0] <= k); return S.slice(Math.max(0, i)); };
@@ -221,6 +227,8 @@ function render() {
   document.querySelectorAll('#ser button').forEach(b => b.setAttribute('aria-pressed', String(sel.includes(b.dataset.k))));
   $('ser').classList.toggle('multi', sel.length > 1);
   $('pre').querySelector('[data-a=ONE]').hidden = sel.length < 2;
+  $('modeWrap').hidden = sel.length < 2;
+  document.querySelectorAll('#mode button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.m === mode)));
   document.querySelectorAll('#per button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.p === per)));
   const at = keys.map(k => N[k].at).sort().pop() || M.updatedAt || '', live = keys.some(k => N[k].live);
   const kst = new Date(Date.now() + 9 * 3600e3).toISOString(), fresh = live && (Date.parse(kst.slice(0, 16) + 'Z') - Date.parse(at.replace(' ', 'T') + 'Z')) / 60e3 <= 20;
@@ -229,10 +237,10 @@ function render() {
 }
 
 // 꺾은선 그래프. lines: [{label, col, v: [값|null]}], days 는 모든 선이 같이 씀. f: 값 글자로
-function plot(C, {days, lines, zero, single, f, title}) {
+function plot(C, {days, lines, zero, single, f, title, h}) {
   const n = days.length;
   if (n < 2) { C.innerHTML = '<p class="empty">기록이 부족해요.</p>'; return; }
-  const W = Math.max(280, C.clientWidth || 700), H = Math.round(Math.min(380, Math.max(230, W * .42))), L = 8, Rm = 64, T = 22, B = 26;
+  const W = Math.max(280, C.clientWidth || 700), H = h || Math.round(Math.min(380, Math.max(230, W * .42))), L = 8, Rm = 64, T = 22, B = 26;
   const vs = lines.flatMap(l => l.v.filter(x => x != null)), lo = Math.min(...vs, zero ? 0 : Infinity), hi = Math.max(...vs, zero ? 0 : -Infinity);
   const span = (hi - lo) || Math.abs(hi) * .01 || 1, raw = span / 5, mag = 10 ** Math.floor(Math.log10(raw));
   const nice = [1, 2, 2.5, 5, 10].map(m => m * mag).find(t => span / t <= 5);
@@ -272,14 +280,67 @@ function align(sets) {
   return {days, vals: sets.map(s => { const m = new Map(s); let last = null; return days.map(d => (last = m.has(d) ? m.get(d) : last)); })};
 }
 
+// 두 지표를 실제 값으로 겹쳐 그려요: 왼쪽 세로축은 첫 번째, 오른쪽 세로축은 두 번째 지표 (글자 색이 선 색)
+function plot2(C, {days, ks, vals, title}) {
+  const n = days.length;
+  if (n < 2) { C.innerHTML = '<p class="empty">기록이 부족해요.</p>'; return; }
+  const W = Math.max(280, C.clientWidth || 700), H = Math.round(Math.min(380, Math.max(230, W * .42))), narrow = W < 480, L = narrow ? 46 : 64, Rm = narrow ? 46 : 64, T = 22, B = 26;
+  const scale = v => { const ok = v.filter(x => x != null), lo = Math.min(...ok), hi = Math.max(...ok), span = (hi - lo) || Math.abs(hi) * .01 || 1, mag = 10 ** Math.floor(Math.log10(span / 5));
+    const nice = [1, 2, 2.5, 5, 10].map(m => m * mag).find(t => span / t <= 5), y0 = Math.floor(lo / nice) * nice, y1 = Math.ceil(hi / nice) * nice;
+    return {nice, y0, y1, Y: x => T + (y1 - x) * (H - T - B) / ((y1 - y0) || 1), yd: nice < 1 ? (nice < .1 ? 2 : 1) : 0}; };
+  const S = vals.map(scale), X = i => L + i * (W - L - Rm) / (n - 1);
+  { // 오른쪽 축도 눈금이 딱 떨어지게: 왼쪽과 같은 칸 수로 맞춘 둥근 간격을 골라요
+    const steps = Math.round((S[0].y1 - S[0].y0) / S[0].nice), ok = vals[1].filter(x => x != null), lo = Math.min(...ok), hi = Math.max(...ok);
+    let mag = 10 ** Math.floor(Math.log10(((hi - lo) || Math.abs(hi) * .01 || 1) / steps)), step, y0;
+    for (const m of [1, 2, 2.5, 5, 10, 20, 25, 50, 100]) { step = m * mag; y0 = Math.floor(lo / step) * step; if (y0 + step * steps >= hi) break; }
+    const y1 = y0 + step * steps; S[1] = {nice: step, y0, y1, Y: x => T + (y1 - x) * (H - T - B) / ((y1 - y0) || 1), yd: step < 1 ? (step < .1 ? 2 : 1) : 0}; }
+  const short = (v, yd) => narrow && Math.abs(v) >= 10000 ? (v / 1000).toLocaleString('en-US', {maximumFractionDigits: 1}) + 'k' : v.toLocaleString('en-US', {maximumFractionDigits: yd});
+  let g = '';
+  // 가로 눈금선은 왼쪽 지표 기준, 오른쪽 지표 눈금은 같은 높이에 맞춰 적어요
+  const steps = Math.round((S[0].y1 - S[0].y0) / S[0].nice);
+  for (let i = 0; i <= steps; i++) { const v0 = S[0].y0 + i * S[0].nice, y = S[0].Y(v0), v1 = S[1].y1 - (y - T) * (S[1].y1 - S[1].y0) / (H - T - B);
+    g += `<line x1="${L}" x2="${W - Rm}" y1="${y}" y2="${y}" stroke="var(--rule)"/>` +
+      `<text x="${L - 6}" y="${y + 4}" font-size="12" fill="${COL[ks[0]]}" text-anchor="end">${short(v0, S[0].yd)}</text>` +
+      `<text x="${W - Rm + 6}" y="${y + 4}" font-size="12" fill="${COL[ks[1]]}">${short(v1, S[1].yd)}</text>`; }
+  const nx = Math.min(n, narrow ? 4 : 6);
+  for (let j = 0; j < nx; j++) { const i = Math.round(j * (n - 1) / (nx - 1)); g += `<text x="${X(i)}" y="${H - 7}" font-size="12" fill="var(--mute)" text-anchor="${j === 0 ? 'start' : j === nx - 1 ? 'end' : 'middle'}">${esc(n > 200 ? days[i].slice(2, 7).replace('-', '.') : md(days[i]))}</text>`; }
+  ks.forEach((k, j) => { const p = vals[j].map((v, i) => v == null ? null : `${X(i).toFixed(1)},${S[j].Y(v).toFixed(1)}`).filter(Boolean);
+    g += `<polyline points="${p.join(' ')}" fill="none" stroke="${COL[k]}" stroke-width="2" stroke-linejoin="round"/>`; });
+  g += `<line class="cx" y1="${T}" y2="${H - B}" stroke="var(--ink)" stroke-width="1" opacity="0"/>` + ks.map(k => `<circle class="cd" r="4.5" fill="${COL[k]}" stroke="var(--bg)" stroke-width="2" opacity="0"/>`).join('');
+  C.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(title)}">${g}</svg><div class="tip" hidden></div>`;
+  const svg = C.querySelector('svg'), tip = C.querySelector('.tip'), cx = svg.querySelector('.cx'), cds = svg.querySelectorAll('.cd');
+  const show = ev => { const bx = svg.getBoundingClientRect(), px = (ev.clientX - bx.left) * W / bx.width;
+    const i = Math.max(0, Math.min(n - 1, Math.round((px - L) / ((W - L - Rm) / (n - 1)))));
+    cx.setAttribute('x1', X(i)); cx.setAttribute('x2', X(i)); cx.setAttribute('opacity', '.35');
+    let top = H;
+    ks.forEach((k, j) => { const v = vals[j][i]; if (v == null) { cds[j].setAttribute('opacity', '0'); return; } const y = S[j].Y(v); top = Math.min(top, y); cds[j].setAttribute('cx', X(i)); cds[j].setAttribute('cy', y); cds[j].setAttribute('opacity', '1'); });
+    tip.innerHTML = esc(days[i]) + ks.map((k, j) => vals[j][i] == null ? '' : `<br>${esc(SHORT[k])} <b>${fmt(k, vals[j][i])}</b>`).join('');
+    tip.hidden = false; tip.style.left = Math.max(80, Math.min(bx.width - 80, X(i) * bx.width / W)) + 'px'; tip.style.top = (top * bx.height / H - 10) + 'px'; };
+  svg.addEventListener('pointermove', show); svg.addEventListener('pointerdown', show);
+  svg.addEventListener('pointerleave', () => { tip.hidden = true; cx.setAttribute('opacity', '0'); cds.forEach(c => c.setAttribute('opacity', '0')); });
+}
+
 function drawMain() {
   if (sel.length > 1) {
-    $('chT').textContent = `${sel.length > 3 ? sel.length + '개 지표' : sel.map(k => SHORT[k]).join(' · ')} 비교: 같은 기간 등락률 (${PL()})`;
+    const names = sel.length > 3 ? sel.length + '개 지표' : sel.map(k => SHORT[k]).join(' · ');
     const ks = sel, segs = ks.map(k => since(N[k].series, per)), {days, vals} = align(segs);
-    const lines = ks.map((k, j) => { const v = vals[j], b = v.find(x => x != null); return {label: SHORT[k], col: COL[k], v: v.map(x => x == null ? null : (x / b - 1) * 100)}; });
-    $('stats').innerHTML = lines.map(l => { const e = l.v[l.v.length - 1];
-      return `<span class="legend"><i style="background:${l.col}"></i>${esc(l.label)}<b class="${cls(e)}">${pct(e, 1)}</b></span>`; }).join('') + `<span>${ymd(days[0])}부터</span>`;
-    plot($('chart'), {days, lines, zero: true, f: v => pct(v, 1), title: $('chT').textContent});
+    if (mode === 'pct') {
+      $('chT').textContent = `${names} 비교: 같은 기간 등락률 (${PL()})`;
+      const lines = ks.map((k, j) => { const v = vals[j], b = v.find(x => x != null); return {label: SHORT[k], col: COL[k], v: v.map(x => x == null ? null : (x / b - 1) * 100)}; });
+      $('stats').innerHTML = lines.map(l => { const e = l.v[l.v.length - 1];
+        return `<span class="legend"><i style="background:${l.col}"></i>${esc(l.label)}<b class="${cls(e)}">${pct(e, 1)}</b></span>`; }).join('') + `<span>${ymd(days[0])}부터</span>`;
+      plot($('chart'), {days, lines, zero: true, f: v => pct(v, 1), title: $('chT').textContent});
+    } else {
+      $('chT').textContent = `${names} 비교 (${PL()})`;
+      $('stats').innerHTML = ks.map((k, j) => { const v = vals[j], e = v[v.length - 1], b = v.find(x => x != null);
+        return `<span class="legend"><i style="background:${COL[k]}"></i>${esc(SHORT[k])}<b>${fmt(k, e)}</b> <b class="${cls(e - b)}">${pct((e / b - 1) * 100, 1)}</b></span>`; }).join('') + `<span>${ymd(days[0])}부터</span>`;
+      if (ks.length === 2) plot2($('chart'), {days, ks, vals, title: $('chT').textContent});
+      else { // 3개 이상: 지표마다 작은 그래프를 위아래로 쌓아요. 세로축은 각자의 실제 값
+        const C = $('chart'); C.innerHTML = ks.map((k, j) => `<div class="panel"><div class="ptitle"><i style="background:${COL[k]}"></i>${esc(M.items[k].name)}</div><div class="chart pc" data-j="${j}"></div></div>`).join('');
+        C.querySelectorAll('.pc').forEach(P => { const j = +P.dataset.j, k = ks[j];
+          plot(P, {days, lines: [{label: SHORT[k], col: COL[k], v: vals[j]}], f: x => fmt(k, x), h: 150, title: M.items[k].name}); });
+      }
+    }
   } else {
     const k = sel[0], s = since(N[k].series, per), v = s.map(p => p[1]), last = v[v.length - 1], d = last - v[0], r = d / v[0] * 100;
     $('chT').textContent = `${M.items[k].name} 흐름 (${PL()})`;
@@ -288,7 +349,9 @@ function drawMain() {
     plot($('chart'), {days: s.map(p => p[0]), lines: [{label: SHORT[k], col: d > 0 ? 'var(--up)' : d < 0 ? 'var(--dn)' : 'var(--mute)', v}], single: true, f: x => fmt(k, x), title: $('chT').textContent});
   }
   const vol = sel.length > 1 && sel.some(k => k === 'VIX' || k === 'VKOSPI');
-  $('serHint').textContent = sel.length > 1 ? HINT.ALL + (vol ? ' 공포지수(VIX·VKOSPI)는 다른 지표보다 훨씬 크게 움직여서, 같이 고르면 다른 선이 납작해 보일 수 있어요.' : '') : (HINT[sel[0]] || '');
+  $('serHint').textContent = sel.length < 2 ? (HINT[sel[0]] || '') : mode === 'pct' ? HINT.ALL + (vol ? ' 공포지수(VIX·VKOSPI)는 다른 지표보다 훨씬 크게 움직여서, 같이 고르면 다른 선이 납작해 보일 수 있어요.' : '')
+    : sel.length === 2 ? `세로축 왼쪽 숫자는 ${SHORT[sel[0]]}, 오른쪽 숫자는 ${SHORT[sel[1]]} 값이에요(글자 색이 선 색). 같은 기간 몇 % 움직였는지 보려면 '등락률'을 누르세요.`
+    : '3개 이상은 지표마다 자기 값으로 작은 그래프를 따로 그려요. 한 그래프에 겹쳐 보려면 \'등락률\'을 누르세요.';
 }
 
 function table() {
@@ -302,6 +365,7 @@ function table() {
 // 지표 버튼: 누를 때마다 넣었다 뺐다 해요 (마지막 하나는 빼지 않아요)
 $('ser').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const k = b.dataset.k;
   if (sel.includes(k)) { if (sel.length > 1) setSel(sel.filter(x => x !== k)); } else setSel([...sel, k]); render(); });
+$('mode').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; mode = b.dataset.m; store.set('mkMode', mode); render(); });
 $('pre').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; setSel(b.dataset.a === 'IDX' ? PRESET : [sel[0]]); render(); });
 $('per').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; per = +b.dataset.p; store.set('mkPer', per); render(); });
 $('cards').addEventListener('click', e => { const b = e.target.closest('.card[data-k]'); if (!b) return; setSel([b.dataset.k]); render(); $('chT').scrollIntoView({behavior: 'smooth', block: 'start'}); });
