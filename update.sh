@@ -12,6 +12,8 @@ cp screen.html site/screen.html
 cp compare.html site/compare.html
 cp fx.html site/fx.html
 cp rates.html site/rates.html
+cp markets.html site/markets.html
 python fetch_fx.py site/data/fx.json || echo "경고: 환율을 가져오지 못했어요 (리포트는 그대로 올라가요)"
 python fetch_rates.py site/data/rates.json || echo "경고: 금리를 가져오지 못했어요 (리포트는 그대로 올라가요)"
+python fetch_markets.py site/data/markets.json || echo "경고: 시장지표를 가져오지 못했어요 (리포트는 그대로 올라가요)"
 if [ -f screen.json ]; then mv screen.json site/data/screen.json; fi
