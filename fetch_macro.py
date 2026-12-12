@@ -111,6 +111,12 @@ def corr(x, y):
     return (round(sxy / math.sqrt(sxx * syy), 3) if sxx and syy else None), n
 
 
+def pval(r, n):
+    """상관계수 r 이 '관계 없음'에서 우연히 나올 확률 (양쪽, Fisher 변환 정규 근사)."""
+    if r is None or n < 10 or abs(r) >= 1: return None
+    return round(math.erfc(abs(math.atanh(r)) * math.sqrt(n - 3) / math.sqrt(2)), 4)
+
+
 def resid(y, m):
     """y 에서 코스피(m)로 설명되는 부분을 뺀 나머지 (단순 회귀)."""
     p = [(a, b) for a, b in zip(y, m) if a is not None and b is not None]
@@ -145,14 +151,19 @@ if __name__ == "__main__":
         if weeks[-1] < end: weeks.append(end)  # 이번 주는 오늘까지
         R = {k: weekly_ret(x["series"], weeks, x["rate"]) for k, x in res["ind"].items()}
         mk = weekly_ret(res["px"].get("KOSPI", []), weeks, False)
-        raw, ex, n = {}, {}, {}
+        raw, ex, n, p, pex, sub = {}, {}, {}, {}, {}, {}
+        thirds = [(i * len(weeks) // 3, (i + 1) * len(weeks) // 3) for i in range(3)]  # 3년을 1년씩 셋으로 (기간별 일관성 검증)
         for code, S in res["px"].items():
             r = weekly_ret(S, weeks, False); rr = resid(r, mk)
-            raw[code], ex[code] = {}, {}
+            raw[code], ex[code], p[code], pex[code], sub[code] = {}, {}, {}, {}, {}
             for k, ir in R.items():
-                raw[code][k], n[code] = corr(r, ir)
-                ex[code][k] = None if code == "KOSPI" else corr(rr, resid(ir, mk))[0]
-        res["sens"][per] = {"raw": raw, "ex": ex, "n": n, "from": weeks[0]}
+                raw[code][k], n[code] = corr(r, ir); p[code][k] = pval(raw[code][k], n[code])
+                if code == "KOSPI": ex[code][k] = pex[code][k] = None
+                else:
+                    e, ne = corr(rr, resid(ir, mk)); ex[code][k], pex[code][k] = e, pval(e, ne)
+                if per == "3y": sub[code][k] = [corr(r[a:b], ir[a:b])[0] for a, b in thirds]
+        res["sens"][per] = {"raw": raw, "ex": ex, "p": p, "pex": pex, "n": n, "from": weeks[0]}
+        if per == "3y": res["sens"][per]["sub"] = sub; res["sens"][per]["subFrom"] = [weeks[a] for a, _ in thirds]
     res["order"] = [x["code"] for x in lst if x["code"] in res["px"]]  # 관심종목 순서 (JSON 키는 숫자 코드 순으로 섞일 수 있어서)
     json.dump(res, open(out, "w"), ensure_ascii=False, separators=(",", ":"))
     print("saved", out, len(res["ind"]), "지표", len(res["px"]) - 1, "종목")
