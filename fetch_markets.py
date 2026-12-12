@@ -111,14 +111,13 @@ def krx_json(s, data):
 
 
 def vkospi_code(s):
-    """지수 찾기에서 '코스피 200 변동성지수'의 (지수 묶음, 지수 번호)를 찾아요."""
-    for mkt in ("1", "2", "3", "4", "5"):
-        try: rows = krx_json(s, {"bld": "dbms/comm/finder/finder_equidx", "mktsel": mkt, "searchText": "변동성"}).get("block1", [])
-        except Exception: continue
+    """'파생 및 기타지수' 찾기(옵션지수)에서 '코스피 200 변동성지수'의 (지수 묶음, 지수 번호)를 찾아요. 지금은 ('1', '300')."""
+    try:
+        rows = krx_json(s, {"bld": "dbms/comm/finder/finder_drvetcidx", "mktsel": "0202", "searchText": "", "locale": "ko_KR"}).get("output", [])
         for x in rows:
-            nm = (x.get("codeName") or "").replace(" ", "")
-            if nm == VKOSPI_NAME.replace(" ", ""): return str(x.get("full_code")), str(x.get("short_code"))
-    raise RuntimeError("KRX 지수 찾기에서 VKOSPI를 못 찾았어요")
+            if (x.get("codeName") or "").replace(" ", "") == VKOSPI_NAME.replace(" ", ""): return str(x["full_code"]), str(x["short_code"])
+    except Exception as e: print("VKOSPI 지수 찾기 실패, 알려진 번호로 받아요", e)
+    return "1", "300"
 
 
 def vkospi():
@@ -126,9 +125,12 @@ def vkospi():
     if s is None: print("skip VKOSPI (KRX_ID / KRX_PW 없음)"); return None
     grp, idx = vkospi_code(s)
     today = dt.datetime.now(KST)
-    j = krx_json(s, {"bld": "dbms/MDC/STAT/standard/MDCSTAT00301", "indIdx": grp, "indIdx2": idx,
-                        "strtDd": since.replace("-", ""), "endDd": today.strftime("%Y%m%d"), "share": "1", "money": "1", "csvxls_isNo": "false"})
-    rows = j.get("output") or j.get("OutBlock_1") or []
+    # 파생 및 기타지수 > 개별지수 시세 추이 (MDCSTAT01201)
+    q = {"bld": "dbms/MDC/STAT/standard/MDCSTAT01201", "locale": "ko_KR", "indTpCd": grp, "idxIndCd": idx, "idxCd": grp, "idxCd2": idx,
+         "strtDd": since.replace("-", ""), "endDd": today.strftime("%Y%m%d"), "share": "1", "money": "1", "csvxls_isNo": "false"}
+    rows = krx_json(s, q).get("output") or []
+    if not rows:  # 두 번호의 자리가 바뀌어 있을 때를 대비해 한 번 더
+        rows = krx_json(s, {**q, "indTpCd": idx, "idxIndCd": grp, "idxCd": idx, "idxCd2": grp}).get("output") or []
     S = []
     for r in rows:
         d, v = str(r.get("TRD_DD") or "").replace("/", "-"), num(r.get("CLSPRC_IDX"))
