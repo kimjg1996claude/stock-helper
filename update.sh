@@ -18,4 +18,6 @@ python fetch_rates.py site/data/rates.json || echo "경고: 금리를 가져오�
 python fetch_calendar.py site/data/list.json site/data/calendar.json || echo "경고: 실적·배당 일정을 만들지 못했어요 (리포트는 그대로 올라가요)"
 cp markets.html site/markets.html
 python fetch_markets.py site/data/markets.json || echo "경고: 시장지표를 가져오지 못했어요 (리포트는 그대로 올라가요)"
+cp macro.html site/macro.html
+python fetch_macro.py site/data/macro.json site/data/list.json || echo "경고: 거시 영향 자료를 가져오지 못했어요 (리포트는 그대로 올라가요)"
 if [ -f screen.json ]; then mv screen.json site/data/screen.json; fi
