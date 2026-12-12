@@ -59,12 +59,14 @@ td small{display:block;color:var(--mute);font-size:12px}
 .card .ch{font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .card .sub{display:block;font-size:12px;color:var(--mute);margin-top:2px}
 .card svg{display:block;width:100%;height:36px;margin-top:8px}
-.card.mood{cursor:default;display:flex;flex-direction:column;gap:6px}
-.mood .row{display:flex;justify-content:space-between;gap:8px;font-size:14px;border-bottom:1px solid var(--rule);padding-bottom:5px}
-.mood .row:last-child{border:0;padding:0}
+.card.mood{cursor:default;display:flex;flex-direction:column;gap:8px;grid-column:1/-1}
+.mgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px 28px}
+.mcell{min-width:0}
+.mpct{font-size:13px;color:var(--mute);margin-top:6px;font-variant-numeric:tabular-nums}.mpct b{font-weight:500}
+.mood .row{display:flex;justify-content:space-between;gap:8px;font-size:15px;border-bottom:1px solid var(--rule);padding-bottom:5px}
 .mood .row span{color:var(--mute)}
 .mood .row b{white-space:nowrap}
-.vixbar{position:relative;height:8px;border-radius:4px;margin:14px 0 4px;background:linear-gradient(90deg,var(--line) 0 33.3%,var(--ma1) 33.3% 66.7%,var(--up) 66.7% 100%);opacity:.85}
+.vixbar{position:relative;height:8px;border-radius:4px;margin:12px 0 4px;background:linear-gradient(90deg,var(--line) 0 33.3%,var(--ma1) 33.3% 66.7%,var(--up) 66.7% 100%);opacity:.85}
 .vixbar i{position:absolute;top:-5px;width:4px;height:18px;border-radius:2px;background:var(--ink);transform:translateX(-50%)}
 .vixlbl{display:flex;justify-content:space-between;font-size:12px;color:var(--mute)}
 .read{font-size:15px;margin:8px 0 0;max-width:52em}
@@ -73,7 +75,7 @@ td small{display:block;color:var(--mute);font-size:12px}
 @media(max-width:600px){.lead{font-size:16px}.cards{grid-template-columns:minmax(0,1fr);gap:8px}
   .card{display:grid;grid-template-columns:minmax(0,1fr) 96px;gap:0 12px;align-items:center;padding:10px 14px}
   .card .nm{grid-column:1/-1}.card svg{grid-row:2;grid-column:2;margin:0;height:40px}.card .px{font-size:26px}
-  .card.mood{display:flex;align-items:stretch;gap:6px}
+  .card.mood{display:flex;align-items:stretch;gap:6px}.mgrid{grid-template-columns:minmax(0,1fr);gap:14px}
   .seg button{padding:0 11px;font-size:14px}th,td{padding:8px 6px}table{font-size:14px}}
 </style>
 </head>
@@ -82,7 +84,7 @@ td small{display:block;color:var(--mute);font-size:12px}
   <nav class="tabs"><a href="./">관심종목 리포트</a><a href="screen.html">저평가 종목 찾기</a><a href="compare.html">가격 비교</a><a href="markets.html" aria-current="page">시장지표</a><a href="fx.html">환율</a><a href="rates.html">금리</a><a href="calendar.html">실적·배당 일정</a><a href="macro.html">거시 영향</a></nav>
   <div class="top">
     <h1>시장지표</h1>
-    <p class="lead">한국·미국 주가지수, 유가·금, VIX(공포지수)를 한곳에서 보고 오늘 시장 분위기를 살펴봐요.</p>
+    <p class="lead">한국·미국 주가지수, 유가·금, VKOSPI·VIX(공포지수)를 한곳에서 보고 오늘 시장 분위기를 살펴봐요.</p>
     <p class="meta" id="asof">불러오는 중…</p>
   </div>
 
@@ -112,6 +114,7 @@ td small{display:block;color:var(--mute);font-size:12px}
   <div class="note">
     <p>자료는 네이버 증권이에요. 코스피·코스닥은 한국 시간, 나스닥·S&amp;P 500·VIX와 유가·금은 미국 시장 기준이라 한국 밤 시간에 주로 움직여요. 시각은 모두 한국 시간으로 보여줘요. 유가는 서부텍사스산 원유(WTI) 선물, 금은 뉴욕 금 선물 가격이에요(최근월물).</p>
     <p>매일 오후 6시 리포트 업데이트 때 1년 치를 새로 가져오고, 평일 장 시간(오전 9시 ~ 오후 3시 40분)에는 약 5분마다 지금 값을 다시 가져와요.</p>
+    <p>VKOSPI(코스피200 변동성지수)는 한국거래소 자료라서 매일 오후 6시 업데이트 때만 새로 가져와요(장중 5분 새로 고침에는 없어요). 평소 15~20이고, 25를 넘으면 불안, 30을 넘으면 공포 구간으로 봐요.</p>
     <p>VIX는 앞으로 한 달 동안 미국 주가가 얼마나 크게 흔들릴지에 대한 시장의 예상이에요. 보통 20 아래면 안정, 30을 넘으면 불안이 큰 때로 봐요. VIX가 오르면(빨간색) 주식에는 나쁜 신호예요. 투자 추천이 아니에요.</p>
   </div>
 </div></div>
@@ -127,9 +130,9 @@ const md = d => d ? d.slice(5).replace('-', '/') : '';
 const ymd = d => d ? d.slice(2).replaceAll('-', '.') : '';
 const store = {get: (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }};
 const gh = /\.github\.io$/.test(location.hostname) ? {owner: location.hostname.split('.')[0], repo: location.pathname.split('/')[1]} : null;
-const KEYS = ['KOSPI', 'KOSDAQ', 'NASDAQ', 'SP500', 'WTI', 'GOLD', 'VIX'];
-const SHORT = {KOSPI: '코스피', KOSDAQ: '코스닥', NASDAQ: '나스닥', SP500: 'S&P 500', WTI: 'WTI 유가', GOLD: '금', VIX: 'VIX'};
-const COL = {KOSPI: 'var(--line)', KOSDAQ: 'var(--c4)', NASDAQ: 'var(--ma2)', SP500: 'var(--c5)', WTI: 'var(--c6)', GOLD: 'var(--ma1)', VIX: 'var(--up)'};
+const KEYS = ['KOSPI', 'KOSDAQ', 'NASDAQ', 'SP500', 'WTI', 'GOLD', 'VKOSPI', 'VIX'];
+const SHORT = {KOSPI: '코스피', KOSDAQ: '코스닥', NASDAQ: '나스닥', SP500: 'S&P 500', WTI: 'WTI 유가', GOLD: '금', VKOSPI: 'VKOSPI', VIX: 'VIX'};
+const COL = {KOSPI: 'var(--line)', KOSDAQ: 'var(--c4)', NASDAQ: 'var(--ma2)', SP500: 'var(--c5)', WTI: 'var(--c6)', GOLD: 'var(--ma1)', VKOSPI: 'var(--dn)', VIX: 'var(--up)'};
 const UNIT = {WTI: '달러', GOLD: '달러'}, PER_UNIT = {WTI: '1배럴', GOLD: '1온스'};
 const HINT = {
   KOSPI: '코스피는 유가증권시장 전체 회사의 시가총액 흐름이에요. 삼성전자·SK하이닉스 같은 큰 회사 비중이 커요.',
@@ -138,12 +141,15 @@ const HINT = {
   SP500: 'S&P 500은 미국 대형주 500개로 만든 지수라 미국 증시 전체 분위기를 가장 잘 보여줘요.',
   WTI: '유가가 오르면 정유·에너지 회사에는 좋고, 항공·화학처럼 기름을 많이 쓰는 회사와 물가에는 부담이에요.',
   GOLD: '금은 불안할 때 몰리는 안전자산이에요. 금과 VIX가 같이 오르면 시장이 겁을 먹었다는 신호로 봐요.',
+  VKOSPI: 'VKOSPI는 코스피200 옵션 가격으로 계산한 한국판 공포지수예요. 평소 15~20, 25를 넘으면 불안, 30 위면 공포 구간으로 봐요. 코스피가 급락할 때 치솟고, 크게 뛴 뒤에는 바닥에 가까운 경우도 많았어요.',
   VIX: 'VIX가 갑자기 뛰면 주가가 크게 빠지는 때가 많아요. 20 아래면 안정, 30 위면 공포 구간으로 봐요.',
-  ALL: '시작일 값을 0%로 맞춰 같은 기간에 어느 쪽이 더 많이 올랐는지 비교해요. VIX는 움직임이 너무 커서 빼고 그려요. 지표를 고르면 하나씩 크게 볼 수 있어요.'};
+  ALL: '시작일 값을 0%로 맞춰 같은 기간에 어느 쪽이 더 많이 올랐는지 비교해요. VIX·VKOSPI는 움직임이 너무 커서 빼고 그려요. 지표를 고르면 하나씩 크게 볼 수 있어요.'};
 const dec = k => k === 'GOLD' ? 1 : 2;
 const fmt = (k, v) => v == null ? '–' : v.toLocaleString('en-US', {minimumFractionDigits: dec(k), maximumFractionDigits: dec(k)});
 const arr = (k, n) => n == null ? '–' : (+n.toFixed(4) > 0 ? '▲' : +n.toFixed(4) < 0 ? '▼' : '') + fmt(k, Math.abs(n));
 const vixWord = v => v < 15 ? '아주 안정' : v < 20 ? '안정' : v < 30 ? '불안' : '공포';
+// VKOSPI 구간: 평소 15~20, 25 위 불안, 30 위 공포
+const vkWord = v => v < 15 ? '아주 안정' : v < 20 ? '안정' : v < 25 ? '보통' : v < 30 ? '불안' : '공포';
 
 let M, LIVE = null;
 try { M = await (await fetch('data/markets.json', {cache: 'no-cache'})).json(); }
@@ -186,11 +192,11 @@ function moodCard() {
   const avg = ks => { const v = ks.filter(k => N[k] && N[k].pct != null).map(k => N[k].pct); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
   const word = v => v == null ? '–' : Math.abs(v) < .3 ? '보합' : v > 0 ? (v >= 1.5 ? '크게 올랐어요' : '올랐어요') : (v <= -1.5 ? '크게 내렸어요' : '내렸어요');
   const kr = avg(['KOSPI', 'KOSDAQ']), us = avg(['NASDAQ', 'SP500']);
-  const row = (lbl, v, ks) => ks.some(k => N[k]) ? `<div class="row"><span>${lbl}</span><b class="${Math.abs(v || 0) < .3 ? '' : cls(v)}">${word(v)}</b></div>` : '';
-  let vix = '';
-  if (N.VIX) { const v = N.VIX.price, pos = Math.max(0, Math.min(100, (v - 10) / 30 * 100));
-    vix = `<div class="row"><span>VIX ${fmt('VIX', v)}</span><b>${vixWord(v)}</b></div><div class="vixbar" aria-hidden="true"><i style="left:${pos}%"></i></div><div class="vixlbl"><span>10</span><span>20</span><span>30</span><span>40</span></div>`; }
-  return `<div class="card mood"><span class="nm"><b>오늘 시장 분위기</b><span>전일 대비</span></span>${row('한국 증시', kr, ['KOSPI', 'KOSDAQ'])}${row('미국 증시', us, ['NASDAQ', 'SP500'])}${vix}</div>`;
+  // 공포지수 막대: 10~40 사이 위치. 구간 색은 지수마다 달라요 (VIX 20·30, VKOSPI 25·30)
+  const gauge = (k, word, a, b) => { if (!N[k]) return ''; const v = N[k].price, pos = Math.max(0, Math.min(100, (v - 10) / 30 * 100)), pa = (a - 10) / .3, pb = (b - 10) / .3;
+    return `<div class="mcell"><div class="row"><span>${esc(SHORT[k])} ${fmt(k, v)}</span><b>${word(v)}</b></div><div class="vixbar" style="background:linear-gradient(90deg,var(--line) 0 ${pa}%,var(--ma1) ${pa}% ${pb}%,var(--up) ${pb}% 100%)" aria-hidden="true"><i style="left:${pos}%"></i></div><div class="vixlbl"><span>10</span><span>20</span><span>30</span><span>40</span></div></div>`; };
+  const cell = (lbl, v, ks) => ks.some(k => N[k]) ? `<div class="mcell"><div class="row"><span>${lbl}</span><b class="${Math.abs(v || 0) < .3 ? '' : cls(v)}">${word(v)}</b></div><div class="mpct">${ks.filter(k => N[k]).map(k => `${esc(SHORT[k])} <b class="${cls(N[k].pct)}">${pct(N[k].pct)}</b>`).join(' · ')}</div></div>` : '';
+  return `<div class="card mood"><span class="nm"><b>오늘 시장 분위기</b><span>전일 대비 · 공포지수 구간</span></span><div class="mgrid">${cell('한국 증시', kr, ['KOSPI', 'KOSDAQ'])}${cell('미국 증시', us, ['NASDAQ', 'SP500'])}${gauge('VKOSPI', vkWord, 25, 30)}${gauge('VIX', vixWord, 20, 30)}</div></div>`;
 }
 
 function render() {
@@ -256,7 +262,7 @@ function drawMain() {
   const all = ser === 'ALL';
   if (all) {
     $('chT').textContent = `모두 비교: 같은 기간 등락률 (${PL()})`;
-    const ks = keys.filter(k => k !== 'VIX'), segs = ks.map(k => since(N[k].series, per)), {days, vals} = align(segs);
+    const ks = keys.filter(k => k !== 'VIX' && k !== 'VKOSPI'), segs = ks.map(k => since(N[k].series, per)), {days, vals} = align(segs);
     const lines = ks.map((k, j) => { const v = vals[j], b = v.find(x => x != null); return {label: SHORT[k], col: COL[k], v: v.map(x => x == null ? null : (x / b - 1) * 100)}; });
     $('stats').innerHTML = lines.map(l => { const e = l.v[l.v.length - 1];
       return `<span class="legend"><i style="background:${l.col}"></i>${esc(l.label)}<b class="${cls(e)}">${pct(e, 1)}</b></span>`; }).join('') + `<span>${ymd(days[0])}부터</span>`;
