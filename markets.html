@@ -71,6 +71,11 @@ td small{display:block;color:var(--mute);font-size:12px}
 .vixlbl{display:flex;justify-content:space-between;font-size:12px;color:var(--mute)}
 .read{font-size:15px;margin:8px 0 0;max-width:52em}
 .hint{font-size:13px;color:var(--mute);margin:8px 0 0}
+.seg .dot{display:none;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:0}
+.seg.multi button[aria-pressed=true] .dot{display:inline-block;box-shadow:0 0 0 1.5px var(--bg)}
+.pre{display:inline-flex;gap:6px;flex-wrap:wrap}
+.pre button{font:inherit;font-size:13px;border:1px solid var(--rule);background:none;color:var(--mute);padding:0 12px;min-height:32px;border-radius:16px;cursor:pointer}
+.pre button:hover{color:var(--ink);border-color:var(--ink)}
 @media(max-width:900px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.lead{font-size:16px}.cards{grid-template-columns:minmax(0,1fr);gap:8px}
   .card{display:grid;grid-template-columns:minmax(0,1fr) 96px;gap:0 12px;align-items:center;padding:10px 14px}
@@ -95,12 +100,14 @@ td small{display:block;color:var(--mute);font-size:12px}
     <h2 id="chT">흐름</h2>
     <div class="ctrl">
       <span><span class="lbl">지표</span>
-        <span class="seg" id="ser" role="group" aria-label="그래프 지표"></span>
+        <span class="seg" id="ser" role="group" aria-label="그래프에 그릴 지표 (여러 개 고를 수 있어요)"></span>
       </span>
+      <span class="pre" id="pre"></span>
       <span><span class="lbl">기간</span>
         <span class="seg" id="per" role="group" aria-label="그래프 기간"><button type="button" data-p="1">1달</button><button type="button" data-p="3">3개월</button><button type="button" data-p="6">6개월</button><button type="button" data-p="12">1년</button></span>
       </span>
     </div>
+    <p class="hint" style="margin:0 0 6px">지표 버튼을 여러 개 누르면 한 그래프에서 비교할 수 있어요. 다시 누르면 빠져요.</p>
     <div class="stats" id="stats"></div>
     <div class="chart" id="chart"></div>
     <p class="hint" id="serHint"></p>
@@ -143,7 +150,7 @@ const HINT = {
   GOLD: '금은 불안할 때 몰리는 안전자산이에요. 금과 VIX가 같이 오르면 시장이 겁을 먹었다는 신호로 봐요.',
   VKOSPI: 'VKOSPI는 코스피200 옵션 가격으로 계산한 한국판 공포지수예요. 평소 15~20, 25를 넘으면 불안, 30 위면 공포 구간으로 봐요. 코스피가 급락할 때 치솟고, 크게 뛴 뒤에는 바닥에 가까운 경우도 많았어요.',
   VIX: 'VIX가 갑자기 뛰면 주가가 크게 빠지는 때가 많아요. 20 아래면 안정, 30 위면 공포 구간으로 봐요.',
-  ALL: '시작일 값을 0%로 맞춰 같은 기간에 어느 쪽이 더 많이 올랐는지 비교해요. VIX·VKOSPI는 움직임이 너무 커서 빼고 그려요. 지표를 고르면 하나씩 크게 볼 수 있어요.'};
+  ALL: '시작일 값을 0%로 맞춰 같은 기간에 어느 쪽이 더 많이 올랐는지 비교해요.'};
 const dec = k => k === 'GOLD' ? 1 : 2;
 const fmt = (k, v) => v == null ? '–' : v.toLocaleString('en-US', {minimumFractionDigits: dec(k), maximumFractionDigits: dec(k)});
 const arr = (k, n) => n == null ? '–' : (+n.toFixed(4) > 0 ? '▲' : +n.toFixed(4) < 0 ? '▼' : '') + fmt(k, Math.abs(n));
@@ -172,13 +179,18 @@ function now(k) {
   return {...x, series: S};
 }
 let N = {};
-let ser = store.get('mkSer', 'KOSPI'), per = store.get('mkPer', 3);
-if (ser !== 'ALL' && !keys.includes(ser)) ser = keys[0];
+// 그래프에 그릴 지표들. 하나면 실제 값, 여러 개면 같은 기간 등락률로 겹쳐 그려요
+const PRESET = keys.filter(k => k !== 'VIX' && k !== 'VKOSPI');
+let sel = store.get('mkSel', null), per = store.get('mkPer', 3);
+if (!Array.isArray(sel)) { const old = store.get('mkSer', 'KOSPI'); sel = old === 'ALL' ? PRESET : [old]; }
+sel = sel.filter(k => keys.includes(k)); if (!sel.length) sel = [keys[0]];
+const setSel = a => { sel = keys.filter(k => a.includes(k)); store.set('mkSel', sel); };
 const cut = (last, m, days) => { const t = new Date(last + 'T00:00:00Z'); if (days) t.setUTCDate(t.getUTCDate() - days); else t.setUTCMonth(t.getUTCMonth() - m); return t.toISOString().slice(0, 10); };
 const since = (S, m) => { const k = cut(S[S.length - 1][0], m); const i = S.findLastIndex(p => p[0] <= k); return S.slice(Math.max(0, i)); };
 const ago = (S, m, days) => { const k = cut(S[S.length - 1][0], m, days), p = S.findLast(p => p[0] <= k); return p ? p[1] : null; };
 const PL = () => ({1: '1달', 3: '3개월', 6: '6개월', 12: '1년'}[per]);
-$('ser').innerHTML = keys.map(k => `<button type="button" data-k="${k}">${esc(SHORT[k])}</button>`).join('') + '<button type="button" data-k="ALL">모두 비교</button>';
+$('ser').innerHTML = keys.map(k => `<button type="button" data-k="${k}"><i class="dot" style="background:${COL[k]}"></i>${esc(SHORT[k])}</button>`).join('');
+$('pre').innerHTML = '<button type="button" data-a="IDX">주가지수·원자재 모두</button><button type="button" data-a="ONE">하나만 보기</button>';
 
 function spark(vals, col) {
   if (vals.length < 2) return '';
@@ -202,11 +214,13 @@ function moodCard() {
 function render() {
   N = Object.fromEntries(keys.map(k => [k, now(k)]));
   $('cards').innerHTML = keys.map(k => { const x = N[k], v = since(x.series, per).map(p => p[1]), d = v.length > 1 ? v[v.length - 1] - v[0] : 0;
-    return `<button type="button" class="card" data-k="${k}" aria-pressed="${ser === k}"><span class="nm"><b>${esc(M.items[k].name)}</b><span>${esc(M.items[k].group)}</span></span>` +
+    return `<button type="button" class="card" data-k="${k}" aria-pressed="${sel.length === 1 && sel[0] === k}"><span class="nm"><b>${esc(M.items[k].name)}</b><span>${esc(M.items[k].group)}</span></span>` +
       `<span><span class="px">${fmt(k, x.price)}${UNIT[k] ? `<small>${UNIT[k]}</small>` : ''}</span><span class="ch ${cls(x.chg)}">${arr(k, x.chg)} (${pct(x.pct)})</span>` +
       `<span class="sub">${PER_UNIT[k] ? PER_UNIT[k] + ' · ' : ''}전일 대비 · ${when(x)}</span></span>` +
       spark(v, d > 0 ? 'var(--up)' : d < 0 ? 'var(--dn)' : 'var(--mute)') + '</button>'; }).join('') + moodCard();
-  document.querySelectorAll('#ser button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.k === ser)));
+  document.querySelectorAll('#ser button').forEach(b => b.setAttribute('aria-pressed', String(sel.includes(b.dataset.k))));
+  $('ser').classList.toggle('multi', sel.length > 1);
+  $('pre').querySelector('[data-a=ONE]').hidden = sel.length < 2;
   document.querySelectorAll('#per button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.p === per)));
   const at = keys.map(k => N[k].at).sort().pop() || M.updatedAt || '', live = keys.some(k => N[k].live);
   const kst = new Date(Date.now() + 9 * 3600e3).toISOString(), fresh = live && (Date.parse(kst.slice(0, 16) + 'Z') - Date.parse(at.replace(' ', 'T') + 'Z')) / 60e3 <= 20;
@@ -259,22 +273,22 @@ function align(sets) {
 }
 
 function drawMain() {
-  const all = ser === 'ALL';
-  if (all) {
-    $('chT').textContent = `모두 비교: 같은 기간 등락률 (${PL()})`;
-    const ks = keys.filter(k => k !== 'VIX' && k !== 'VKOSPI'), segs = ks.map(k => since(N[k].series, per)), {days, vals} = align(segs);
+  if (sel.length > 1) {
+    $('chT').textContent = `${sel.length > 3 ? sel.length + '개 지표' : sel.map(k => SHORT[k]).join(' · ')} 비교: 같은 기간 등락률 (${PL()})`;
+    const ks = sel, segs = ks.map(k => since(N[k].series, per)), {days, vals} = align(segs);
     const lines = ks.map((k, j) => { const v = vals[j], b = v.find(x => x != null); return {label: SHORT[k], col: COL[k], v: v.map(x => x == null ? null : (x / b - 1) * 100)}; });
     $('stats').innerHTML = lines.map(l => { const e = l.v[l.v.length - 1];
       return `<span class="legend"><i style="background:${l.col}"></i>${esc(l.label)}<b class="${cls(e)}">${pct(e, 1)}</b></span>`; }).join('') + `<span>${ymd(days[0])}부터</span>`;
     plot($('chart'), {days, lines, zero: true, f: v => pct(v, 1), title: $('chT').textContent});
   } else {
-    const k = ser, s = since(N[k].series, per), v = s.map(p => p[1]), last = v[v.length - 1], d = last - v[0], r = d / v[0] * 100;
+    const k = sel[0], s = since(N[k].series, per), v = s.map(p => p[1]), last = v[v.length - 1], d = last - v[0], r = d / v[0] * 100;
     $('chT').textContent = `${M.items[k].name} 흐름 (${PL()})`;
     const hi = Math.max(...v), lo = Math.min(...v);
     $('stats').innerHTML = `<span>${ymd(s[0][0])} 시작<b>${fmt(k, v[0])}</b></span><span>지금<b>${fmt(k, last)}</b></span><span>최고<b class="up">${fmt(k, hi)}</b></span><span>최저<b class="dn">${fmt(k, lo)}</b></span><span>${PL()} 변동<b class="${cls(d)}">${pct(r)}</b></span><span>최고가보다<b class="${cls(last - hi)}">${pct((last / hi - 1) * 100)}</b></span>`;
     plot($('chart'), {days: s.map(p => p[0]), lines: [{label: SHORT[k], col: d > 0 ? 'var(--up)' : d < 0 ? 'var(--dn)' : 'var(--mute)', v}], single: true, f: x => fmt(k, x), title: $('chT').textContent});
   }
-  $('serHint').textContent = HINT[ser] || '';
+  const vol = sel.length > 1 && sel.some(k => k === 'VIX' || k === 'VKOSPI');
+  $('serHint').textContent = sel.length > 1 ? HINT.ALL + (vol ? ' 공포지수(VIX·VKOSPI)는 다른 지표보다 훨씬 크게 움직여서, 같이 고르면 다른 선이 납작해 보일 수 있어요.' : '') : (HINT[sel[0]] || '');
 }
 
 function table() {
@@ -285,9 +299,12 @@ function table() {
   $('tbl').innerHTML = `<thead><tr><th>지표</th><th>지금</th><th>전일 대비</th>${P.map(p => `<th>${p[0]} 전보다</th>`).join('')}<th>1년 최고보다</th></tr></thead><tbody>${rows.join('')}</tbody>`;
 }
 
-$('ser').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; ser = b.dataset.k; store.set('mkSer', ser); render(); });
+// 지표 버튼: 누를 때마다 넣었다 뺐다 해요 (마지막 하나는 빼지 않아요)
+$('ser').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const k = b.dataset.k;
+  if (sel.includes(k)) { if (sel.length > 1) setSel(sel.filter(x => x !== k)); } else setSel([...sel, k]); render(); });
+$('pre').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; setSel(b.dataset.a === 'IDX' ? PRESET : [sel[0]]); render(); });
 $('per').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; per = +b.dataset.p; store.set('mkPer', per); render(); });
-$('cards').addEventListener('click', e => { const b = e.target.closest('.card[data-k]'); if (!b) return; ser = b.dataset.k; store.set('mkSer', ser); render(); $('chT').scrollIntoView({behavior: 'smooth', block: 'start'}); });
+$('cards').addEventListener('click', e => { const b = e.target.closest('.card[data-k]'); if (!b) return; setSel([b.dataset.k]); render(); $('chT').scrollIntoView({behavior: 'smooth', block: 'start'}); });
 let rw; addEventListener('resize', () => { clearTimeout(rw); rw = setTimeout(drawMain, 120); });
 render();
 
