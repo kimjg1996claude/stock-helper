@@ -2,9 +2,10 @@
 사용법: python fetch_funds.py funds.json
 - funds: 펀드마다 진행 단계·산 종목·재원·일지. 정해진 자료가 없어서 funds_info.json 에 손으로 정리해 둔 내용이에요 (펀드마다 asOf 가 정리한 날짜)
   펀드를 더하려면 funds_info.json 의 funds 에 한 덩어리를 넣고, 아래 WORDS 에 뉴스 찾는 말을 넣으면 돼요.
-- quotes: 산 종목·출자 예정 종목의 지금 주가 (네이버 증권)
-- etf: 증안펀드가 따라 사는 코스피200의 종목 비중. KODEX 200 의 상위 10종목으로 보여줘요 (네이버 증권)
-- kospi, flow, cap: 증안펀드 화면에 쓰는 코스피 종가 1년 치, 투자자별 하루 순매수(억 원), 시가총액 합계(억 원, ETF 등은 빼요)
+  holds: 산 종목, plan: 살 예정이라고 밝힌 것, est: 분야별 예상(공식 발표가 아니라 분야 배분 × 대표 ETF 종목 비중으로 계산), loans: 대출
+- quotes: 산 종목·살 예정 종목·예상 종목의 지금 주가와 시장 (네이버 증권)
+- etf: est 에 적은 분야별 대표 ETF 의 상위 10종목 비중 (네이버 증권)
+- kospi, flow, caps: 증안펀드 화면에 쓰는 코스피 종가 1년 치, 투자자별 하루 순매수(억 원), 시장별 시가총액 합계(억 원, ETF 등은 빼요). cap 은 두 시장을 더한 값
 - news: 펀드별 기사. 네이버 증권 주요·속보·많이 본 뉴스에서 찾아요.
   네이버가 최근 10여 일 치만 주기 때문에, 이미 올라간 사이트의 자료에서 지난 기사를 이어받아 쌓아요.
 """
@@ -17,6 +18,7 @@ H = {"User-Agent": "Mozilla/5.0"}
 KST = dt.timezone(dt.timedelta(hours=9))
 M = "https://m.stock.naver.com/api"
 FLOW_FROM, FLOW_MAX = "2026-11-02", 250
+ETF_SHOW = 6  # 분야마다 보여주는 종목 수
 NEWS_PAGES = {"mainnews": 100, "flashnews": 60, "ranknews": 5}  # 한 쪽에 20개. 네이버는 100쪽까지만 줘요
 NEWS_DAYS, NEWS_MAX = 120, 60
 BOND = re.compile(r"채권\s?시장\s?안정(?:화)?\s?펀드")  # 채안펀드는 증안펀드와 다른 펀드예요
@@ -43,17 +45,17 @@ def flow(day):
         print("skip flow", day, e); return None
 
 
-def market_cap():
-    """코스피·코스닥 상장 주식의 시가총액 합계 (억 원). 한 쪽이라도 못 받으면 값을 내지 않아요."""
+def market_caps():
+    """코스피·코스닥 상장 주식의 시가총액 합계 {시장: 억 원}. 한 쪽이라도 못 받으면 값을 내지 않아요."""
     def page(mk, p):
         r = requests.get(f"{M}/stocks/marketValue/{mk}", params={"page": p, "pageSize": 100}, headers=H, timeout=15)
         r.raise_for_status(); return r.json()
-    total = 0
+    out = {}
     for mk in ("KOSPI", "KOSDAQ"):
         first = page(mk, 1); n = -(-first["totalCount"] // 100)
         with ThreadPoolExecutor(6) as ex: rest = list(ex.map(lambda p: page(mk, p), range(2, n + 1)))
-        total += sum(num(x.get("marketValueRaw")) or 0 for j in [first, *rest] for x in j["stocks"] if x.get("stockEndType") == "stock")
-    return round(total / 1e8) or None
+        out[mk] = round(sum(num(x.get("marketValueRaw")) or 0 for j in [first, *rest] for x in j["stocks"] if x.get("stockEndType") == "stock") / 1e8)
+    return out if all(out.values()) else None
 
 
 def news_page(cat, p):
@@ -100,7 +102,7 @@ def quote(code):
         r = requests.get(f"{M}/stock/{code}/basic", headers=H, timeout=10).json()
         p, c = num(r.get("closePrice")), num(r.get("fluctuationsRatio"))
         if (r.get("compareToPreviousPrice") or {}).get("name") in ("FALLING", "LOWER_LIMIT") and c: c = -abs(c)
-        return {"n": r.get("stockName"), "p": p, "c": c, "d": (r.get("localTradedAt") or "")[:10]} if p else None
+        return {"n": r.get("stockName"), "p": p, "c": c, "d": (r.get("localTradedAt") or "")[:10], "m": (r.get("stockExchangeType") or {}).get("nameEng")} if p else None
     except Exception as e:
         print("skip 주가", code, e); return None
 
@@ -109,7 +111,7 @@ def etf_top(code):
     r = requests.get(f"{M}/stock/{code}/etfAnalysis", headers=H, timeout=10).json()
     top = [{"code": x["itemCode"], "n": x["itemName"], "w": num(str(x.get("etfWeight") or "").rstrip("%"))} for x in r.get("etfTop10MajorConstituentAssets") or []
            if re.fullmatch(r"[0-9A-Z]{6}", x.get("itemCode") or "")]
-    return {"code": code, "n": r.get("itemName"), "top": [x for x in top if x["w"]]} if top else None
+    return {"code": code, "n": r.get("itemName"), "top": [x for x in top if x["w"]][:ETF_SHOW]} if top else None
 
 
 def merge_news(new, old):
@@ -125,19 +127,24 @@ def merge_news(new, old):
 if __name__ == "__main__":
     out = sys.argv[1] if len(sys.argv) > 1 else "funds.json"
     info = json.load(open(pathlib.Path(__file__).parent / "funds_info.json", encoding="utf-8"))
-    res = {"updatedAt": now.strftime("%Y-%m-%d %H:%M"), "funds": info["funds"], "kospi": [], "flow": [], "cap": None, "etf": {}, "quotes": {}, "news": {}}
+    res = {"updatedAt": now.strftime("%Y-%m-%d %H:%M"), "funds": info["funds"], "kospi": [], "flow": [], "cap": None, "caps": None, "etf": {}, "quotes": {}, "news": {}}
     # 하나를 못 받아도 나머지는 보여줘요 (쌓아 온 기사도 잃지 않게요)
     res["kospi"] = series("kr", "KOSPI")
     days = [d for d, _ in res["kospi"] if d >= FLOW_FROM][-FLOW_MAX:]
     with ThreadPoolExecutor(8) as ex: res["flow"] = [r for r in ex.map(flow, days) if r]
-    try: res["cap"] = market_cap()
+    try:
+        res["caps"] = market_caps()
+        if res["caps"]: res["cap"] = sum(res["caps"].values())
     except Exception as e: print("skip 시가총액", e)
-    for c in {f["etf"] for f in info["funds"] if f.get("etf")}:
-        try: res["etf"][c] = etf_top(c)
+    def top(c):
+        try: return etf_top(c)
         except Exception as e: print("skip ETF", c, e)
-    codes = sorted({x["code"] for f in info["funds"] for x in [*f.get("holds", []), *f.get("loans", [])] if x.get("code")} | {x["code"] for e in res["etf"].values() if e for x in e["top"]})
+    etfs = sorted({c["etf"] for f in info["funds"] for c in (f.get("est") or {}).get("cats", []) if c.get("etf")})
+    with ThreadPoolExecutor(8) as ex: res["etf"] = {c: t for c, t in zip(etfs, ex.map(top, etfs)) if t}
+    listed = [x for f in info["funds"] for x in [*f.get("holds", []), *f.get("loans", []), *(f.get("plan") or {}).get("stocks", []), *(f.get("give") or {}).get("items", [])]]
+    codes = sorted({x["code"] for x in [*listed, *(x for e in res["etf"].values() for x in e["top"])] if x.get("code")})
     with ThreadPoolExecutor(8) as ex: res["quotes"] = {c: q for c, q in zip(codes, ex.map(quote, codes)) if q}
     new, old = fresh_news(), old_news()
     res["news"] = {k: merge_news(new[k], old.get(k) or []) for k in WORDS}
     json.dump(res, open(out, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
-    print("funds", len(res["funds"]), "개,", len(res["kospi"]), "일,", len(res["flow"]), "일 수급,", f"시총 {res['cap']}억,", f"주가 {len(res['quotes'])}/{len(codes)}종목,", "기사", {k: len(v) for k, v in res["news"].items()}, "->", out)
+    print("funds", len(res["funds"]), "개,", len(res["kospi"]), "일,", len(res["flow"]), "일 수급,", f"시총 {res['cap']}억,", f"주가 {len(res['quotes'])}/{len(codes)}종목,", f"ETF {len(res['etf'])}/{len(etfs)}개,", "기사", {k: len(v) for k, v in res["news"].items()}, "->", out)

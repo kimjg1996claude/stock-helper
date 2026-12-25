@@ -84,6 +84,25 @@ a{color:var(--line)}
 .hold .pf{color:var(--ink);font-variant-numeric:tabular-nums}
 .hold .pill{font-size:12px;padding:0 8px;margin-left:6px}
 h3{font-size:17px;margin:24px 0 0}
+.read{margin:0;max-width:52em;font-size:15px}
+.buy{margin-top:6px}
+.buy th,.buy td{vertical-align:top}
+.buy td:first-child{white-space:normal;width:42%}
+.buy td:first-child p{margin:2px 0 0;font-size:13px;color:var(--mute)}
+.buy td:not(:first-child) b{font-weight:700}
+.buy .pill{font-size:12px;padding:0 8px;margin-left:6px}
+.guess{margin:0;max-width:56em;font-size:15px;border-left:3px solid var(--ma1);padding:4px 0 4px 12px}
+.cats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 48px;margin-top:20px;align-items:start}
+.cat h3{margin:0;display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid var(--ink);padding-bottom:4px}
+.cat h3 span:last-child{font-variant-numeric:tabular-nums;white-space:nowrap}
+.cat summary{cursor:pointer;list-style:none}.cat summary::-webkit-details-marker{display:none}
+.cat h3 span:last-child::after{content:'▾';margin-left:8px;color:var(--mute);font-weight:400}.cat:not([open]) h3 span:last-child::after{content:'▸'}
+.cat p{margin:6px 0 4px;font-size:13px;color:var(--mute)}
+.cat .bar{margin:8px 0 0;height:8px}
+.cat table{font-size:14px}.cat td{padding:6px 4px;border-bottom:1px solid var(--rule)}.cat th{padding:4px;font-size:13px}
+.cat td:first-child,.cat th:first-child{white-space:normal}
+.cat tr>:first-child{padding-left:0}.cat tr>:last-child{padding-right:0}
+.cat .pill{font-size:11px;padding:0 7px;margin-left:5px}
 .pill.done{background:color-mix(in srgb,var(--line) 18%,var(--panel));color:var(--line)}
 .why li a{font-size:13px}
 .verdict p{margin:0;font-size:15px}
@@ -105,7 +124,10 @@ h3{font-size:17px;margin:24px 0 0}
 .mem small{grid-column:2/-1;color:var(--mute);font-size:12px}
 .more{font:inherit;font-size:14px;margin-top:12px;padding:0 16px;min-height:38px;border-radius:19px;border:1.5px solid var(--rule);background:var(--panel);color:var(--ink);cursor:pointer}
 @media(max-width:900px){.two{grid-template-columns:minmax(0,1fr)}.cards:has(>:nth-child(3):last-child)>:last-child{grid-column:1/-1}}
-@media(max-width:600px){.list li{grid-template-columns:minmax(0,1fr)}.mem li{grid-template-columns:96px minmax(0,1fr) 84px;font-size:14px}#hist td,#hist th{white-space:normal;padding:8px 4px}#hist td:last-child{white-space:nowrap}}
+@media(max-width:900px){.cats{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.buy thead{display:none}.buy tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 10px;padding:12px 0;border-bottom:1px solid var(--rule)}
+  .buy td,.buy td:first-child{padding:0;border:0;text-align:left;width:auto;white-space:normal}.buy td:first-child{grid-column:1/-1}.buy td[data-l]::before{content:attr(data-l);display:block;font-size:12px;color:var(--mute)}
+  .list li{grid-template-columns:minmax(0,1fr)}.mem li{grid-template-columns:96px minmax(0,1fr) 84px;font-size:14px}#hist td,#hist th{white-space:normal;padding:8px 4px}#hist td:last-child{white-space:nowrap}}
 </style>
 </head>
 <body>
@@ -113,7 +135,7 @@ h3{font-size:17px;margin:24px 0 0}
   <nav class="tabs"><a href="./">관심종목 리포트</a><a href="screen.html">저평가 종목 찾기</a><a href="compare.html">가격 비교</a><a href="markets.html">시장지표</a><a href="fx.html">환율</a><a href="rates.html">금리</a><a href="calendar.html">실적·배당 일정</a><a href="macro.html">거시 영향</a><a href="futures.html">선물 수급</a><a href="funds.html" aria-current="page">주요펀드</a></nav>
   <div class="top">
     <h1>주요펀드</h1>
-    <p class="lead">나라와 금융권이 만든 큰 펀드가 지금 어디까지 왔고, 어떤 주식을 샀는지 보여줘요.</p>
+    <p class="lead">나라와 금융권이 만든 큰 펀드가 지금 어디까지 왔고, 어떤 주식을 언제 얼마에 샀는지, 앞으로 무엇을 살 것 같은지 보여줘요.</p>
     <p class="meta" id="asof">불러오는 중…</p>
   </div>
   <div class="pickrow" id="pickrow" hidden><label for="pick">펀드</label><select id="pick" class="pick"></select><span class="meta" id="full"></span></div>
@@ -127,6 +149,24 @@ h3{font-size:17px;margin:24px 0 0}
     <h2 id="hT"></h2>
     <p class="read" id="hN"></p>
     <div id="hold"></div>
+  </section>
+
+  <section id="planX">
+    <h2 id="plT"></h2>
+    <p class="read" id="plN"></p>
+    <div id="plan"></div>
+  </section>
+
+  <section id="estX">
+    <h2 id="esT"></h2>
+    <p class="guess"><span class="pill warn">예상 · 공식 발표 아님</span> <span id="esN"></span></p>
+    <div class="cats" id="est"></div>
+  </section>
+
+  <section id="loanX">
+    <h2 id="loT"></h2>
+    <p class="read" id="loN"></p>
+    <div id="loan"></div>
   </section>
 
   <section>
@@ -172,8 +212,8 @@ h3{font-size:17px;margin:24px 0 0}
   </section>
 
   <div class="note">
-    <p>주가, 코스피 지수, 투자자별 순매수, 시가총액, 뉴스는 네이버 증권에서 매일 오후 6시에 새로 받아요. 진행 단계·산 종목·재원·일지는 기사와 정부 발표를 보고 직접 정리한 내용이라 자동으로 바뀌지 않아요(이 펀드를 정리한 날: <span id="infoD"></span>).</p>
-    <p>투자 추천이 아니에요.</p>
+    <p>주가, 대표 ETF의 종목 비중, 코스피 지수, 투자자별 순매수, 시가총액, 뉴스는 네이버 증권에서 매일 오후 6시에 새로 받아요. 진행 단계·산 종목·살 계획·재원·일지는 기사와 정부 발표를 보고 직접 정리한 내용이라 자동으로 바뀌지 않아요(이 펀드를 정리한 날: <span id="infoD"></span>).</p>
+    <p>분야별 예상은 공개된 배분과 ETF 비중으로 계산한 추정이라 실제와 다를 수 있어요. 투자 추천이 아니에요.</p>
   </div>
 </div></div>
 
@@ -234,21 +274,61 @@ function verdict() {
 // ---- 산 종목 ----
 const nm = (c, n) => c && MINE.has(c) ? `<a class="ttl" href="./#${esc(c)}"><b>${esc(n)}</b></a><span class="pill done">내 관심종목</span>` : `<b>${esc(n)}</b>`;
 const px = c => { const q = Q[c]; return q ? `지금 ${q.p.toLocaleString('en-US')}원 <span class="${cls(q.c)}">${pct(q.c)}</span>` : ''; };
+const won0 = v => v.toLocaleString('en-US') + '원';
+const VIA = {'직접': '기금이 직접', '운용사': '운용사 펀드'}, MK = {KOSPI: '코스피', KOSDAQ: '코스닥'};
+const small = t => t ? `<small>${t}</small>` : '';
+// 언제·얼마에·얼마치·지금을 한 줄로. 상장사는 주가와 비교하고, 비상장사는 기업가치를 보여줘요
+function buyTable(rows, listed, soon) {
+  const R = [...rows].sort((a, b) => (a.d < b.d ? 1 : -1) * (soon ? -1 : 1));
+  return `<table class="buy"><thead><tr><th>종목</th><th>${soon ? '살 날' : '산 날'}</th><th>${soon ? '살 값' : '산 값'}</th><th>투자금</th>${listed ? `<th>지금 주가</th><th>${soon ? '살' : '산'} 값과 비교</th>` : ''}</tr></thead><tbody>` + R.map(x => {
+    const q = Q[x.code], g = q && x.cost ? (q.p / x.cost - 1) * 100 : null;
+    const cost = x.cost ? `<b>${won0(x.cost)}</b>` : x.val ? `<b>${esc(x.val)}</b>` + small(esc(x.valS)) : '비공개';
+    const amtS = x.amtS ? esc(x.amtS) : x.tot ? `민간 포함 ${won(x.tot)}` : x.stake ? `지분 ${x.stake}%` : '';
+    const own = [x.how, x.s].filter(Boolean).map(esc).join('. ');
+    return `<tr><td>${nm(x.code, x.n)}<span class="pill ${x.state === '샀어요' ? 'done' : 'mid'}">${esc(x.state)}</span><p>${VIA[x.via] ? VIA[x.via] + ' · ' : ''}${own} ${link(x.u, '출처')}</p></td>` +
+      `<td data-l="${soon ? '살 날' : '산 날'}"><b>${ymd(x.d)}</b>${small(esc(x.ds))}</td><td data-l="${listed ? '한 주 값' : '회사 값'}">${cost}</td><td data-l="투자금">${x.amt ? `<b>${won(x.amt)}</b>` : '미정'}${small(amtS)}</td>` +
+      (listed ? `<td data-l="지금 주가">${q ? won0(q.p) + small(`<span class="${cls(q.c)}">${pct(q.c)}</span> ${md(q.d)}`) : '–'}</td><td data-l="${soon ? '살' : '산'} 값과 비교"><b class="${cls(g)}">${pct(g, 1)}</b></td>` : '') + '</tr>'; }).join('') + '</tbody></table>';
+}
 function holds() {
-  const E = I.etf && D.etf && D.etf[I.etf], H = I.holds || [], L = I.loans || [];
-  $('hT').textContent = I.holdT || '어떤 주식을 샀나';
+  const H = I.holds || [], A = H.filter(x => x.code), B = H.filter(x => !x.code), V = I.give;
+  $('hT').textContent = I.holdT || '어떤 주식을 언제, 얼마에 샀나';
   $('hN').innerHTML = esc(I.holdNote) + (I.holdUrl ? ' ' + link(I.holdUrl, '출처') : '');
   let h = '';
-  if (E) h += `<h3>${esc(E.n)} 상위 ${E.top.length}종목 비중</h3><ul class="mem two">` + E.top.map(x => `<li><span>${nm(x.code, x.n)}</span><i style="width:${x.w / E.top[0].w * 100}%"></i><span>${x.w.toFixed(1)}%</span><small>${px(x.code)}</small></li>`).join('') + '</ul>' +
-    '<p class="hint">코스피200을 따라가는 대표 ETF의 구성이에요. 증안펀드가 이 ETF를 샀다는 뜻은 아니에요.</p>';
-  if (H.length) h += '<ul class="hold">' + H.map(x => {
-    const q = Q[x.code], g = q && x.cost ? (q.p / x.cost - 1) * 100 : null;
-    const own = [x.shares ? `${x.shares.toLocaleString('en-US')}주` : '', x.stake ? `지분 ${x.stake}%` : ''].filter(Boolean).join(' · ');
-    return `<li><div>${nm(x.code, x.n)}<span class="pill ${x.state === '샀어요' ? 'done' : 'mid'}">${esc(x.state)}</span></div><div class="r">${x.amt ? `<b>${won(x.amt)}</b>` : ''}</div>` +
-      (own || q ? `<p class="pf">${[own, g == null ? px(x.code) : `산 값 ${x.cost.toLocaleString('en-US')}원 → 지금 ${q.p.toLocaleString('en-US')}원 <b class="${cls(g)}">${pct(g, 1)}</b>`].filter(Boolean).join(' · ')}</p>` : '') +
-      `<p>${[x.d ? ymd(x.d) : '', esc(x.how), x.tot ? `민간 몫 포함 ${won(x.tot)}` : '', esc(x.s)].filter(Boolean).join(' · ')} · ${link(x.u, '출처')}</p></li>`; }).join('') + '</ul>';
-  if (L.length) h += `<h3>${esc(I.loanT)}</h3><p class="hint">${esc(I.loanNote)}</p><ul class="hold">` + L.map(x => `<li><div>${nm(x.code, x.n)}</div><div class="r"><b>${won(x.amt)}</b></div><p>${[esc(x.s), px(x.code)].filter(Boolean).join(' · ')} · ${link(x.u, '출처')}</p></li>`).join('') + '</ul>';
+  if (A.length) h += `<h3>상장사 ${A.length}곳</h3>${buyTable(A, true)}<p class="hint">전환사채·교환사채·우선주로 산 곳은 '산 값'이 나중에 보통주로 바꾸는 가격이에요. 지금 바로 팔 수 있는 주식이 아니고 이자나 상환 조건이 따로 있어서, 비교한 숫자가 펀드의 실제 수익률은 아니에요.</p>`;
+  if (B.length) h += `<h3>비상장사 ${B.length}곳</h3>${buyTable(B, false)}<p class="hint">주식시장에 없는 회사라 지금 주가가 없어요. 한 주 가격 대신 투자할 때 매긴 회사 전체의 값(기업가치)을 적었어요. '승인'은 투자하기로 결정한 날이고, 돈을 실제로 냈는지는 확인되지 않았어요.</p>`;
+  if (V) h += `<h3>${esc(V.t)}</h3><p class="hint">${esc(V.note)}</p><ul class="hold">` + V.items.map(x => {
+    const own = [x.shares ? `${x.shares.toLocaleString('en-US')}주` : '', x.stake ? `지분 ${x.stake}%` : '', px(x.code)].filter(Boolean).join(' · ');
+    return `<li><div>${nm(x.code, x.n)}<span class="pill mid">${esc(x.state)}</span></div><div class="r">${x.amt ? `<b>${won(x.amt)}</b>` : ''}</div>${own ? `<p class="pf">${own}</p>` : ''}<p>${[esc(x.how), esc(x.s)].filter(Boolean).join(' · ')} · ${link(x.u, '출처')}</p></li>`; }).join('') + '</ul>';
   $('hold').innerHTML = h;
+  const L = I.loans || []; $('loanX').hidden = !L.length; if (!L.length) return;
+  $('loT').textContent = I.loanT; $('loN').textContent = I.loanNote;
+  $('loan').innerHTML = '<ul class="hold">' + L.map(x => `<li><div>${nm(x.code, x.n)}</div><div class="r"><b>${won(x.amt)}</b></div><p>${[esc(x.s), px(x.code)].filter(Boolean).join(' · ')} · ${link(x.u, '출처')}</p></li>`).join('') + '</ul>';
+}
+
+// ---- 살 예정이라고 밝힌 것 ----
+function plan() {
+  const P = I.plan; $('planX').hidden = !P; if (!P) return;
+  $('plT').textContent = P.t; $('plN').textContent = P.note;
+  $('plan').innerHTML = ((P.stocks || []).length ? `<h3>이름이 나온 회사 ${P.stocks.length}곳</h3>${buyTable(P.stocks, true, true)}<h3>분야와 규칙</h3>` : '') +
+    '<ul class="hold">' + P.items.map(x => `<li><div><b>${esc(x.n)}</b><span class="pill ${x.k === '공식' ? 'done' : 'mid'}">${x.k === '공식' ? '공식 발표' : '언론 보도'}</span></div><div></div><p>${esc(x.s)} · ${link(x.u, '출처')}</p></li>`).join('') + '</ul>';
+}
+
+// ---- 분야별 예상 (분야 배분 × 대표 ETF 안의 비중) ----
+function est() {
+  const E = I.est; $('estX').hidden = !E; if (!E) return;
+  const val = c => c.cap ? (D.caps || {})[c.cap] : c.v, tot = E.cats.reduce((s, c) => s + (val(c) || 0), 0), full = tot && E.cats.every(val);
+  const had = new Map([...((I.plan || {}).stocks || []).map(x => [x.code, '살 예정']), ...(I.loans || []).map(x => [x.code, '대출받음']), ...(I.holds || []).filter(x => x.code).map(x => [x.code, '이미 샀어요'])]);
+  const wide = innerWidth > 600;  // 휴대폰에서는 길어서 앞의 두 분야만 펼쳐 둬요
+  $('esT').textContent = E.t; $('esN').innerHTML = `${esc([E.baseS, E.note].filter(Boolean).join(' '))} ${link(E.u, '근거')}${E.warn ? `<br>${esc(E.warn)}` : ''}`;
+  $('est').innerHTML = E.cats.map((c, i) => {
+    const T = (D.etf || {})[c.etf], sh = full ? val(c) / tot * 100 : null, B = (I.holds || []).filter(x => x.cat === c.n).map(x => x.n);
+    const all = sh != null, col = E.base ? '예상 금액' : '전체로 치면';
+    return `<details class="cat"${wide || i < 2 ? ' open' : ''}><summary><h3><span>${esc(c.n)}</span><span>${all ? sh.toFixed(1) + '%' : c.cap ? '' : '비율 미정'}</span></h3></summary>` +
+      (all ? `<div class="bar" aria-hidden="true"><b style="width:${sh}%"></b></div><p>${esc(E.unit)} ${sh.toFixed(1)}%${E.base ? ` (${won(E.base * sh / 100)})` : ` (${won(c.v)})`}</p>` : '') +
+      (B.length ? `<p>지금까지 투자한 곳(승인 포함): ${B.map(esc).join(', ')}</p>` : '') +
+      (T ? `<table><thead><tr><th>${esc(T.n)} 비중 순</th><th>${E.base ? '지수' : '분야'} 안</th>${all ? `<th>${col}</th>` : ''}<th>지금 주가</th></tr></thead><tbody>` + T.top.map(x => { const q = Q[x.code], y = sh * x.w / 100;
+        return `<tr><td>${nm(x.code, x.n)}${had.has(x.code) ? `<span class="pill mid">${had.get(x.code)}</span>` : ''}${small(q && MK[q.m])}</td><td>${x.w.toFixed(1)}%</td>${all ? `<td>${E.base ? won(E.base * y / 100) : y.toFixed(1) + '%'}</td>` : ''}<td>${q ? won0(q.p) + small(`<span class="${cls(q.c)}">${pct(q.c)}</span>`) : '–'}</td></tr>`; }).join('') + '</tbody></table>'
+        : `<p>${esc(c.s || '종목 비중을 받지 못했어요.')}</p>`) + '</details>'; }).join('');
 }
 
 // ---- 카드 ----
@@ -258,7 +338,7 @@ const card = (nm, side, px, unit, sub, c = '') => `<div class="card"><span class
 function cards() {
   $('asof').textContent = `${md(D.updatedAt)} ${D.updatedAt.slice(11, 16)} 업데이트 · 네이버 증권`;
   if (!I.market) {
-    const own = (I.holds || []).filter(x => x.cost && Q[x.code]).map(x => { const g = (Q[x.code].p / x.cost - 1) * 100; return card(esc(x.n), '산 값보다', pct(g, 1), '', `지금 평가액 ${won(x.shares * Q[x.code].p / 1e8)} (산 값 ${won(x.shares * x.cost / 1e8)})`, cls(g)); });
+    const own = (I.holds || []).filter(x => x.via === '직접' && x.cost && Q[x.code]).map(x => { const g = (Q[x.code].p / x.cost - 1) * 100; return card(esc(x.n), '산 값보다', pct(g, 1), '', `지금 평가액 ${won(x.shares * Q[x.code].p / 1e8)} (산 값 ${won(x.shares * x.cost / 1e8)})`, cls(g)); });
     $('cards').innerHTML = [...I.cards.map(c => card(esc(c.n), esc(c.s), esc(c.v), '', esc(c.d))), ...own].join(''); return;
   }
   const G = I.market, out = [], last = K[K.length - 1], prev = K[K.length - 2], b = baseAt(G.announceBase);
@@ -368,7 +448,7 @@ function show() {
   NEWS = (D.news || {})[I.id] || []; open = false;
   document.querySelectorAll('.mk').forEach(x => x.hidden = !I.market); $('histS').hidden = !I.history;
   $('pick').value = I.id; document.title = `${I.name} · 주식도우미`;
-  verdict(); holds(); parts(); live(); if (I.market) drawF(); news();
+  verdict(); holds(); plan(); est(); parts(); live(); if (I.market) drawF(); news();
   $('tl').innerHTML = I.timeline.map(t => `<li><time>${ymd(t.d)}</time><div><b>${esc(t.t)}</b><p>${esc(t.s)} ${link(t.u, esc(t.src))}</p></div></li>`).join('');
 }
 $('pick').replaceChildren(...FUNDS.map(f => new Option(f.name, f.id))); $('pickrow').hidden = false;
