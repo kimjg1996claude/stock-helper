@@ -23,5 +23,5 @@ python fetch_macro.py site/data/macro.json site/data/list.json || echo "경고: 
 if [ -f screen.json ]; then mv screen.json site/data/screen.json; fi
 cp futures.html site/futures.html
 python fetch_futures.py site/data/futures.json site/data/list.json || echo "경고: 선물 수급 자료를 가져오지 못했어요 (리포트는 그대로 올라가요)"
-cp stabfund.html site/stabfund.html
-python fetch_stabfund.py site/data/stabfund.json || echo "경고: 증안펀드 자료를 가져오지 못했어요 (리포트는 그대로 올라가요)"
+cp funds.html stabfund.html site/
+python fetch_funds.py site/data/funds.json || echo "경고: 주요펀드 자료를 가져오지 못했어요 (리포트는 그대로 올라가요)"
