@@ -557,63 +557,72 @@
      "code": "005930",
      "amt": 25000,
      "s": "평택 P5 반도체 공장",
-     "u": "https://www.etoday.co.kr/news/view/2659444"
+     "u": "https://www.etoday.co.kr/news/view/2659444",
+     "cat": "반도체"
     },
     {
      "n": "LG디스플레이",
      "code": "034220",
      "amt": 15000,
      "s": "OLED 설비",
-     "u": "https://www.etoday.co.kr/news/view/2659444"
+     "u": "https://www.etoday.co.kr/news/view/2659444",
+     "cat": "디스플레이"
     },
     {
      "n": "대한항공",
      "code": "003490",
      "amt": 11000,
      "s": "미래항공 모빌리티",
-     "u": "https://www.hankooki.com/news/articleView.html?idxno=349770"
+     "u": "https://www.hankooki.com/news/articleView.html?idxno=349770",
+     "cat": "모빌리티"
     },
     {
      "n": "두산테스나",
      "code": "131970",
      "amt": 5600,
      "s": "평택 신공장",
-     "u": "https://www.etoday.co.kr/news/view/2619082"
+     "u": "https://www.etoday.co.kr/news/view/2619082",
+     "cat": "반도체"
     },
     {
      "n": "두산",
      "code": "000150",
      "amt": 5300,
      "s": "반도체 기판소재(CCL)",
-     "u": "https://www.hankooki.com/news/articleView.html?idxno=349770"
+     "u": "https://www.hankooki.com/news/articleView.html?idxno=349770",
+     "cat": "반도체"
     },
     {
      "n": "LG에너지솔루션",
      "code": "373220",
      "amt": 3000,
      "s": "청주 이차전지 공장",
-     "u": "https://www.etoday.co.kr/news/view/2619082"
+     "u": "https://www.etoday.co.kr/news/view/2619082",
+     "cat": "이차전지"
     },
     {
      "n": "SK바이오사이언스",
      "code": "302440",
      "amt": 3000,
      "s": "폐렴구균 백신·안동 공장",
-     "u": "https://www.korea.kr/news/policyNewsView.do?newsId=148965438"
+     "u": "https://www.korea.kr/news/policyNewsView.do?newsId=148965438",
+     "cat": "바이오·백신"
     },
     {
      "n": "경보제약",
      "code": "214390",
      "amt": 200,
      "s": "ADC 생산시설",
-     "u": "https://www.etoday.co.kr/news/view/2619082"
+     "u": "https://www.etoday.co.kr/news/view/2619082",
+     "cat": "바이오·백신"
     },
     {
      "n": "후성",
      "code": "093370",
      "amt": 165,
      "s": "반도체용 가스",
-     "u": "https://biz.heraldcorp.com/article/10730121"
+     "u": "https://biz.heraldcorp.com/article/10730121",
+     "cat": "반도체"
     }
    ],
    "parts": {
@@ -739,7 +748,8 @@
       "state": "납입 전",
       "cost": 8122,
       "s": "계획대로 납입되면 246만 2,447주로 바꿀 수 있어요",
-      "u": "https://www.fntoday.co.kr/news/articleView.html?idxno=409932"
+      "u": "https://www.fntoday.co.kr/news/articleView.html?idxno=409932",
+      "cat": "반도체"
      },
      {
       "n": "LIG디펜스앤에어로스페이스",
@@ -754,7 +764,8 @@
       "via": "직접",
       "ds": "납입 예정 (미뤄짐)",
       "amtS": "민간 몫 포함",
-      "cost": 462581
+      "cost": 462581,
+      "cat": "항공우주·방산"
      }
     ],
     "items": [
@@ -800,7 +811,8 @@
      {
       "n": "AI",
       "v": 300000,
-      "etf": "0115E0"
+      "etf": "0115E0",
+      "next": "AI 인프라·AI 보안·피지컬 AI"
      },
      {
       "n": "반도체",
@@ -810,7 +822,8 @@
      {
       "n": "모빌리티",
       "v": 154000,
-      "etf": "091180"
+      "etf": "091180",
+      "next": "미래형 모빌리티"
      },
      {
       "n": "바이오·백신",
@@ -830,7 +843,8 @@
      {
       "n": "항공우주·방산",
       "v": 36000,
-      "etf": "463250"
+      "etf": "463250",
+      "next": "우주항공(지원 산업에 새로 추가)"
      },
      {
       "n": "수소·연료전지",
@@ -850,10 +864,12 @@
      {
       "n": "로봇",
       "v": 21000,
-      "etf": "0148J0"
+      "etf": "0148J0",
+      "next": "로봇·피지컬 AI"
      }
     ]
-   }
+   },
+   "picks": true
   },
   {
    "id": "swf",

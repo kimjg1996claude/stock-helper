@@ -6,6 +6,7 @@
 - quotes: 산 종목·살 예정 종목·예상 종목의 지금 주가와 시장 (네이버 증권)
 - etf: est 에 적은 분야별 대표 ETF 의 상위 10종목 비중 (네이버 증권)
 - kospi, flow, caps: 증안펀드 화면에 쓰는 코스피 종가 1년 치, 투자자별 하루 순매수(억 원), 시장별 시가총액 합계(억 원, ETF 등은 빼요). cap 은 두 시장을 더한 값
+- picks: 국민성장펀드가 산 양·살 예정·분야 계획에 회사 실적과 주가를 더해 종목을 나눈 결과. 규칙은 fund_picks.py 에 있어요
 - news: 펀드별 기사. 네이버 증권 주요·속보·많이 본 뉴스에서 찾아요.
   네이버가 최근 10여 일 치만 주기 때문에, 이미 올라간 사이트의 자료에서 지난 기사를 이어받아 쌓아요.
 """
@@ -13,6 +14,7 @@ import sys, os, re, json, html, pathlib, datetime as dt
 from concurrent.futures import ThreadPoolExecutor
 import requests
 from fetch_markets import series
+from fund_picks import build as build_picks
 
 H = {"User-Agent": "Mozilla/5.0"}
 KST = dt.timezone(dt.timedelta(hours=9))
@@ -111,7 +113,7 @@ def etf_top(code):
     r = requests.get(f"{M}/stock/{code}/etfAnalysis", headers=H, timeout=10).json()
     top = [{"code": x["itemCode"], "n": x["itemName"], "w": num(str(x.get("etfWeight") or "").rstrip("%"))} for x in r.get("etfTop10MajorConstituentAssets") or []
            if re.fullmatch(r"[0-9A-Z]{6}", x.get("itemCode") or "")]
-    return {"code": code, "n": r.get("itemName"), "top": [x for x in top if x["w"]][:ETF_SHOW]} if top else None
+    return {"code": code, "n": r.get("itemName"), "top": [x for x in top if x["w"]]} if top else None
 
 
 def merge_news(new, old):
@@ -142,9 +144,15 @@ if __name__ == "__main__":
     etfs = sorted({c["etf"] for f in info["funds"] for c in (f.get("est") or {}).get("cats", []) if c.get("etf")})
     with ThreadPoolExecutor(8) as ex: res["etf"] = {c: t for c, t in zip(etfs, ex.map(top, etfs)) if t}
     listed = [x for f in info["funds"] for x in [*f.get("holds", []), *f.get("loans", []), *(f.get("plan") or {}).get("stocks", []), *(f.get("give") or {}).get("items", [])]]
-    codes = sorted({x["code"] for x in [*listed, *(x for e in res["etf"].values() for x in e["top"])] if x.get("code")})
+    codes = sorted({x["code"] for x in [*listed, *(x for e in res["etf"].values() for x in e["top"][:ETF_SHOW])] if x.get("code")})
     with ThreadPoolExecutor(8) as ex: res["quotes"] = {c: q for c, q in zip(codes, ex.map(quote, codes)) if q}
+    res["picks"] = {}
+    for f in info["funds"]:
+        if not f.get("picks"): continue
+        try: res["picks"][f["id"]] = build_picks(f, res["etf"])
+        except Exception as e: print("skip 종목 나누기", f["id"], e)
+    for e in res["etf"].values(): e["top"] = e["top"][:ETF_SHOW]  # 화면에는 앞의 종목만 보여줘요
     new, old = fresh_news(), old_news()
     res["news"] = {k: merge_news(new[k], old.get(k) or []) for k in WORDS}
     json.dump(res, open(out, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
-    print("funds", len(res["funds"]), "개,", len(res["kospi"]), "일,", len(res["flow"]), "일 수급,", f"시총 {res['cap']}억,", f"주가 {len(res['quotes'])}/{len(codes)}종목,", f"ETF {len(res['etf'])}/{len(etfs)}개,", "기사", {k: len(v) for k, v in res["news"].items()}, "->", out)
+    print("funds", len(res["funds"]), "개,", len(res["kospi"]), "일,", len(res["flow"]), "일 수급,", f"시총 {res['cap']}억,", f"주가 {len(res['quotes'])}/{len(codes)}종목,", f"ETF {len(res['etf'])}/{len(etfs)}개,", "나눈 종목", {k: len(v["rows"]) for k, v in res["picks"].items()}, "기사", {k: len(v) for k, v in res["news"].items()}, "->", out)
