@@ -1,0 +1,470 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>주요펀드 · 주식도우미</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* Same paper, ink and colours as the other pages so the site reads as one. */
+:root{color-scheme:light dark;--bg:light-dark(#fff1ec,#1c1512);--panel:light-dark(#fff8f5,#251c18);--ink:light-dark(#1a1817,#f3ebe6);--mute:light-dark(#6b5f59,#b3a69f);--rule:light-dark(#e6cfc6,#3d302a);--line:light-dark(#0d7680,#4fc3c9);--ma1:light-dark(#c08a2b,#e0b25a);--ma2:light-dark(#8a6fb0,#b49ad6);--up:light-dark(#d6202b,#ff5a5f);--dn:light-dark(#1a5fd0,#5c9bff)}
+*{box-sizing:border-box;min-width:0}
+body{word-break:keep-all;overflow-wrap:anywhere}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans KR",system-ui,sans-serif;overflow-x:clip;padding-top:env(safe-area-inset-top)}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+nav.tabs{display:flex;gap:6px;margin-bottom:18px;flex-wrap:wrap}
+nav.tabs a{font-size:14px;padding:6px 14px;border-radius:18px;border:1px solid var(--rule);color:var(--ink);text-decoration:none;background:var(--panel)}
+nav.tabs a[aria-current]{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
+h1{font-size:clamp(28px,4.2vw,44px);line-height:1.12;letter-spacing:-.02em;margin:0 0 8px;font-weight:700}
+h2{font-size:21px;margin:0 0 10px;letter-spacing:-.01em}
+h2 small{font-size:13px;color:var(--mute);font-weight:400;margin-left:6px}
+.lead{font-size:17px;margin:0 0 6px;max-width:46em}
+.meta{color:var(--mute);font-size:14px;margin:0}
+.top{border-bottom:2px solid var(--ink);padding-bottom:16px}
+section{margin-top:32px}
+.verdict{margin-top:18px;display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:16px 32px;border:1.5px solid var(--ink);border-radius:12px;background:var(--panel);padding:18px 20px}
+.verdict .lab{font-size:13px;color:var(--mute)}
+.verdict .big{font-size:clamp(28px,3.4vw,38px);font-weight:700;letter-spacing:-.02em;line-height:1.15;margin:2px 0 10px}
+.why{list-style:none;margin:0;padding:0;font-size:15px}
+.why li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:8px 0;border-bottom:1px solid var(--rule);align-items:start}
+.why li:last-child{border:0}
+.why li small{grid-column:1/-1;color:var(--mute);font-size:13px}
+.pill{display:inline-block;font-size:13px;font-weight:700;padding:2px 10px;border-radius:12px;white-space:nowrap}
+.pill.up{background:color-mix(in srgb,var(--up) 18%,var(--panel));color:var(--up)}
+.pill.dn{background:color-mix(in srgb,var(--dn) 18%,var(--panel));color:var(--dn)}
+.pill.mid{background:color-mix(in srgb,var(--mute) 18%,var(--panel));color:var(--mute)}
+.pill.warn{background:color-mix(in srgb,var(--ma1) 22%,var(--panel));color:var(--ma1)}
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:14px}
+.card{border:1.5px solid var(--rule);border-radius:10px;background:var(--panel);padding:14px 16px 12px}
+.card .nm{font-size:14px;color:var(--mute);display:flex;justify-content:space-between;gap:8px}
+.card .nm b{color:var(--ink);font-size:15px}
+.card .px{display:block;font-size:clamp(24px,2.6vw,30px);font-weight:700;letter-spacing:-.02em;line-height:1.2;margin-top:4px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.card .px small{font-size:14px;font-weight:500;margin-left:3px;color:var(--mute)}
+.card .sub{display:block;font-size:13px;color:var(--mute);margin-top:4px}
+.card .sub b{color:var(--ink);font-weight:500}
+.ctrl{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;margin-bottom:10px}
+.seg{display:inline-flex;border:1.5px solid var(--rule);border-radius:22px;background:var(--panel);padding:3px;flex-wrap:wrap}
+.seg button{font:inherit;font-size:15px;border:0;background:none;color:var(--ink);padding:0 16px;min-height:38px;border-radius:19px;cursor:pointer;white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:700}
+.ctrl .lbl{font-size:13px;color:var(--mute);margin-right:4px}
+.stats{display:flex;flex-wrap:wrap;gap:4px 22px;font-size:14px;margin:4px 0 6px;font-variant-numeric:tabular-nums}
+.stats span{color:var(--mute)}.stats b{margin-left:5px;color:var(--ink)}
+.stats b.up{color:var(--up)}.stats b.dn{color:var(--dn)}
+.chart{position:relative;touch-action:pan-y}
+.chart svg{display:block;width:100%;height:auto;font-family:inherit}
+.chart .tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;padding:5px 9px;border-radius:6px;white-space:nowrap;transform:translate(-50%,-100%);font-variant-numeric:tabular-nums;line-height:1.45}
+.hint{font-size:13px;color:var(--mute);margin:8px 0 0;max-width:60em}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}
+th,td{padding:9px 8px;border-bottom:1px solid var(--rule);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+thead th{font-weight:500;color:var(--mute);border-bottom:1px solid var(--ink);font-size:14px}
+td small{display:block;color:var(--mute);font-size:12px}
+tr.me td{background:color-mix(in srgb,var(--line) 9%,transparent)}
+.up{color:var(--up)}.dn{color:var(--dn)}
+.note{font-size:14px;color:var(--mute);border-top:2px solid var(--ink);margin-top:36px;padding-top:12px}
+.note p{margin:0 0 6px}
+.empty{padding:40px 0;text-align:center;color:var(--mute)}
+@media(min-width:901px){.cards:has(>:nth-child(3):last-child){grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:900px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.verdict{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.lead{font-size:16px}.cards{gap:8px}.card{padding:10px 12px}.card .px{font-size:22px}.verdict{padding:14px}
+  .seg button{padding:0 11px;font-size:14px}th,td{padding:8px 6px}table{font-size:14px}}
+a{color:var(--line)}
+.pickrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:16px 0 0}
+.pickrow label{font-weight:700;font-size:15px}
+.pick{font:inherit;font-size:17px;font-weight:700;padding:8px 36px 8px 12px;border:1.5px solid var(--ink);border-radius:6px;background:var(--panel);color:var(--ink);min-height:44px;cursor:pointer;max-width:100%}
+.pickrow+p{margin:10px 0 0;font-size:16px}
+[hidden]{display:none!important}
+.hold{list-style:none;margin:10px 0 0;padding:0}
+.hold li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 16px;padding:11px 0;border-bottom:1px solid var(--rule)}
+.hold b{font-weight:700;font-size:16px}.hold .r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.hold p{margin:2px 0 0;font-size:14px;color:var(--mute);grid-column:1/-1}
+.hold .pf{color:var(--ink);font-variant-numeric:tabular-nums}
+.hold .pill{font-size:12px;padding:0 8px;margin-left:6px}
+h3{font-size:17px;margin:24px 0 0}
+.read{margin:0;max-width:52em;font-size:15px}
+.buy{margin-top:6px}
+.buy th,.buy td{vertical-align:top}
+.buy td:first-child{white-space:normal;width:42%}
+.buy td:first-child p{margin:2px 0 0;font-size:13px;color:var(--mute)}
+.buy td:not(:first-child) b{font-weight:700}
+.buy .pill{font-size:12px;padding:0 8px;margin-left:6px}
+.guess{margin:0;max-width:56em;font-size:15px;border-left:3px solid var(--ma1);padding:4px 0 4px 12px}
+.cats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 48px;margin-top:20px;align-items:start}
+.cat h3{margin:0;display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid var(--ink);padding-bottom:4px}
+.cat h3 span:last-child{font-variant-numeric:tabular-nums;white-space:nowrap}
+.cat summary{cursor:pointer;list-style:none}.cat summary::-webkit-details-marker{display:none}
+.cat h3 span:last-child::after{content:'▾';margin-left:8px;color:var(--mute);font-weight:400}.cat:not([open]) h3 span:last-child::after{content:'▸'}
+.cat p{margin:6px 0 4px;font-size:13px;color:var(--mute)}
+.cat .bar{margin:8px 0 0;height:8px}
+.cat table{font-size:14px}.cat td{padding:6px 4px;border-bottom:1px solid var(--rule)}.cat th{padding:4px;font-size:13px}
+.cat td:first-child,.cat th:first-child{white-space:normal}
+.cat tr>:first-child{padding-left:0}.cat tr>:last-child{padding-right:0}
+.cat .pill{font-size:11px;padding:0 7px;margin-left:5px}
+.pill.done{background:color-mix(in srgb,var(--line) 18%,var(--panel));color:var(--line)}
+.why li a{font-size:13px}
+.verdict p{margin:0;font-size:15px}
+.bar{height:12px;border-radius:6px;background:color-mix(in srgb,var(--mute) 22%,var(--panel));margin:14px 0 4px;overflow:hidden}
+.bar b{display:block;height:100%;background:var(--line);border-radius:6px}
+.bar+div{display:flex;justify-content:space-between;font-size:13px;color:var(--mute)}
+.fresh{margin:12px 0 0;font-size:14px;border-left:3px solid var(--ma1);padding:4px 0 4px 12px}
+.list{list-style:none;margin:0;padding:0}
+.list li{display:grid;grid-template-columns:104px minmax(0,1fr);gap:0 16px;padding:11px 0;border-bottom:1px solid var(--rule)}
+.list time{color:var(--mute);font-size:14px;font-variant-numeric:tabular-nums;padding-top:2px}
+.list b{font-weight:700}.list a.ttl{color:var(--ink);font-weight:700;text-decoration:none}.list a.ttl:hover{text-decoration:underline}
+.list p{margin:2px 0 0;font-size:14px;color:var(--mute)}
+.list .pill{font-size:12px;padding:0 8px;margin-left:6px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 48px}
+.mem{list-style:none;margin:0;padding:0;font-size:15px}
+.mem li{display:grid;grid-template-columns:116px minmax(0,1fr) 84px;gap:0 12px;align-items:center;padding:6px 0}
+.mem i{display:block;height:12px;border-radius:0 4px 4px 0;background:var(--line)}
+.mem span:nth-child(3){text-align:right;font-variant-numeric:tabular-nums}
+.mem small{grid-column:2/-1;color:var(--mute);font-size:12px}
+.more{font:inherit;font-size:14px;margin-top:12px;padding:0 16px;min-height:38px;border-radius:19px;border:1.5px solid var(--rule);background:var(--panel);color:var(--ink);cursor:pointer}
+@media(max-width:900px){.two{grid-template-columns:minmax(0,1fr)}.cards:has(>:nth-child(3):last-child)>:last-child{grid-column:1/-1}}
+@media(max-width:900px){.cats{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.buy thead{display:none}.buy tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 10px;padding:12px 0;border-bottom:1px solid var(--rule)}
+  .buy td,.buy td:first-child{padding:0;border:0;text-align:left;width:auto;white-space:normal}.buy td:first-child{grid-column:1/-1}.buy td[data-l]::before{content:attr(data-l);display:block;font-size:12px;color:var(--mute)}
+  .list li{grid-template-columns:minmax(0,1fr)}.mem li{grid-template-columns:96px minmax(0,1fr) 84px;font-size:14px}#hist td,#hist th{white-space:normal;padding:8px 4px}#hist td:last-child{white-space:nowrap}}
+</style>
+</head>
+<body>
+<div class="band"><div class="wrap">
+  <nav class="tabs"><a href="./">관심종목 리포트</a><a href="screen.html">저평가 종목 찾기</a><a href="compare.html">가격 비교</a><a href="markets.html">시장지표</a><a href="fx.html">환율</a><a href="rates.html">금리</a><a href="calendar.html">실적·배당 일정</a><a href="macro.html">거시 영향</a><a href="futures.html">선물 수급</a><a href="funds.html" aria-current="page">주요펀드</a></nav>
+  <div class="top">
+    <h1>주요펀드</h1>
+    <p class="lead">나라와 금융권이 만든 큰 펀드가 지금 어디까지 왔고, 어떤 주식을 언제 얼마에 샀는지, 앞으로 무엇을 살 것 같은지 보여줘요.</p>
+    <p class="meta" id="asof">불러오는 중…</p>
+  </div>
+  <div class="pickrow" id="pickrow" hidden><label for="pick">펀드</label><select id="pick" class="pick"></select><span class="meta" id="full"></span></div>
+  <p id="flead"></p>
+
+  <div class="verdict" id="verdict"></div>
+  <p class="fresh" id="fresh" hidden></p>
+  <div class="cards" id="cards"></div>
+
+  <section>
+    <h2 id="hT"></h2>
+    <p class="read" id="hN"></p>
+    <div id="hold"></div>
+  </section>
+
+  <section id="planX">
+    <h2 id="plT"></h2>
+    <p class="read" id="plN"></p>
+    <div id="plan"></div>
+  </section>
+
+  <section id="estX">
+    <h2 id="esT"></h2>
+    <p class="guess"><span class="pill warn">예상 · 공식 발표 아님</span> <span id="esN"></span></p>
+    <div class="cats" id="est"></div>
+  </section>
+
+  <section id="loanX">
+    <h2 id="loT"></h2>
+    <p class="read" id="loN"></p>
+    <div id="loan"></div>
+  </section>
+
+  <section>
+    <h2 id="memT"></h2>
+    <p class="meta" id="memS"></p>
+    <ul class="mem two" id="mem"></ul>
+    <p class="hint"><span id="memN"></span> <a id="memU" target="_blank" rel="noopener">출처</a></p>
+  </section>
+
+  <section class="mk">
+    <h2 id="kT">코스피 흐름</h2>
+    <div class="ctrl"><span><span class="lbl">기간</span>
+      <span class="seg" id="per" role="group" aria-label="기간"><button type="button" data-p="1">1달</button><button type="button" data-p="3">3개월</button><button type="button" data-p="6">6개월</button><button type="button" data-p="12">1년</button></span></span></div>
+    <div class="stats" id="kS"></div>
+    <div class="chart" id="kC"></div>
+    <p class="hint">점선은 증안펀드 관련 날짜예요. 주가는 미국 증시·반도체 전망·환율 등에도 함께 움직여서, 오르내림이 모두 증안펀드 때문은 아니에요.</p>
+  </section>
+
+  <section class="mk">
+    <h2 id="fT">코스피 순매수</h2>
+    <div class="ctrl"><span><span class="lbl">누가</span>
+      <span class="seg" id="who" role="group" aria-label="투자자"><button type="button" data-k="i">기관</button><button type="button" data-k="f">외국인</button><button type="button" data-k="p">개인</button></span></span></div>
+    <div class="stats" id="fS"></div>
+    <div class="chart" id="fC"></div>
+    <p class="hint">증안펀드가 산 금액은 공개되지 않아요. 펀드가 주식을 사면 '기관' 매수에 섞여 들어가기 때문에, 기관이 며칠 연달아 크게 사는지를 간접적인 단서로만 봐 주세요. 연기금·투신·금융투자 매수도 모두 기관에 들어가요.</p>
+  </section>
+
+  <section>
+    <h2>진행 일지</h2>
+    <ul class="list" id="tl"></ul>
+  </section>
+
+  <section>
+    <h2><span id="nT"></span> 뉴스<small>매일 자동으로 모아요</small></h2>
+    <ul class="list" id="news"></ul>
+    <button type="button" class="more" id="more" hidden></button>
+  </section>
+
+  <section id="histS">
+    <h2>과거에는 어땠나</h2>
+    <div class="scroll"><table id="hist"></table></div>
+    <p class="hint">'1년 안 최저'는 발표 전날 코스피 종가와 비교해, 그 뒤 1년 동안 가장 낮았던 종가예요(한화투자증권 집계). 실제로 주식을 산 세 번 모두 발표 뒤에 더 떨어진 때가 있었어요. <span id="histU"></span></p>
+  </section>
+
+  <div class="note">
+    <p>주가, 대표 ETF의 종목 비중, 코스피 지수, 투자자별 순매수, 시가총액, 뉴스는 네이버 증권에서 매일 오후 6시에 새로 받아요. 진행 단계·산 종목·살 계획·재원·일지는 기사와 정부 발표를 보고 직접 정리한 내용이라 자동으로 바뀌지 않아요(이 펀드를 정리한 날: <span id="infoD"></span>).</p>
+    <p>분야별 예상은 공개된 배분과 ETF 비중으로 계산한 추정이라 실제와 다를 수 있어요. 투자 추천이 아니에요.</p>
+  </div>
+</div></div>
+
+<script>
+(async () => {
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sgn = n => n > 0 ? '+' : n < 0 ? '−' : '';
+const cls = n => n == null ? '' : n > 0 ? 'up' : n < 0 ? 'dn' : '';
+const pct = (n, d = 2) => n == null || !isFinite(n) ? '–' : sgn(+n.toFixed(d)) + Math.abs(n).toFixed(d) + '%';
+const f2 = n => n.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+const md = d => d ? d.slice(5, 10).replace('-', '/') : '';
+const ymd = d => d ? d.slice(0, 10).replaceAll('-', '.') : '';
+// 억 원 → '1조 760억'
+const won = v => { const a = Math.abs(Math.round(v)), j = Math.floor(a / 1e4), r = a % 1e4; return [j ? j.toLocaleString('en-US') + '조' : '', r || !j ? r.toLocaleString('en-US') + '억' : ''].filter(Boolean).join(' '); };
+const swon = v => sgn(v) + won(v);
+const store = {get: (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }};
+const gh = /\.github\.io$/.test(location.hostname) ? {owner: location.hostname.split('.')[0], repo: location.pathname.split('/')[1]} : null;
+const link = (u, t, c = '') => `<a${c ? ` class="${c}"` : ''} href="${esc(u)}" target="_blank" rel="noopener">${t}</a>`;
+
+let D, LIVE = null;
+try { const r = await fetch('data/funds.json', {cache: 'no-cache'}); if (!r.ok) throw 0; D = await r.json(); }
+catch (e) { $('asof').textContent = '아직 펀드 자료가 없어요. 매일 오후 6시 업데이트 때 만들어져요.'; document.querySelectorAll('.verdict,section,.note').forEach(x => x.hidden = true); $('verdict').style.display = 'none'; return; }
+const FUNDS = D.funds || [], FL = D.flow || [], K0 = D.kospi || [], Q = D.quotes || {};
+// 관심종목이면 리포트로 바로 갈 수 있게 해요
+const MINE = new Set(await fetch('data/list.json').then(r => r.ok ? r.json() : []).then(a => a.map(x => x.code)).catch(() => []));
+const byId = id => FUNDS.find(f => f.id === id);
+let I = byId(location.hash.slice(1)) || byId(store.get('fdPick', '')) || FUNDS[0], NEWS = [];
+async function loadLive() {
+  const u = gh ? `https://raw.githubusercontent.com/${gh.owner}/${gh.repo}/live/live.json?t=${Date.now()}` : 'live.json';
+  try { const r = await fetch(u, {cache: 'no-store'}); if (r.ok) LIVE = await r.json(); } catch (e) {}
+}
+// 코스피: 장중 시세(live.json)가 더 새것이면 마지막 점을 바꿔요
+let K = K0, kAt = '';
+function mergeLive() {
+  const L = LIVE && LIVE.markets && LIVE.markets.KOSPI, end = K0.length ? K0[K0.length - 1][0] : '';
+  K = K0.slice(); kAt = '';
+  if (!L || !L.price || !L.d || L.d < end || (L.at || '') <= (D.updatedAt || '')) return;
+  if (L.d === end) K[K.length - 1] = [L.d, L.price]; else K.push([L.d, L.price]);
+  kAt = L.at;
+}
+
+// ---- 지금 상태 ----
+const PILL = {done: 'done', doing: 'warn', unknown: 'mid'};
+const news1 = n => 'https://n.news.naver.com/mnews/article/' + n.id;
+function verdict() {
+  const B = I.bar, p = B ? B.v / B.of * 100 : 0;
+  $('full').textContent = I.full; $('flead').textContent = I.lead;
+  $('verdict').innerHTML = `<div><div class="lab">지금 상태 · ${ymd(I.asOf)} 정리</div><div class="big">${esc(I.headline)}</div>` +
+    (B ? `<div class="bar" role="img" aria-label="${esc(B.b)}의 ${p.toFixed(0)}% ${esc(B.a)}"><b style="width:${Math.min(100, p)}%"></b></div><div><span>${esc(B.a)} ${won(B.v)}</span><span>${esc(B.b)} ${won(B.of)}</span></div>` : '') +
+    `</div><div><p>${esc(I.summary)}</p><ul class="why">${I.steps.map(s => `<li><span>${esc(s.t)}</span><span class="pill ${PILL[s.state] || 'mid'}">${esc(s.label)}</span><small>${esc(s.s)} · ${link(s.u, '출처')}</small></li>`).join('')}</ul></div>`;
+  $('infoD').textContent = ymd(I.asOf);
+  const later = NEWS.filter(n => n.main && n.at.slice(0, 10) > I.asOf);
+  $('fresh').hidden = !later.length;
+  if (later.length) $('fresh').innerHTML = `위 내용을 정리한 ${md(I.asOf)} 뒤에 ${esc(I.name)} 기사가 ${later.length}건 더 나왔어요. 가장 최근: ${link(news1(later[0]), esc(later[0].t))}`;
+}
+
+// ---- 산 종목 ----
+const nm = (c, n) => c && MINE.has(c) ? `<a class="ttl" href="./#${esc(c)}"><b>${esc(n)}</b></a><span class="pill done">내 관심종목</span>` : `<b>${esc(n)}</b>`;
+const px = c => { const q = Q[c]; return q ? `지금 ${q.p.toLocaleString('en-US')}원 <span class="${cls(q.c)}">${pct(q.c)}</span>` : ''; };
+const won0 = v => v.toLocaleString('en-US') + '원';
+const VIA = {'직접': '기금이 직접', '운용사': '운용사 펀드'}, MK = {KOSPI: '코스피', KOSDAQ: '코스닥'};
+const small = t => t ? `<small>${t}</small>` : '';
+// 언제·얼마에·얼마치·지금을 한 줄로. 상장사는 주가와 비교하고, 비상장사는 기업가치를 보여줘요
+function buyTable(rows, listed, soon) {
+  const R = [...rows].sort((a, b) => (a.d < b.d ? 1 : -1) * (soon ? -1 : 1));
+  return `<table class="buy"><thead><tr><th>종목</th><th>${soon ? '살 날' : '산 날'}</th><th>${soon ? '살 값' : '산 값'}</th><th>투자금</th>${listed ? `<th>지금 주가</th><th>${soon ? '살' : '산'} 값과 비교</th>` : ''}</tr></thead><tbody>` + R.map(x => {
+    const q = Q[x.code], g = q && x.cost ? (q.p / x.cost - 1) * 100 : null;
+    const cost = x.cost ? `<b>${won0(x.cost)}</b>` : x.val ? `<b>${esc(x.val)}</b>` + small(esc(x.valS)) : '비공개';
+    const amtS = x.amtS ? esc(x.amtS) : x.tot ? `민간 포함 ${won(x.tot)}` : x.stake ? `지분 ${x.stake}%` : '';
+    const own = [x.how, x.s].filter(Boolean).map(esc).join('. ');
+    return `<tr><td>${nm(x.code, x.n)}<span class="pill ${x.state === '샀어요' ? 'done' : 'mid'}">${esc(x.state)}</span><p>${VIA[x.via] ? VIA[x.via] + ' · ' : ''}${own} ${link(x.u, '출처')}</p></td>` +
+      `<td data-l="${soon ? '살 날' : '산 날'}"><b>${ymd(x.d)}</b>${small(esc(x.ds))}</td><td data-l="${listed ? '한 주 값' : '회사 값'}">${cost}</td><td data-l="투자금">${x.amt ? `<b>${won(x.amt)}</b>` : '미정'}${small(amtS)}</td>` +
+      (listed ? `<td data-l="지금 주가">${q ? won0(q.p) + small(`<span class="${cls(q.c)}">${pct(q.c)}</span> ${md(q.d)}`) : '–'}</td><td data-l="${soon ? '살' : '산'} 값과 비교"><b class="${cls(g)}">${pct(g, 1)}</b></td>` : '') + '</tr>'; }).join('') + '</tbody></table>';
+}
+function holds() {
+  const H = I.holds || [], A = H.filter(x => x.code), B = H.filter(x => !x.code), V = I.give;
+  $('hT').textContent = I.holdT || '어떤 주식을 언제, 얼마에 샀나';
+  $('hN').innerHTML = esc(I.holdNote) + (I.holdUrl ? ' ' + link(I.holdUrl, '출처') : '');
+  let h = '';
+  if (A.length) h += `<h3>상장사 ${A.length}곳</h3>${buyTable(A, true)}<p class="hint">전환사채·교환사채·우선주로 산 곳은 '산 값'이 나중에 보통주로 바꾸는 가격이에요. 지금 바로 팔 수 있는 주식이 아니고 이자나 상환 조건이 따로 있어서, 비교한 숫자가 펀드의 실제 수익률은 아니에요.</p>`;
+  if (B.length) h += `<h3>비상장사 ${B.length}곳</h3>${buyTable(B, false)}<p class="hint">주식시장에 없는 회사라 지금 주가가 없어요. 한 주 가격 대신 투자할 때 매긴 회사 전체의 값(기업가치)을 적었어요. '승인'은 투자하기로 결정한 날이고, 돈을 실제로 냈는지는 확인되지 않았어요.</p>`;
+  if (V) h += `<h3>${esc(V.t)}</h3><p class="hint">${esc(V.note)}</p><ul class="hold">` + V.items.map(x => {
+    const own = [x.shares ? `${x.shares.toLocaleString('en-US')}주` : '', x.stake ? `지분 ${x.stake}%` : '', px(x.code)].filter(Boolean).join(' · ');
+    return `<li><div>${nm(x.code, x.n)}<span class="pill mid">${esc(x.state)}</span></div><div class="r">${x.amt ? `<b>${won(x.amt)}</b>` : ''}</div>${own ? `<p class="pf">${own}</p>` : ''}<p>${[esc(x.how), esc(x.s)].filter(Boolean).join(' · ')} · ${link(x.u, '출처')}</p></li>`; }).join('') + '</ul>';
+  $('hold').innerHTML = h;
+  const L = I.loans || []; $('loanX').hidden = !L.length; if (!L.length) return;
+  $('loT').textContent = I.loanT; $('loN').textContent = I.loanNote;
+  $('loan').innerHTML = '<ul class="hold">' + L.map(x => `<li><div>${nm(x.code, x.n)}</div><div class="r"><b>${won(x.amt)}</b></div><p>${[esc(x.s), px(x.code)].filter(Boolean).join(' · ')} · ${link(x.u, '출처')}</p></li>`).join('') + '</ul>';
+}
+
+// ---- 살 예정이라고 밝힌 것 ----
+function plan() {
+  const P = I.plan; $('planX').hidden = !P; if (!P) return;
+  $('plT').textContent = P.t; $('plN').textContent = P.note;
+  $('plan').innerHTML = ((P.stocks || []).length ? `<h3>이름이 나온 회사 ${P.stocks.length}곳</h3>${buyTable(P.stocks, true, true)}<h3>분야와 규칙</h3>` : '') +
+    '<ul class="hold">' + P.items.map(x => `<li><div><b>${esc(x.n)}</b><span class="pill ${x.k === '공식' ? 'done' : 'mid'}">${x.k === '공식' ? '공식 발표' : '언론 보도'}</span></div><div></div><p>${esc(x.s)} · ${link(x.u, '출처')}</p></li>`).join('') + '</ul>';
+}
+
+// ---- 분야별 예상 (분야 배분 × 대표 ETF 안의 비중) ----
+function est() {
+  const E = I.est; $('estX').hidden = !E; if (!E) return;
+  const val = c => c.cap ? (D.caps || {})[c.cap] : c.v, tot = E.cats.reduce((s, c) => s + (val(c) || 0), 0), full = tot && E.cats.every(val);
+  const had = new Map([...((I.plan || {}).stocks || []).map(x => [x.code, '살 예정']), ...(I.loans || []).map(x => [x.code, '대출받음']), ...(I.holds || []).filter(x => x.code).map(x => [x.code, '이미 샀어요'])]);
+  const wide = innerWidth > 600;  // 휴대폰에서는 길어서 앞의 두 분야만 펼쳐 둬요
+  $('esT').textContent = E.t; $('esN').innerHTML = `${esc([E.baseS, E.note].filter(Boolean).join(' '))} ${link(E.u, '근거')}${E.warn ? `<br>${esc(E.warn)}` : ''}`;
+  $('est').innerHTML = E.cats.map((c, i) => {
+    const T = (D.etf || {})[c.etf], sh = full ? val(c) / tot * 100 : null, B = (I.holds || []).filter(x => x.cat === c.n).map(x => x.n);
+    const all = sh != null, col = E.base ? '예상 금액' : '전체로 치면';
+    return `<details class="cat"${wide || i < 2 ? ' open' : ''}><summary><h3><span>${esc(c.n)}</span><span>${all ? sh.toFixed(1) + '%' : c.cap ? '' : '비율 미정'}</span></h3></summary>` +
+      (all ? `<div class="bar" aria-hidden="true"><b style="width:${sh}%"></b></div><p>${esc(E.unit)} ${sh.toFixed(1)}%${E.base ? ` (${won(E.base * sh / 100)})` : ` (${won(c.v)})`}</p>` : '') +
+      (B.length ? `<p>지금까지 투자한 곳(승인 포함): ${B.map(esc).join(', ')}</p>` : '') +
+      (T ? `<table><thead><tr><th>${esc(T.n)} 비중 순</th><th>${E.base ? '지수' : '분야'} 안</th>${all ? `<th>${col}</th>` : ''}<th>지금 주가</th></tr></thead><tbody>` + T.top.map(x => { const q = Q[x.code], y = sh * x.w / 100;
+        return `<tr><td>${nm(x.code, x.n)}${had.has(x.code) ? `<span class="pill mid">${had.get(x.code)}</span>` : ''}${small(q && MK[q.m])}</td><td>${x.w.toFixed(1)}%</td>${all ? `<td>${E.base ? won(E.base * y / 100) : y.toFixed(1) + '%'}</td>` : ''}<td>${q ? won0(q.p) + small(`<span class="${cls(q.c)}">${pct(q.c)}</span>`) : '–'}</td></tr>`; }).join('') + '</tbody></table>'
+        : `<p>${esc(c.s || '종목 비중을 받지 못했어요.')}</p>`) + '</details>'; }).join('');
+}
+
+// ---- 카드 ----
+const baseAt = d => { const p = K.findLast(p => p[0] <= d); return p ? p[1] : null; };
+const lowSince = d => { const v = K.filter(p => p[0] > d).map(p => p[1]); return v.length ? Math.min(...v) : null; };
+const card = (nm, side, px, unit, sub, c = '') => `<div class="card"><span class="nm"><b>${nm}</b><span>${side}</span></span><span class="px ${c}">${px}${unit ? `<small>${unit}</small>` : ''}</span><span class="sub">${sub}</span></div>`;
+function cards() {
+  $('asof').textContent = `${md(D.updatedAt)} ${D.updatedAt.slice(11, 16)} 업데이트 · 네이버 증권`;
+  if (!I.market) {
+    const own = (I.holds || []).filter(x => x.via === '직접' && x.cost && Q[x.code]).map(x => { const g = (Q[x.code].p / x.cost - 1) * 100; return card(esc(x.n), '산 값보다', pct(g, 1), '', `지금 평가액 ${won(x.shares * Q[x.code].p / 1e8)} (산 값 ${won(x.shares * x.cost / 1e8)})`, cls(g)); });
+    $('cards').innerHTML = [...I.cards.map(c => card(esc(c.n), esc(c.s), esc(c.v), '', esc(c.d))), ...own].join(''); return;
+  }
+  const G = I.market, out = [], last = K[K.length - 1], prev = K[K.length - 2], b = baseAt(G.announceBase);
+  if (last && prev) out.push(card('코스피', md(last[0]), f2(last[1]), '', `전일 대비 <b class="${cls(last[1] - prev[1])}">${pct((last[1] / prev[1] - 1) * 100)}</b>`));
+  if (last && b) { const v = (last[1] / b - 1) * 100; out.push(card('발표 뒤', '코스피', pct(v), '', `발표 전 종가(${md(G.announceBase)}) ${f2(b)}`, cls(v))); }
+  if (FL.length) { const S = FL.slice(-5), v = S.reduce((s, r) => s + r.i, 0), f = S.reduce((s, r) => s + r.f, 0); out.push(card('기관 순매수', '최근 5일', swon(v), '', `외국인 5일 <b class="${cls(f)}">${swon(f)}</b>`, cls(v))); }
+  if (D.cap) out.push(card('펀드 크기', '시총 대비', (G.commit / D.cap * 100).toFixed(2) + '%', '', `약정액 ÷ 코스피·코스닥 ${Math.round(D.cap / 1e4).toLocaleString('en-US')}조 (2020년엔 0.94%)`));
+  $('cards').innerHTML = out.join('');
+  $('asof').textContent = `${last ? `코스피 ${md(last[0])}${kAt ? ' ' + kAt.slice(11, 16) : ''} 기준 · ` : ''}${md(D.updatedAt)} ${D.updatedAt.slice(11, 16)} 업데이트 · 네이버 증권`;
+}
+
+// ---- 그래프 공통 ----
+const cut = (d, m) => { const t = new Date(d + 'T00:00:00Z'); t.setUTCMonth(t.getUTCMonth() - m); return t.toISOString().slice(0, 10); };
+function axis(lo, hi) {
+  const span = (hi - lo) || Math.abs(hi) * .01 || 1, mag = 10 ** Math.floor(Math.log10(span / 5));
+  const nice = [1, 2, 2.5, 5, 10].map(m => m * mag).find(t => span / t <= 5);
+  return {nice, y0: Math.floor(lo / nice) * nice, y1: Math.ceil(hi / nice) * nice};
+}
+const frame = C => { const W = Math.max(280, C.clientWidth || 700); return {W, H: Math.round(Math.min(340, Math.max(230, W * .36))), L: 8, R: 58, B: 26}; };
+function xlabels(days, X, W, H) {
+  const n = days.length, nx = Math.min(n, W < 480 ? 4 : 6); let g = '';
+  for (let j = 0; j < nx; j++) { const i = Math.round(j * (n - 1) / Math.max(1, nx - 1)); g += `<text x="${X(i)}" y="${H - 7}" font-size="12" fill="var(--mute)" text-anchor="${j === 0 ? 'start' : j === nx - 1 ? 'end' : 'middle'}">${esc(n > 200 ? days[i].slice(2, 7).replace('-', '.') : md(days[i]))}</text>`; }
+  return g;
+}
+function mount(C, W, H, g, label, n, X, tipFor) {
+  C.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(label)}">${g}</svg><div class="tip" hidden></div>`;
+  const svg = C.querySelector('svg'), tip = C.querySelector('.tip'), cx = svg.querySelector('.cx');
+  const show = ev => { const bx = svg.getBoundingClientRect(), px = (ev.clientX - bx.left) * W / bx.width;
+    const i = Math.max(0, Math.min(n - 1, Math.round((px - X(0)) / ((X(n - 1) - X(0)) / Math.max(1, n - 1)))));
+    cx.setAttribute('x1', X(i)); cx.setAttribute('x2', X(i)); cx.setAttribute('opacity', '.35');
+    const [h, y] = tipFor(i); tip.innerHTML = h; tip.hidden = false;
+    tip.style.left = Math.max(95, Math.min(bx.width - 95, X(i) * bx.width / W)) + 'px'; tip.style.top = (Math.max(60, y) * bx.height / H - 10) + 'px'; };
+  svg.addEventListener('pointermove', show); svg.addEventListener('pointerdown', show);
+  svg.addEventListener('pointerleave', () => { tip.hidden = true; cx.setAttribute('opacity', '0'); });
+}
+const MARKS = () => I.timeline.filter(t => t.mark).sort((a, b) => a.d < b.d ? -1 : 1);
+
+// ---- 코스피 ----
+let per = store.get('sfPer', 3), who = store.get('sfWho', 'i');
+const PN = {1: '1달', 3: '3개월', 6: '6개월', 12: '1년'}, WHO = {i: '기관', f: '외국인', p: '개인'};
+if (!PN[per]) per = 3; if (!WHO[who]) who = 'i';
+function drawK() {
+  const C = $('kC');
+  document.querySelectorAll('#per button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.p === per)));
+  $('kT').textContent = `코스피 흐름 (${PN[per]})`;
+  const S = K.length ? K.filter(p => p[0] >= cut(K[K.length - 1][0], per)) : [], n = S.length;
+  if (n < 2) { C.innerHTML = '<p class="empty">코스피 자료를 받지 못했어요.</p>'; $('kS').innerHTML = ''; return; }
+  const v = S.map(p => p[1]), d = (v[n - 1] / v[0] - 1) * 100;
+  $('kS').innerHTML = `<span>${ymd(S[0][0])} 시작<b>${f2(v[0])}</b></span><span>지금<b>${f2(v[n - 1])}</b></span><span>최고<b>${f2(Math.max(...v))}</b></span><span>최저<b>${f2(Math.min(...v))}</b></span><span>${PN[per]} 변동<b class="${cls(d)}">${pct(d)}</b></span>`;
+  const {W, H, L, R, B} = frame(C), a = axis(Math.min(...v), Math.max(...v));
+  // 날짜 표시: 휴일이면 다음 거래일 자리에. 글자는 겹치지 않게 한 줄씩 내려 써요
+  const ms = MARKS().map(m => ({...m, i: S.findIndex(p => p[0] >= m.d)})).filter(m => m.i >= 0 && m.d >= S[0][0]);
+  const T = 12 + ms.length * 16, X = i => L + i * (W - L - R) / (n - 1), Y = x => T + (a.y1 - x) * (H - T - B) / ((a.y1 - a.y0) || 1);
+  let g = '';
+  for (let y = a.y0; y <= a.y1 + a.nice / 2; y += a.nice) g += `<line x1="${L}" x2="${W - R}" y1="${Y(y)}" y2="${Y(y)}" stroke="var(--rule)"/><text x="${W - R + 6}" y="${Y(y) + 4}" font-size="12" fill="var(--mute)">${y.toLocaleString('en-US')}</text>`;
+  const end = ms.length && X(ms[0].i) > W / 2;  // 오른쪽 절반이면 글자를 점선 왼쪽에, 늦은 날짜를 위에 써서 다른 점선과 겹치지 않게 해요
+  ms.forEach((m, j) => { const x = X(m.i), y = 12 + (end ? ms.length - 1 - j : j) * 16;
+    g += `<line x1="${x}" x2="${x}" y1="${y - 8}" y2="${H - B}" stroke="var(--ink)" stroke-dasharray="3 4" opacity=".5"/><text x="${x + (end ? -5 : 5)}" y="${y + 1}" font-size="12" fill="var(--ink)" text-anchor="${end ? 'end' : 'start'}">${md(m.d)} ${esc(m.mark)}</text>`; });
+  g += `<polyline points="${v.map((x, i) => `${X(i).toFixed(1)},${Y(x).toFixed(1)}`).join(' ')}" fill="none" stroke="var(--line)" stroke-width="2" stroke-linejoin="round"/><circle cx="${X(n - 1)}" cy="${Y(v[n - 1])}" r="4" fill="var(--line)" stroke="var(--bg)" stroke-width="2"/>`;
+  g += xlabels(S.map(p => p[0]), X, W, H) + `<line class="cx" y1="${T}" y2="${H - B}" stroke="var(--ink)" opacity="0"/>`;
+  mount(C, W, H, g, $('kT').textContent, n, X, i => [`${esc(S[i][0])}<br>코스피 <b>${f2(v[i])}</b>${i ? `<br>전일 대비 ${pct((v[i] / v[i - 1] - 1) * 100)}` : ''}`, Y(v[i])]);
+}
+
+// ---- 투자자별 순매수 ----
+function drawF() {
+  const C = $('fC'), n = FL.length;
+  document.querySelectorAll('#who button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.k === who)));
+  $('fT').innerHTML = `${WHO[who]} 코스피 순매수<small>하루 단위</small>`;
+  if (n < 2) { C.innerHTML = '<p class="empty">순매수 자료를 받지 못했어요.</p>'; $('fS').innerHTML = ''; return; }
+  const v = FL.map(r => r[who]), P = FL.filter(r => r.d > I.market.paidAt).map(r => r[who]), tot = P.reduce((s, x) => s + x, 0), all = v.reduce((s, x) => s + x, 0);
+  let k = 0; for (let j = n - 1; j >= 0 && v[n - 1] && Math.sign(v[j]) === Math.sign(v[n - 1]); j--) k++;
+  $('fS').innerHTML = `<span>${md(FL[n - 1].d)}<b class="${cls(v[n - 1])}">${swon(v[n - 1])}</b></span>${k > 1 ? `<span>연속<b>${k}일 ${v[n - 1] > 0 ? '순매수' : '순매도'}</b></span>` : ''}<span>1차 납입 완료(${md(I.market.paidAt)}) 뒤 합계<b class="${cls(tot)}">${swon(tot)}</b></span><span>${md(FL[0].d)}부터 합계<b class="${cls(all)}">${swon(all)}</b></span>`;
+  const {W, H, L, R, B} = frame(C), T = 12, bw = (W - L - R) / n, X = i => L + bw * (i + .5), a = axis(Math.min(0, ...v), Math.max(0, ...v)), Y = x => T + (a.y1 - x) * (H - T - B) / ((a.y1 - a.y0) || 1);
+  let g = '';
+  for (let y = a.y0; y <= a.y1 + a.nice / 2; y += a.nice) g += `<line x1="${L}" x2="${W - R}" y1="${Y(y)}" y2="${Y(y)}" stroke="var(--rule)"/><text x="${W - R + 6}" y="${Y(y) + 4}" font-size="12" fill="var(--mute)">${y === 0 ? '0' : (y / 1e4).toLocaleString('en-US', {maximumFractionDigits: 2}) + '조'}</text>`;
+  v.forEach((x, i) => { g += `<rect x="${(X(i) - bw * .38).toFixed(1)}" y="${Y(Math.max(0, x)).toFixed(1)}" width="${Math.max(1, Math.min(24, bw * .76)).toFixed(1)}" height="${Math.max(.5, Math.abs(Y(x) - Y(0))).toFixed(1)}" rx="1.5" fill="${x >= 0 ? 'var(--up)' : 'var(--dn)'}"/>`; });
+  g += `<line x1="${L}" x2="${W - R}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--ink)" opacity=".5"/>` + xlabels(FL.map(r => r.d), X, W, H) + `<line class="cx" y1="${T}" y2="${H - B}" stroke="var(--ink)" opacity="0"/>`;
+  mount(C, W, H, g, `${WHO[who]} 코스피 순매수`, n, X, i => [`${esc(FL[i].d)}<br>${['i', 'f', 'p'].map(k => k === who ? `<b>${WHO[k]} ${swon(FL[i][k])}</b>` : `${WHO[k]} ${swon(FL[i][k])}`).join('<br>')}`, Y(Math.max(0, v[i]))]);
+}
+
+// ---- 일지·뉴스 ----
+let open = false;
+function news() {
+  const S = open ? NEWS : NEWS.slice(0, 8);
+  $('nT').textContent = I.name;
+  $('news').innerHTML = S.map(n => `<li><time>${md(n.at)} ${esc(n.at.slice(11, 16))}</time><div>${link('https://n.news.naver.com/mnews/article/' + n.id, esc(n.t), 'ttl')}${(n.main ? n.tags : []).map(t => `<span class="pill mid">${esc(t)}</span>`).join('')}<p>${esc(n.o)}${n.main ? '' : ' · 본문에 이 펀드가 나와요'}</p></div></li>`).join('') || '<li><span></span><p>최근에 모은 기사가 없어요.</p></li>';
+  $('more').hidden = NEWS.length <= 8; $('more').textContent = open ? '접기' : `${NEWS.length - 8}건 더 보기`;
+}
+$('more').addEventListener('click', () => { open = !open; news(); });
+
+// ---- 재원·과거 사례 ----
+function parts() {
+  const P = I.parts, mx = Math.max(...P.items.map(m => m.v));
+  $('memT').textContent = P.t; $('memS').textContent = P.s; $('memN').textContent = P.note; $('memU').href = P.u;
+  $('mem').innerHTML = [...P.items].sort((a, b) => b.v - a.v).map(m => `<li><span>${esc(m.n)}</span><i style="width:${m.v / mx * 100}%"></i><span>${won(m.v)}</span>${m.s ? `<small>${esc(m.s)}</small>` : ''}</li>`).join('');
+}
+function hist() {
+  $('histU').innerHTML = '출처: ' + I.historyUrls.map(h => link(h.u, esc(h.n))).join(', ');
+  const b = baseAt(I.market.announceBase), lo = lowSince(I.market.announceBase), nowLow = b && lo ? (lo / b - 1) * 100 : null;
+  $('hist').innerHTML = '<thead><tr><th>시기</th><th>규모</th><th>주식을 샀나</th><th>1년 안 최저</th></tr></thead><tbody>' +
+    I.history.map(h => `<tr><td><b>${esc(h.y)}</b><small>${esc(h.why)}</small></td><td>${esc(h.size)}</td><td>${h.bought ? '샀어요' : '안 샀어요'}</td><td class="${cls(h.low)}">${h.low == null ? '–' : pct(h.low, 1)}</td></tr>`).join('') +
+    `<tr class="me"><td><b>2026년</b><small>이번</small></td><td>${won(I.market.commit)} 약정</td><td>${esc(I.steps[2].label)}</td><td class="${cls(nowLow)}">${pct(nowLow, 1)}<small>지금까지</small></td></tr></tbody>`;
+}
+
+const live = () => { mergeLive(); cards(); if (I.market) { drawK(); hist(); } };
+function show() {
+  NEWS = (D.news || {})[I.id] || []; open = false;
+  document.querySelectorAll('.mk').forEach(x => x.hidden = !I.market); $('histS').hidden = !I.history;
+  $('pick').value = I.id; document.title = `${I.name} · 주식도우미`;
+  verdict(); holds(); plan(); est(); parts(); live(); if (I.market) drawF(); news();
+  $('tl').innerHTML = I.timeline.map(t => `<li><time>${ymd(t.d)}</time><div><b>${esc(t.t)}</b><p>${esc(t.s)} ${link(t.u, esc(t.src))}</p></div></li>`).join('');
+}
+$('pick').replaceChildren(...FUNDS.map(f => new Option(f.name, f.id))); $('pickrow').hidden = false;
+$('pick').addEventListener('change', e => { location.hash = e.target.value; });
+addEventListener('hashchange', () => { const f = byId(location.hash.slice(1)); if (f && f !== I) { I = f; store.set('fdPick', f.id); show(); } });
+$('per').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; per = +b.dataset.p; store.set('sfPer', per); drawK(); });
+$('who').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; who = b.dataset.k; store.set('sfWho', who); drawF(); });
+let rw; addEventListener('resize', () => { clearTimeout(rw); rw = setTimeout(() => { if (I.market) { drawK(); drawF(); } }, 120); });
+show();
+await loadLive(); live();
+// 열어 둔 동안 5분마다 지금 코스피를 다시 불러와요 (화면이 보일 때만)
+let lastLoad = Date.now();
+const refresh = async () => { if (document.hidden || Date.now() - lastLoad < 4.5 * 60e3) return; lastLoad = Date.now(); await loadLive(); live(); };
+setInterval(refresh, 60e3);
+document.addEventListener('visibilitychange', refresh);
+})();
+</script>
+</body>
+</html>
