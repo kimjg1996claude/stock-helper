@@ -1,9 +1,10 @@
 """주식도우미: 종목 하나의 리포트 데이터를 모아 JSON으로 저장합니다.
 사용법: python fetch_report_data.py 005930 out.json
-데이터: 네이버 증권(시세·지표·수급·공시·뉴스·리서치), FinanceDataReader(일별 시세)
+데이터: 네이버 증권(시세·지표·수급·공시·뉴스·리서치), daily_prices.py(네이버 일별 시세)
 """
 import sys, json, html, datetime as dt
-import requests, pandas as pd, FinanceDataReader as fdr
+import requests, pandas as pd
+from daily_prices import daily_prices
 
 code = sys.argv[1] if len(sys.argv) > 1 else "005930"
 out = sys.argv[2] if len(sys.argv) > 2 else f"{code}.json"
@@ -15,7 +16,7 @@ get = lambda u: requests.get(u, headers=H, timeout=15).json()
 
 integ = get(API + "/integration")
 start = (dt.date.today() - dt.timedelta(days=400)).isoformat()
-raw = fdr.DataReader(code, start)
+raw = daily_prices(code, start)
 df = raw[(raw["Low"] > 0) & (raw["High"] > 0)]  # 거래정지일(0원) 제외
 c = df["Close"]
 ma = {n: c.rolling(n).mean() for n in (20, 60, 120)}

@@ -6,11 +6,12 @@
 사용법: python timing_rule.py 005930 out.json
 """
 import sys, json, datetime as dt
-import numpy as np, pandas as pd, FinanceDataReader as fdr
+import numpy as np, pandas as pd
+from daily_prices import daily_prices
 code = sys.argv[1] if len(sys.argv) > 1 else "005930"
 out = sys.argv[2] if len(sys.argv) > 2 else f"timing_{code}.json"
 N, BINS, VK = 63, 24, 1.5
-df = fdr.DataReader(code, (dt.date.today() - dt.timedelta(days=365 * 10 + 200)).isoformat())
+df = daily_prices(code, (dt.date.today() - dt.timedelta(days=365 * 10 + 200)).isoformat())
 df = df[(df["Low"] > 0) & (df["High"] > 0)]  # 거래정지일(0원) 제외
 c, h, l, v = df.Close.astype(float), df.High.astype(float), df.Low.astype(float), df.Volume.astype(float)
 tr = pd.concat([h - l, (h - c.shift()).abs(), (l - c.shift()).abs()], axis=1).max(axis=1)
