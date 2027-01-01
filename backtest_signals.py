@@ -2,11 +2,12 @@
 사용법: python backtest_signals.py 005930 out.json
 """
 import sys, json, datetime as dt
-import numpy as np, pandas as pd, FinanceDataReader as fdr
+import numpy as np, pandas as pd
+from daily_prices import daily_prices
 code = sys.argv[1] if len(sys.argv) > 1 else "005930"
 out = sys.argv[2] if len(sys.argv) > 2 else f"bt_{code}.json"
 H = 20
-df = fdr.DataReader(code, (dt.date.today() - dt.timedelta(days=365 * 10 + 200)).isoformat())
+df = daily_prices(code, (dt.date.today() - dt.timedelta(days=365 * 10 + 200)).isoformat())
 df = df[(df["Low"] > 0) & (df["High"] > 0)]  # 거래정지일(0원) 제외
 c, h, l, v = df.Close, df.High, df.Low, df.Volume
 m20, m60, m120 = c.rolling(20).mean(), c.rolling(60).mean(), c.rolling(120).mean()

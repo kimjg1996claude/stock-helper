@@ -1885,7 +1885,7 @@ $('disc').innerHTML = D.disclosures.slice(0, 4).map(d => `<li>${esc(d.title.repl
 const cheap = roe => srim(roe, 8, .9) >= close ? '싸요' : '비싸요';
 if (qi != null && !isNaN(avg3)) $('lede').textContent = `과거 3년 평균 ROE(${avg3.toFixed(1)}%)로 보면 ${cheap(avg3)}, 최근 실적 수준(${qR[qi].toFixed(1)}%)이 이어진다면 ${cheap(qR[qi])}. 결국 지금의 높은 수익성이 얼마나 오래 가느냐가 핵심이에요. 주가는 ${peak.d.slice(5,7)*1}월 고점보다 ${Math.abs(fromPeak).toFixed(0)}% 내린 상태예요.`;
 else $('lede').textContent = `재무 기록이 짧아서(상장 초기 등) 일부 계산이 빠졌어요. 숫자는 참고용으로만 보세요.`;
-$('foot').textContent = `데이터: 네이버 증권, FinanceDataReader (${D.fetchedAt} 수집). 실적 단위는 억원, (E)는 증권사 추정치예요. 이 페이지는 판단을 돕기 위해 정보를 정리한 예시이고, 매수·매도 추천이 아니에요.`;
+$('foot').textContent = `데이터: 네이버 증권 (${D.fetchedAt} 수집). 실적 단위는 억원, (E)는 증권사 추정치예요. 이 페이지는 판단을 돕기 위해 정보를 정리한 예시이고, 매수·매도 추천이 아니에요.`;
 // overall score card: five 0-5 grades built from the same numbers the sections below use
 {
   const ai = A.periods.map((p, i) => p.est ? -1 : i).filter(i => i >= 0);

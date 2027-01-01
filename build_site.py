@@ -28,6 +28,8 @@ for code in codes:
     lst.append({"code": code, "name": data["name"], "asOf": data["asOf"], "close": data["close"], "prevClose": data["prevClose"],
                 "halt": data.get("halt")})
     print("ok", code, data["name"])
+if not lst:  # 빈 목록을 올리면 사이트에서 관심종목이 사라져요. 여기서 멈추면 이전 사이트가 그대로 남아요.
+    sys.exit("오류: 종목 자료를 하나도 만들지 못해서 멈춰요 (사이트는 바꾸지 않아요)")
 json.dump(lst, open(out / "data" / "list.json", "w"), ensure_ascii=False)
 # 주도주와 비교: 관심종목을 업종별로 묶고 업종마다 주도주를 정해요. 새 종목이 들어오면 여기서 자동으로 다시 묶여요.
 try:
