@@ -1,7 +1,7 @@
 """거시 영향 탭(macro.html)용 자료를 모아 macro.json 으로 저장합니다.
 사용법: python fetch_macro.py macro.json list.json
 - ind: 환율·금리·유가·구리·금·천연가스·BDI의 최근 약 3년 치 하루 값 [날짜, 값]과 1주·1달 변화
-  (네이버 증권 시장지표. 네이버가 3년 치까지만 줘요)
+  (네이버 증권 시장지표. 네이버가 3년 치까지만 줘요. WTI·천연가스는 미국 에너지정보청 현물 가격: eia_prices.py)
   move: 1달 변화가 그 지표의 평소 1달 변화보다 얼마나 큰지 (표준편차 몇 배인지)
 - px: 관심종목(list.json)과 코스피의 최근 약 3년 치 종가 [날짜, 값] (네이버 차트)
 - sens: 종목 주간 수익률과 지표 주간 변화의 상관계수. 1년·3년, 그대로(raw)와 코스피 영향을 뺀 값(ex)
@@ -9,6 +9,7 @@
 리튬·니켈은 네이버가 시세를 주지 않아서 넣지 못했어요.
 """
 import sys, json, math, re, datetime as dt, requests
+from eia_prices import eia_series
 
 H = {"User-Agent": "Mozilla/5.0"}
 MI = "https://m.stock.naver.com/front-api/marketIndex"
@@ -18,11 +19,11 @@ IND = [
     ("USDKRW", "exchange", "FX_USDKRW", "원/달러 환율", "환율", "원", False),
     ("KR3Y", "bond", "KR3YT=RR", "국고채 3년", "국채3년", "%", True),
     ("US10Y", "bond", "US10YT=RR", "미국 국채 10년", "미국채10년", "%", True),
-    ("WTI", "energy", "CLcv1", "WTI 유가", "WTI", "달러/배럴", False),
+    ("WTI", "eia", "WTI", "WTI 유가(현물)", "WTI", "달러/배럴", False),
     ("BRENT", "energy", "LCOcv1", "브렌트유", "브렌트", "달러/배럴", False),
-    ("COPPER", "metals", "HGcv1", "구리", "구리", "달러/파운드", False),
-    ("GOLD", "metals", "GCcv1", "국제 금", "금", "달러/온스", False),
-    ("NATGAS", "energy", "NGcv1", "천연가스", "천연가스", "달러/MMBtu", False),
+    ("COPPER", "metals", "CMCU0", "구리(런던 현물)", "구리", "달러/톤", False),
+    ("GOLD", "metals", "M04020000", "국내 금", "금", "원/g", False),
+    ("NATGAS", "eia", "NATGAS", "천연가스(현물)", "천연가스", "달러/MMBtu", False),
     ("BDI", "transport", ".BADI", "BDI 건화물선 운임", "BDI", "포인트", False),
 ]
 num = lambda s: float(str(s).replace(",", "")) if s not in (None, "", "-") else None
@@ -31,6 +32,9 @@ since = (TODAY - dt.timedelta(days=3 * 366 + 7)).isoformat()
 
 
 def ind_series(cat, code):
+    if cat == "eia":
+        try: return eia_series(code, since)
+        except Exception as e: print("skip series", code, e); return []
     pts, page = {}, 1
     while page <= 20:  # 한 번에 60일 치. 3년이면 13번쯤
         try:
@@ -96,7 +100,9 @@ def fridays(start, end):
 
 def weekly_ret(S, weeks, rate):
     """금요일마다 그때까지의 마지막 값으로 주간 변화. 금리는 차이, 나머지는 로그 수익률."""
-    lv = [at_or_before(S, w) for w in weeks]
+    last = dt.date.fromisoformat(S[-1][0]) if S else None
+    # 늦게 올라오는 지표는 자료가 끝난 뒤의 주를 "변화 없음"으로 세지 않아요
+    lv = [at_or_before(S, w) if last and (dt.date.fromisoformat(w) - last).days < 5 else None for w in weeks]
     out = [None]
     for a, b in zip(lv, lv[1:]):
         out.append(None if a is None or b is None or a == b == 0 else (b - a if rate else math.log(b / a)))
