@@ -124,7 +124,7 @@ td small{display:block;color:var(--mute);font-size:12px}
   </section>
 
   <div class="note">
-    <p>자료는 네이버 증권이에요. 코스피·코스닥은 한국 시간, 나스닥·S&amp;P 500·VIX와 유가·금은 미국 시장 기준이라 한국 밤 시간에 주로 움직여요. 시각은 모두 한국 시간으로 보여줘요. 유가는 서부텍사스산 원유(WTI) 선물, 금은 뉴욕 금 선물 가격이에요(최근월물).</p>
+    <p>자료는 네이버 증권이에요. 코스피·코스닥은 한국 시간, 나스닥·S&amp;P 500·VIX는 미국 시장 기준이라 한국 밤 시간에 주로 움직여요. 시각은 모두 한국 시간으로 보여줘요. 금은 한국거래소 금시장의 국내 금 가격(원, 1g)이라 환율도 함께 반영돼요. WTI 유가는 미국 에너지정보청(EIA)의 현물 가격으로, 1주에 한 번쯤 올라와서 며칠 늦어요. 카드에 적힌 날짜를 확인해 주세요.</p>
     <p>매일 오후 6시 리포트 업데이트 때 1년 치를 새로 가져오고, 평일 장 시간(오전 9시 ~ 오후 3시 40분)에는 약 5분마다 지금 값을 다시 가져와요.</p>
     <p>VKOSPI(코스피200 변동성지수)는 한국거래소 자료라서 매일 오후 6시 업데이트 때만 새로 가져와요(장중 5분 새로 고침에는 없어요). 평소 15~20이고, 25를 넘으면 불안, 30을 넘으면 공포 구간으로 봐요.</p>
     <p>VIX는 앞으로 한 달 동안 미국 주가가 얼마나 크게 흔들릴지에 대한 시장의 예상이에요. 보통 20 아래면 안정, 30을 넘으면 불안이 큰 때로 봐요. VIX가 오르면(빨간색) 주식에는 나쁜 신호예요. 투자 추천이 아니에요.</p>
@@ -143,9 +143,9 @@ const ymd = d => d ? d.slice(2).replaceAll('-', '.') : '';
 const store = {get: (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }};
 const gh = /\.github\.io$/.test(location.hostname) ? {owner: location.hostname.split('.')[0], repo: location.pathname.split('/')[1]} : null;
 const KEYS = ['KOSPI', 'KOSDAQ', 'NASDAQ', 'SP500', 'WTI', 'GOLD', 'VKOSPI', 'VIX'];
-const SHORT = {KOSPI: '코스피', KOSDAQ: '코스닥', NASDAQ: '나스닥', SP500: 'S&P 500', WTI: 'WTI 유가', GOLD: '금', VKOSPI: 'VKOSPI', VIX: 'VIX'};
+const SHORT = {KOSPI: '코스피', KOSDAQ: '코스닥', NASDAQ: '나스닥', SP500: 'S&P 500', WTI: 'WTI 유가', GOLD: '국내 금', VKOSPI: 'VKOSPI', VIX: 'VIX'};
 const COL = {KOSPI: 'var(--line)', KOSDAQ: 'var(--c4)', NASDAQ: 'var(--ma2)', SP500: 'var(--c5)', WTI: 'var(--c6)', GOLD: 'var(--ma1)', VKOSPI: 'var(--dn)', VIX: 'var(--up)'};
-const UNIT = {WTI: '달러', GOLD: '달러'}, PER_UNIT = {WTI: '1배럴', GOLD: '1온스'};
+const UNIT = {WTI: '달러', GOLD: '원'}, PER_UNIT = {WTI: '1배럴', GOLD: '1g'};
 const HINT = {
   KOSPI: '코스피는 유가증권시장 전체 회사의 시가총액 흐름이에요. 삼성전자·SK하이닉스 같은 큰 회사 비중이 커요.',
   KOSDAQ: '코스닥은 기술·바이오 같은 중소형 성장주가 많아서 코스피보다 크게 흔들리는 편이에요.',
@@ -156,7 +156,7 @@ const HINT = {
   VKOSPI: 'VKOSPI는 코스피200 옵션 가격으로 계산한 한국판 공포지수예요. 평소 15~20, 25를 넘으면 불안, 30 위면 공포 구간으로 봐요. 코스피가 급락할 때 치솟고, 크게 뛴 뒤에는 바닥에 가까운 경우도 많았어요.',
   VIX: 'VIX가 갑자기 뛰면 주가가 크게 빠지는 때가 많아요. 20 아래면 안정, 30 위면 공포 구간으로 봐요.',
   ALL: '시작일 값을 0%로 맞춰 같은 기간에 어느 쪽이 더 많이 올랐는지 비교해요.'};
-const dec = k => k === 'GOLD' ? 1 : 2;
+const dec = k => k === 'GOLD' ? 0 : 2;
 const fmt = (k, v) => v == null ? '–' : v.toLocaleString('en-US', {minimumFractionDigits: dec(k), maximumFractionDigits: dec(k)});
 const arr = (k, n) => n == null ? '–' : (+n.toFixed(4) > 0 ? '▲' : +n.toFixed(4) < 0 ? '▼' : '') + fmt(k, Math.abs(n));
 const vixWord = v => v < 15 ? '아주 안정' : v < 20 ? '안정' : v < 30 ? '불안' : '공포';
@@ -178,7 +178,7 @@ await loadLive();
 // 지금 값: 장중 시세(live.json)가 하루 자료보다 새것이면 그걸 써요. 그래프 마지막 점도 같이 바꿔요.
 function now(k) {
   const b = M.items[k], L = LIVE && LIVE.markets && LIVE.markets[k];
-  const x = L && L.price && (L.at || '') > (b.at || '') ? {...L, live: true} : {price: b.price, chg: b.chg, pct: b.pct, d: b.d, at: b.at || '', live: false};
+  const x = L && L.price && (L.src || '') === (b.src || '') && (L.at || '') > (b.at || '') ? {...L, live: true} : {price: b.price, chg: b.chg, pct: b.pct, d: b.d, at: b.at || '', live: false};
   const S = b.series.slice(), d = x.d || (x.at || '').slice(0, 10);
   if (d && S.length && S[S.length - 1][0] === d) S[S.length - 1] = [d, x.price]; else if (d && (!S.length || d > S[S.length - 1][0])) S.push([d, x.price]);
   return {...x, series: S};

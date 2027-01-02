@@ -3,14 +3,16 @@
 네이버 증권을 써요.
 - 코스피·코스닥: 국내 지수 (m.stock.naver.com/api/index)
 - 나스닥·S&P500·VIX: 해외 지수 (api.stock.naver.com/index)
-- WTI 유가·국제 금: 시장지표 (m.stock.naver.com/front-api/marketIndex)
+- WTI 유가: 미국 에너지정보청(EIA) 현물 가격 (eia_prices.py). 며칠 늦게 올라와서 5분 새로 고침에는 없어요
+- 국내 금: 시장지표 (m.stock.naver.com/front-api/marketIndex). 국제 금 선물은 네이버가 로그인해야 과거 시세를 줘서 바꿨어요
 - VKOSPI(코스피200 변동성지수, 한국판 공포지수): 네이버에 없어서 한국거래소 정보데이터시스템(data.krx.co.kr)에서 받아요.
-  로그인이 필요해서 환경변수 KRX_ID, KRX_PW (GitHub Secrets, 공매도와 같은 계정)가 있을 때만 가져와요. 없으면 VKOSPI만 빠져요.
+  로그인 없이 먼저 요청하고, 거래소가 로그인을 요구할 때만 환경변수 KRX_ID, KRX_PW (GitHub Secrets)로 로그인해요.
 항목마다
 - now: 지금 값, 전일 대비(크기·%), 그 시장의 거래일 d, 한국 시간 at
 - series: 최근 약 1년 치 하루 종가 [날짜, 값] (그 시장의 현지 날짜)
 """
 import sys, os, json, datetime as dt, requests
+from eia_prices import eia_series
 
 H = {"User-Agent": "Mozilla/5.0"}
 KST = dt.timezone(dt.timedelta(hours=9))
@@ -21,10 +23,12 @@ ITEMS = [
     ("KOSDAQ", "kr", "KOSDAQ", "코스닥", "한국 증시", ""),
     ("NASDAQ", "world", ".IXIC", "나스닥", "미국 증시", ""),
     ("SP500", "world", ".INX", "S&P 500", "미국 증시", ""),
-    ("WTI", "energy", "CLcv1", "WTI 유가", "원자재", "달러/배럴"),
-    ("GOLD", "metals", "GCcv1", "국제 금", "원자재", "달러/온스"),
+    ("WTI", "eia", "WTI", "WTI 유가(현물)", "원자재", "달러/배럴"),
+    ("GOLD", "metals", "M04020000", "국내 금", "원자재", "원/g"),
     ("VIX", "world", ".VIX", "VIX 공포지수", "변동성", ""),
 ]
+# 자료를 바꾼 항목의 출처 표시. 화면은 live.json 과 markets.json 의 출처가 같을 때만 지금 값을 써요 (달러와 원이 섞이지 않게)
+SRC = {"WTI": "EIA", "GOLD": "M04020000"}
 VKOSPI_NAME = "코스피 200 변동성지수"
 num = lambda s: float(str(s).replace(",", "")) if s not in (None, "", "-") else None
 since = (dt.datetime.now(KST) - dt.timedelta(days=372)).strftime("%Y-%m-%d")
@@ -64,6 +68,9 @@ def now_value(kind, code):
 
 
 def series(kind, code):
+    if kind == "eia":
+        try: return eia_series(code, since)
+        except Exception as e: print("skip series", code, e); return []
     _, u, q = urls(kind, code)
     pts, page = {}, 1
     while page <= 10:  # 한 번에 60일 치까지 받아요. 1년이면 5번쯤
@@ -104,9 +111,12 @@ def krx_session():
     return s
 
 
+class KrxLogout(RuntimeError): pass
+
+
 def krx_json(s, data):
     r = s.post(KRX + "/comm/bldAttendant/getJsonData.cmd", data=data, headers={"Referer": KRX_REF, "X-Requested-With": "XMLHttpRequest"}, timeout=20)
-    if r.text.strip() == "LOGOUT": raise RuntimeError("KRX 로그인이 풀렸어요")
+    if r.text.strip() == "LOGOUT": raise KrxLogout("KRX가 로그인을 요구해요")
     return r.json()
 
 
@@ -116,13 +126,22 @@ def vkospi_code(s):
         rows = krx_json(s, {"bld": "dbms/comm/finder/finder_drvetcidx", "mktsel": "0202", "searchText": "", "locale": "ko_KR"}).get("output", [])
         for x in rows:
             if (x.get("codeName") or "").replace(" ", "") == VKOSPI_NAME.replace(" ", ""): return str(x["full_code"]), str(x["short_code"])
+    except KrxLogout: raise
     except Exception as e: print("VKOSPI 지수 찾기 실패, 알려진 번호로 받아요", e)
     return "1", "300"
 
 
 def vkospi():
-    s = krx_session()
-    if s is None: print("skip VKOSPI (KRX_ID / KRX_PW 없음)"); return None
+    """로그인 없이 먼저 받아 보고, 거래소가 로그인을 요구할 때만 로그인해서 다시 받아요."""
+    s = requests.Session(); s.headers.update({"User-Agent": KRX_UA})
+    try: return vkospi_rows(s)
+    except KrxLogout:
+        s = krx_session()
+        if s is None: print("skip VKOSPI (KRX_ID / KRX_PW 없음)"); return None
+        return vkospi_rows(s)
+
+
+def vkospi_rows(s):
     grp, idx = vkospi_code(s)
     today = dt.datetime.now(KST)
     # 파생 및 기타지수 > 개별지수 시세 추이 (MDCSTAT01201)
@@ -146,8 +165,11 @@ def live_markets():
     """fetch_live.py 가 5분마다 쓰는 지금 값."""
     out = {}
     for k, kind, code, *_ in ITEMS:
+        if kind == "eia": continue  # 하루 자료만 있어요
         try: out[k] = now_value(kind, code)
         except Exception as e: print("no live", k, e)
+        else:
+            if k in SRC: out[k]["src"] = SRC[k]
     return out
 
 
@@ -156,7 +178,9 @@ if __name__ == "__main__":
     res = {"updatedAt": dt.datetime.now(KST).strftime("%Y-%m-%d %H:%M"), "source": "네이버 증권", "items": {}}
     for k, kind, code, name, group, unit in ITEMS:
         x = {"name": name, "group": group, "unit": unit, "series": series(kind, code)}
-        try: x.update(now_value(kind, code))
+        if k in SRC: x["src"] = SRC[k]
+        try:
+            if kind != "eia": x.update(now_value(kind, code))
         except Exception as e: print("skip now", k, e)
         S = x["series"]
         if x.get("price") is None and S:  # 지금 값을 못 받으면 마지막 일별 값으로
